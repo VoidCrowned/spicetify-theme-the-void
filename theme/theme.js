@@ -1012,7 +1012,17 @@
     fire(["pointerout", "pointerleave", "mouseout", "mouseleave"]);
     const key = (p) => JSON.stringify(p);
     const seen = new Set(before.map(key));
-    return { target: describe(target), changed: during.filter((p) => !seen.has(key(p))), during };
+    // Every painted part, pseudo-elements included: a segment drawn on :hover still has its colour rule.
+    const painted = [];
+    for (const e of [bar, ...bar.querySelectorAll("*")]) {
+      for (const pseudo of [null, "::before", "::after"]) {
+        const s = getComputedStyle(e, pseudo);
+        if (pseudo && s.content === "none") continue;
+        const bgImage = s.backgroundImage !== "none" ? ` ${s.backgroundImage.slice(0, 60)}` : "";
+        if (s.backgroundColor !== "rgba(0, 0, 0, 0)" || bgImage) painted.push(`${describe(e)}${pseudo || ""} ${s.backgroundColor}${bgImage}`);
+      }
+    }
+    return { target: describe(target), changed: during.filter((p) => !seen.has(key(p))), during, painted };
   }
 
   // #9: scrolls the main view until the track-list header sticks, and compares it with the
@@ -1285,9 +1295,8 @@
       check(
         "hover segment is the accent at 50 %",
         hover.during.some((p) => isAccentAt(p.bg, a.hex, 0.5)),
-        // No change means the segment is drawn by CSS :hover, which events can't trigger:
-        // then the bar's parts are listed instead, to pick the selector from.
-        hover.changed.length ? { target: hover.target, changed: hover.changed } : { target: hover.target, parts: hover.during.map((p) => p.el) },
+        // A segment drawn by CSS :hover can't be triggered by events: the painted parts show its rule.
+        { changed: hover.changed.map((p) => p.el), painted: hover.painted },
         volume,
       );
     }
