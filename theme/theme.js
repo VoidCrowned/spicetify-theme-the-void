@@ -58,6 +58,13 @@
     return out;
   }
 
+  // Text typed into a number field → a whole number inside [min, max], or null if it isn't a number.
+  function clampInt(text, min, max) {
+    if (typeof text === "string" && text.trim() === "") return null;
+    const n = Number(text);
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : null;
+  }
+
   function isHttpUrl(s) {
     try {
       const u = new URL(s);
@@ -255,6 +262,7 @@
     LIMITS,
     CHOICES,
     validateSettings,
+    clampInt,
     normaliseHex,
     hexToRgb,
     rgbToHex,
@@ -592,19 +600,34 @@
       return el("div", { class: "void-row" }, el("span", { class: "void-label", textContent: label }), group);
     }
 
+    // Slider plus a number field (clamped to the slider's range), kept in step.
     function slider(label, key, unit) {
       const [min, max] = LIMITS[key];
-      const value = el("span", { class: "void-value" });
       const input = el("input", { class: "void-range void-grow", type: "range", min, max, step: 1, "aria-label": label });
+      const number = el("input", { class: "void-input void-number", type: "number", min, max, step: 1, "aria-label": `${label} (${unit.trim()})` });
       input.addEventListener("input", () => setDraft({ [key]: Number(input.value) }));
+      number.addEventListener("input", () => {
+        const n = clampInt(number.value, min, max);
+        if (n === null) return; // empty or "-" while typing: wait for more
+        if (String(n) !== number.value) number.value = n; // above the max → the max
+        setDraft({ [key]: n });
+      });
+      number.addEventListener("blur", () => (number.value = draft[key]));
       controls.push({
         input,
+        number,
         sync: () => {
           input.value = draft[key];
-          value.textContent = `${draft[key]}${unit}`;
+          if (document.activeElement !== number) number.value = draft[key];
         },
       });
-      return el("div", { class: "void-row" }, el("label", { textContent: label }), input, value);
+      return el(
+        "div",
+        { class: "void-row" },
+        el("label", { textContent: label }),
+        input,
+        el("span", { class: "void-value" }, number, el("span", { class: "void-unit", textContent: unit.trim() })),
+      );
     }
 
     function switchRow(label, key, hint, on = (v) => v, from = (v) => v) {
@@ -774,7 +797,7 @@
     });
 
     const panelOpacityRow = slider("Panel opacity", "panelOpacity", " %");
-    const panelOpacityInput = controls[controls.length - 1].input;
+    const panelOpacityControl = controls[controls.length - 1];
 
     const content = el(
       "div",
@@ -825,7 +848,7 @@
 
     function syncAll() {
       controls.forEach((c) => c.sync());
-      panelOpacityInput.disabled = draft.panels === "solid";
+      panelOpacityControl.input.disabled = panelOpacityControl.number.disabled = draft.panels === "solid";
       applyButton.disabled = JSON.stringify(validateSettings(draft)) === JSON.stringify(settings);
     }
 
