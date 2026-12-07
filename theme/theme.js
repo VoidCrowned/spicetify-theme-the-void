@@ -1181,6 +1181,8 @@
     shortcuts: ".view-homeShortcutsGrid-shortcut",
     cards: ".main-card-card",
     chips: '[data-encore-id="chip"]',
+    bannerImage: '.main-view-container [data-testid="background-image"]',
+    overscrollBackground: '.main-view-container [data-testid="overscroll-background"]',
     searchBar: ".main-globalNav-searchInputContainer .main-topBar-searchBar",
     topBarButtons: ".main-globalNav-historyButtonsContainer button, .custom-navlink",
   };
@@ -1337,6 +1339,19 @@
         volume,
       );
     }
+    // #33: generated-playlist banners scroll with the page and leave no colour block
+    const banner = document.querySelector(SELECTORS.bannerImage);
+    if (banner) {
+      const anim = cs(banner).animationName;
+      check("playlist banner scrolls with the page", anim === "void-banner-scroll", anim, banner);
+      // Without Spotify's scroll timeline the animation is inactive and the transform stays "none".
+      check("playlist banner follows the scroll timeline", cs(banner).transform !== "none", cs(banner).transform, banner);
+    }
+    const overscroll = document.querySelector(SELECTORS.overscrollBackground);
+    if (overscroll) check("no colour block under the banner", cs(overscroll).display === "none", cs(overscroll).display, overscroll);
+    const topBg = document.querySelector(SELECTORS.topBarBackground);
+    if (topBg && settings.panels !== "solid")
+      check("top bar matches the stuck header colour", cs(topBg).backgroundColor === "rgba(10, 10, 10, 0.9)", cs(topBg).backgroundColor, topBg);
     // #32: search bar is dark see-through (not while hovered or focused)
     const search = document.querySelector(SELECTORS.searchBar);
     if (search && !search.matches(":hover, :focus"))

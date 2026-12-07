@@ -10,8 +10,9 @@
   --void-panel-alpha: 0.45;
   --void-on-accent: #000;
   --void-panel: rgba(0, 0, 0, var(--void-panel-alpha));
-  /* Sticky headers and the top bar sit over scrolling content: a bit darker so text stays readable. */
-  --void-sticky: rgba(10, 10, 10, calc(var(--void-panel-alpha) + 0.35));
+  /* Sticky headers and the top bar sit over scrolling content: nearly solid, so text stays
+     readable; one fixed colour, so the top bar and the stuck track-list header match (#33). */
+  --void-sticky: rgba(10, 10, 10, 0.9);
   /* Menus, dialogs, tooltips: nearly solid, always readable. */
   --void-elevated: rgba(24, 24, 24, 0.97);
   --void-radius: 8px;
@@ -124,6 +125,33 @@ aside.NowPlayingView::before,
 .main-entityHeader-background.main-entityHeader-overlay,
 .main-actionBarBackground-background,
 .playlist-playlist-actionBarBackground-background {
+  display: none !important;
+}
+
+/* Banner image of generated playlists (Release Radar, Discover Weekly …) (#33).
+   Spotify puts it outside the scrolling area, so it stays put and normally gets covered by an
+   opaque colour while scrolling, which The Void makes transparent. Instead, the image and its
+   shading move up with the page: a scroll-driven animation on Spotify's own --main-view-scroll
+   timeline, 1 px per scrolled px (run by the compositor, no JavaScript). */
+@keyframes void-banner-scroll {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-2000px);
+  }
+}
+
+.main-view-container [data-testid="background-image"],
+.main-view-container [data-testid="background-image"] + div {
+  animation: void-banner-scroll linear both !important;
+  animation-timeline: --main-view-scroll !important;
+  animation-range: 0 2000px !important;
+}
+
+/* The colour block under the banner at scroll 0, and the colour that covers the banner later. */
+.main-view-container [data-testid="overscroll-background"],
+.main-view-container [data-testid="background-image"] + div::after {
   display: none !important;
 }
 
