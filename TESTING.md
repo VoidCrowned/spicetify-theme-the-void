@@ -1,0 +1,12 @@
+# Manual checks
+
+Everything else is covered by `./verify.sh` and the in-app **Copy self-test**. These need eyes:
+
+1. Background: album cover blurred behind see-through panels. It changes with the song and fades smoothly.
+2. Custom image: paste a URL, see the preview, switch to it. A broken URL shows an error.
+3. Fast scrolling through a long playlist feels like plain Spotify.
+4. Accent: the play button, progress and volume bars, shuffle, repeat and heart take the accent. The play icon stays readable.
+5. Accent sources: Album cover, Background and Custom each change the colour as expected.
+6. See-through off: solid panels, no background. Menus, dialogs and tooltips are readable in both modes.
+7. Lyrics page: no coloured background, the Void background shows, and the active line glows.
+8. Hide now-playing sidebar and transparent window controls do what their switches say.

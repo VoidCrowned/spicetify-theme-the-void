@@ -20,7 +20,11 @@
     panelOpacity: 45, // %
     accentSource: "cover", // cover | background | custom
     accentColour: "#8c7cff",
+    hideNowPlaying: false, // hide the collapsed now-playing sidebar
+    windowControls: false, // brighten the strip behind Windows' window buttons
   });
+
+  const SWITCHES = Object.freeze(["hideNowPlaying", "windowControls"]);
 
   const LIMITS = Object.freeze({
     blur: [0, 50],
@@ -50,6 +54,7 @@
     if (typeof raw.bgUrl === "string" && isHttpUrl(raw.bgUrl.trim())) out.bgUrl = raw.bgUrl.trim();
     const hex = normaliseHex(raw.accentColour);
     if (hex) out.accentColour = hex;
+    for (const key of SWITCHES) if (typeof raw[key] === "boolean") out[key] = raw[key];
     return out;
   }
 
@@ -235,6 +240,7 @@
     ".Root__main-view .main-view-container__scroll-node",
   ];
   const log = (...a) => console.log("[void]", ...a);
+  const IS_WINDOWS = navigator.userAgent.includes("Windows");
 
   let settings = loadSettings();
   const state = { background: { drawn: false }, accent: {}, errors: [] };
@@ -275,7 +281,14 @@
   function applyClasses() {
     document.body.classList.toggle("void-solid", settings.panels === "solid");
     document.body.classList.toggle("void-bg-off", settings.bgSource === "off");
-    setRootVars({ "--void-panel-alpha": (settings.panelOpacity / 100).toFixed(2) });
+    document.body.classList.toggle("void-hide-npv", settings.hideNowPlaying);
+    document.body.classList.toggle("void-wc", settings.windowControls && IS_WINDOWS);
+    // The native window buttons ignore Spotify's zoom (Ctrl +/-): size their strip by it.
+    const zoom = window.outerWidth > 160 && window.innerWidth ? window.outerWidth / window.innerWidth : 1;
+    setRootVars({
+      "--void-panel-alpha": (settings.panelOpacity / 100).toFixed(2),
+      "--void-zoom": zoom.toFixed(3),
+    });
   }
 
   // ---------- Images ----------
@@ -613,6 +626,22 @@
       ["custom", "Custom"],
     ]);
     const colour = el("input", { class: "void-colour", type: "color", "aria-label": "Custom accent colour" });
+    const switchRow = (label, key, hint) => {
+      const box = el("input", {
+        class: "void-switch",
+        type: "checkbox",
+        "aria-label": label,
+        onchange: () => setSettings({ [key]: box.checked }),
+      });
+      const row = el("div", { class: "void-row" }, el("span", { class: "void-label void-grow", textContent: label }), box);
+      return { row, hint: hint ? el("div", { class: "void-hint", textContent: hint }) : null, sync: () => (box.checked = settings[key]) };
+    };
+    const hideNpv = switchRow("Hide now-playing sidebar", "hideNowPlaying", "Hides the sidebar strip Spotify leaves when it's closed.");
+    const wc = switchRow(
+      "Transparent window controls",
+      "windowControls",
+      IS_WINDOWS ? "Brightens the strip behind the minimise, maximise and close buttons." : "Windows only.",
+    );
     let colourTimer = 0;
     colour.addEventListener("input", () => {
       clearTimeout(colourTimer);
@@ -677,11 +706,16 @@
       el("div", { class: "void-section", textContent: "Accent colour" }),
       accentSeg.row,
       el("div", { class: "void-row" }, el("span", { class: "void-label", textContent: "Custom colour" }), colour),
+      el("div", { class: "void-section", textContent: "Layout" }),
+      hideNpv.row,
+      hideNpv.hint,
+      wc.row,
+      wc.hint,
       status,
       el("div", { class: "void-buttons" }, testButton, resetButton),
     );
 
-    const syncs = [bgSeg, blur, brightness, contrast, saturation, panelOpacity, accentSeg].map((x) => x.sync);
+    const syncs = [bgSeg, blur, brightness, contrast, saturation, panelOpacity, accentSeg, hideNpv, wc].map((x) => x.sync);
     modal.sync = () => {
       syncs.forEach((f) => f());
       if (document.activeElement !== urlInput) urlInput.value = settings.bgUrl;
@@ -833,7 +867,26 @@
     for (const [k, list] of Object.entries(heavy))
       check(`no ${k} on the page`, list.length === 0, list.length ? list.slice(0, 8) : undefined);
 
+    // Extras
+    const sidebar = document.querySelector(SELECTORS.rightSidebar);
+    const extras = {
+      hideNowPlaying: settings.hideNowPlaying,
+      sidebarCollapsed: Boolean(sidebar?.querySelector('div[aria-hidden="true"]')),
+      sidebarDisplay: sidebar ? cs(sidebar).display : null,
+      windowControls: settings.windowControls,
+      windows: IS_WINDOWS,
+      zoom: rootStyle.getPropertyValue("--void-zoom").trim(),
+      lyricsBackgrounds: document.querySelectorAll(".lyrics-lyrics-background, .lyrics-lyricsContainer-LyricsBackground").length,
+    };
+    if (settings.hideNowPlaying && extras.sidebarCollapsed)
+      check("collapsed sidebar is hidden", extras.sidebarDisplay === "none", extras.sidebarDisplay);
+    if (settings.windowControls && IS_WINDOWS) {
+      const after = getComputedStyle(document.body, "::after");
+      check("window-controls strip is drawn", after.content !== "none" && after.backdropFilter !== "none", after.width);
+    }
+
     const environment = {
+      extras,
       void: VERSION,
       spotify: Spicetify.Platform?.version,
       spicetify: Spicetify.Config?.version,

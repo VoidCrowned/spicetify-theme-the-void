@@ -100,3 +100,10 @@ test("frameStats", () => {
   assert.equal(s.over33ms, 1);
   assert.equal(s.max, 40);
 });
+
+test("validateSettings: switches only accept booleans", () => {
+  assert.equal(core.validateSettings({ hideNowPlaying: true }).hideNowPlaying, true);
+  assert.equal(core.validateSettings({ hideNowPlaying: "yes" }).hideNowPlaying, false);
+  assert.equal(core.validateSettings({ windowControls: 1 }).windowControls, false);
+  assert.equal(core.validateSettings({ windowControls: true }).windowControls, true);
+});
