@@ -11,6 +11,7 @@ Tracking: [#11](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/1
 - [x] Settings modal: Apply, Reset, Run self-test, hex field ([#10](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/10))
 - [x] Self-test output like Gradient Bars ([#15](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/15))
 - [x] Number field next to each slider ([#16](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/16))
+- [x] Smaller settings window ([#17](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/17))
 - [ ] Test build checked
 
 ## Done: v1.0 (7 Dec 2026)
