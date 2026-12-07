@@ -996,11 +996,14 @@
     const r = bar.getBoundingClientRect();
     const x = r.left + r.width * 0.8;
     const y = r.top + r.height / 2;
-    const target = document.elementFromPoint(x, y) || bar;
+    // The topmost element of the bar itself: the settings window's overlay lies on top of it.
+    const target = document.elementsFromPoint(x, y).find((e) => bar.contains(e)) || bar;
+    // React derives enter/leave from over/out events and their relatedTarget.
     const fire = (types) =>
       types.forEach((t) => {
         const Ev = t.startsWith("pointer") ? PointerEvent : MouseEvent;
-        target.dispatchEvent(new Ev(t, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerType: "mouse", isPrimary: true }));
+        const opts = { bubbles: !/enter|leave/.test(t), cancelable: true, clientX: x, clientY: y, pointerType: "mouse", isPrimary: true, relatedTarget: document.body };
+        target.dispatchEvent(new Ev(t, opts));
       });
     const before = parts();
     fire(["pointerover", "pointerenter", "mouseover", "mouseenter", "pointermove", "mousemove"]);
@@ -1279,7 +1282,14 @@
     const volume = document.querySelector(SELECTORS.volumeBar) || [...document.querySelectorAll(SELECTORS.progressBar)].pop();
     if (volume && a.hex) {
       const hover = await probeBarHover(volume);
-      check("hover segment is the accent at 50 %", hover.during.some((p) => isAccentAt(p.bg, a.hex, 0.5)), { target: hover.target, changed: hover.changed }, volume);
+      check(
+        "hover segment is the accent at 50 %",
+        hover.during.some((p) => isAccentAt(p.bg, a.hex, 0.5)),
+        // No change means the segment is drawn by CSS :hover, which events can't trigger:
+        // then the bar's parts are listed instead, to pick the selector from.
+        hover.changed.length ? { target: hover.target, changed: hover.changed } : { target: hover.target, parts: hover.during.map((p) => p.el) },
+        volume,
+      );
     }
     const sizes = [...document.querySelectorAll(SELECTORS.topBarButtons)].map((b) => {
       const r = b.getBoundingClientRect();
