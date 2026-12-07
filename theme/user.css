@@ -126,15 +126,25 @@ main .xCEkyVpabf3oVGmFQVej::after,
 
 /* Sticky things over scrolling content: plain colour, no blur. */
 /* Track-list header: see-through (like Hazy) with a divider line; once it sticks to the top
-   while scrolling (Spotify adds ...HeaderStuck), it turns dark, since there's no blur to keep
-   the rows behind it from showing through the column names. */
+   while scrolling it turns dark, since there's no blur to keep the rows behind it from
+   showing through the column names. */
 .main-trackList-trackListHeader {
   background-color: transparent !important;
   box-shadow: none !important;
+  container-type: scroll-state;
 }
 
+/* Older Spotify marked the stuck header with a class. */
 .main-trackList-trackListHeader.main-trackList-trackListHeaderStuck {
   background-color: var(--void-sticky) !important;
+}
+
+/* Spotify 1.3 has no such class: the browser reports the stuck state (scroll-state query,
+   Chromium 133+, no JavaScript). A container can't style itself, so its row gets the colour. */
+@container scroll-state(stuck: top) {
+  .main-trackList-trackListHeaderRow {
+    background-color: var(--void-sticky) !important;
+  }
 }
 
 .main-trackList-trackListHeaderRow {
