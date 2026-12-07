@@ -2,7 +2,7 @@
 
 Mirrors the [milestones](https://github.com/VoidCrowned/spicetify-theme-the-void/milestones). Issues are the source of truth; this file follows them.
 
-## v1.1
+## Done: v1.1 (7 Dec 2026)
 
 Tracking: [#11](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/11).
 
@@ -16,7 +16,8 @@ Tracking: [#11](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/1
 - [x] Progress and volume bars tinted with the accent ([#23](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/23))
 - [x] No Spotify green left: play buttons and playing indicator ([#24](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/24))
 - [x] Self-test progress; settings keep their look during the test ([#25](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/25))
-- [ ] Test build checked
+- [x] Settings buttons: accent outline style ([#29](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/29))
+- [x] Test build checked
 
 ## Done: v1.0 (7 Dec 2026)
 

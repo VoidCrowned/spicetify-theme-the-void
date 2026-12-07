@@ -452,19 +452,16 @@ main .xCEkyVpabf3oVGmFQVej::after,
   display: none;
 }
 
-/* Hover and press: an accent tint on hover, a small press-in on click. */
-.void-button,
+/* Hover and press (segments, copy button): an accent tint on hover, a small press-in on click. */
 .void-seg button,
 .void-hex-copy {
   transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
 }
 
-.void-button:hover:not(:disabled),
 .void-seg button:hover:not([aria-checked="true"]) {
   background-color: color-mix(in srgb, var(--spice-button) 25%, transparent);
 }
 
-.void-button.void-primary:hover:not(:disabled),
 .void-seg button[aria-checked="true"]:hover {
   background-color: color-mix(in srgb, var(--spice-button) 80%, #ffffff);
 }
@@ -474,7 +471,6 @@ main .xCEkyVpabf3oVGmFQVej::after,
   background-color: color-mix(in srgb, var(--spice-button) 15%, transparent);
 }
 
-.void-button:active:not(:disabled),
 .void-seg button:active,
 .void-hex-copy:active {
   transform: scale(0.96);
@@ -492,20 +488,23 @@ main .xCEkyVpabf3oVGmFQVej::after,
   outline-offset: 2px;
 }
 
+/* Run self-test, Reset, Apply (#29): accent outline and accent text; on hover and while
+   pressed, filled with the accent and white-ish text. No press animation. */
 .void-button {
-  border: 0;
+  border: 2px solid var(--spice-button);
   border-radius: 999px;
-  padding: 8px 16px;
+  padding: 6px 16px;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--spice-text);
+  background: transparent;
+  color: var(--spice-button);
 }
 
-.void-button.void-primary {
+.void-button:hover:not(:disabled),
+.void-button:active:not(:disabled) {
   background: var(--spice-button);
-  color: var(--void-on-accent);
+  color: #f5f5f5;
 }
 
 /* ---------- Extras (#3) ---------- */
