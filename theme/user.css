@@ -165,6 +165,12 @@ main .xCEkyVpabf3oVGmFQVej::after,
   color: inherit !important;
 }
 
+/* Skip back/forward always take the accent; shuffle and repeat only while switched on,
+   so their grey still shows "off". */
+[data-testid="control-button-skip-back"],
+[data-testid="control-button-skip-forward"],
+.main-skipBackButton-button,
+.main-skipForwardButton-button,
 .main-shuffleButton-active,
 .main-repeatButton-active,
 .main-shuffleButton-button[aria-checked="true"],

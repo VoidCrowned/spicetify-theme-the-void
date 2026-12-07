@@ -879,6 +879,8 @@
     nowPlayingView: "aside.NowPlayingView",
     playerBar: ".Root__now-playing-bar",
     playButton: '[data-testid="control-button-playpause"]',
+    skipBack: '[data-testid="control-button-skip-back"]',
+    skipForward: '[data-testid="control-button-skip-forward"]',
     progressBar: ".progress-bar",
     trackListHeader: ".main-trackList-trackListHeader",
     topBarBackground: ".main-topBar-background",
@@ -922,6 +924,11 @@
       if (play) {
         const [r, g, b] = hexToRgb(a.hex);
         check("play button has the accent background", cs(play).backgroundColor === `rgb(${r}, ${g}, ${b})`, cs(play).backgroundColor);
+      }
+      for (const k of ["skipBack", "skipForward"]) {
+        const btn = document.querySelector(SELECTORS[k]);
+        const [r, g, b] = hexToRgb(a.hex);
+        check(`${k} has the accent colour`, btn && cs(btn).color === `rgb(${r}, ${g}, ${b})`, btn ? cs(btn).color : "not found");
       }
     }
 
