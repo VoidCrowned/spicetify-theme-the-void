@@ -837,11 +837,20 @@
         colour,
       ),
       el("div", { class: "void-section", textContent: "Layout" }),
-      ...switchRow("Hide now-playing sidebar", "hideNowPlaying", "Hides the sidebar strip Spotify leaves when it's closed."),
-      ...switchRow(
-        "Transparent window controls",
-        "windowControls",
-        IS_WINDOWS ? "Brightens the strip behind the minimise, maximise and close buttons." : "Windows only.",
+      // Two short switches side by side
+      el(
+        "div",
+        { class: "void-pair" },
+        el("div", {}, ...switchRow("Hide now-playing sidebar", "hideNowPlaying", "Hides the sidebar strip Spotify leaves when it's closed.")),
+        el(
+          "div",
+          {},
+          ...switchRow(
+            "Transparent window controls",
+            "windowControls",
+            IS_WINDOWS ? "Brightens the strip behind the minimise, maximise and close buttons." : "Windows only.",
+          ),
+        ),
       ),
       el("div", { class: "void-buttons" }, testButton, resetButton, applyButton),
     );
