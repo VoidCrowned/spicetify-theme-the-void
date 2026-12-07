@@ -167,3 +167,14 @@ test("formatReport: all passed, no bench gives one line; bench error is shown", 
     "[void] self-test: 1/1 passed\nbench: main view scroll container not found",
   );
 });
+
+test("clampInt: number field text → whole number in range, or null", () => {
+  assert.equal(core.clampInt("25", 0, 50), 25);
+  assert.equal(core.clampInt("99", 0, 50), 50);
+  assert.equal(core.clampInt("-3", 0, 50), 0);
+  assert.equal(core.clampInt("12.6", 0, 50), 13);
+  assert.equal(core.clampInt("", 0, 50), null);
+  assert.equal(core.clampInt("  ", 0, 50), null);
+  assert.equal(core.clampInt("-", 0, 50), null);
+  assert.equal(core.clampInt("abc", 0, 50), null);
+});

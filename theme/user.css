@@ -307,10 +307,33 @@ main .xCEkyVpabf3oVGmFQVej::after,
 }
 
 .void-value {
-  flex: 0 0 52px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--spice-subtext);
+}
+
+.void-number {
+  width: calc(4ch + 16px);
+  padding: 4px 6px;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  color: var(--spice-subtext);
+  appearance: textfield;
+}
+
+.void-number::-webkit-inner-spin-button,
+.void-number::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.void-number:disabled {
+  opacity: 0.5;
+}
+
+.void-unit {
+  width: 2ch;
 }
 
 .void-switch {
