@@ -94,6 +94,24 @@
     return `#${[r, g, b].map((x) => Math.round(Math.min(255, Math.max(0, x))).toString(16).padStart(2, "0")).join("")}`;
   }
 
+  // A computed CSS colour ("rgb(…)", "rgba(…)", or "color(srgb r g b / a)" from color-mix)
+  // → [r, g, b, a] with r, g, b 0–255 and a 0–1; anything else → null.
+  function parseCssColour(text) {
+    if (typeof text !== "string") return null;
+    let m = text.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)$/);
+    if (m) return [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]];
+    m = text.match(/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\s*\)$/);
+    if (m) return [m[1] * 255, m[2] * 255, m[3] * 255, m[4] === undefined ? 1 : +m[4]];
+    return null;
+  }
+
+  // True if a computed colour is `hex` at opacity `alpha` (±2 per channel, ±0.01 alpha).
+  function isAccentAt(text, hex, alpha) {
+    const c = parseCssColour(text);
+    const rgb = hexToRgb(hex);
+    return Boolean(c && rgb && rgb.every((v, i) => Math.abs(v - c[i]) <= 2) && Math.abs(c[3] - alpha) < 0.01);
+  }
+
   // WCAG relative luminance, 0–1.
   function luminance(hex) {
     const rgb = hexToRgb(hex);
@@ -263,6 +281,8 @@
     CHOICES,
     validateSettings,
     clampInt,
+    parseCssColour,
+    isAccentAt,
     normaliseHex,
     hexToRgb,
     rgbToHex,
@@ -940,6 +960,51 @@
 
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+  // #23: simulates the pointer over a bar (80 % along) and records which parts appear or
+  // change, to find the element that draws the hover segment. Moves the pointer away afterwards.
+  async function probeBarHover(bar) {
+    const parts = () =>
+      [...bar.querySelectorAll("*")].map((e) => {
+        const s = getComputedStyle(e);
+        return {
+          el: describe(e),
+          bg: s.backgroundColor,
+          ...(s.backgroundImage !== "none" ? { bgImage: s.backgroundImage.slice(0, 100) } : {}),
+          w: Math.round(e.getBoundingClientRect().width),
+        };
+      });
+    const r = bar.getBoundingClientRect();
+    const x = r.left + r.width * 0.8;
+    const y = r.top + r.height / 2;
+    // The topmost element of the bar itself: the settings window's overlay lies on top of it.
+    const target = document.elementsFromPoint(x, y).find((e) => bar.contains(e)) || bar;
+    // React derives enter/leave from over/out events and their relatedTarget.
+    const fire = (types) =>
+      types.forEach((t) => {
+        const Ev = t.startsWith("pointer") ? PointerEvent : MouseEvent;
+        const opts = { bubbles: !/enter|leave/.test(t), cancelable: true, clientX: x, clientY: y, pointerType: "mouse", isPrimary: true, relatedTarget: document.body };
+        target.dispatchEvent(new Ev(t, opts));
+      });
+    const before = parts();
+    fire(["pointerover", "pointerenter", "mouseover", "mouseenter", "pointermove", "mousemove"]);
+    await wait(200);
+    const during = parts();
+    fire(["pointerout", "pointerleave", "mouseout", "mouseleave"]);
+    const key = (p) => JSON.stringify(p);
+    const seen = new Set(before.map(key));
+    // Every painted part, pseudo-elements included: a segment drawn on :hover still has its colour rule.
+    const painted = [];
+    for (const e of [bar, ...bar.querySelectorAll("*")]) {
+      for (const pseudo of [null, "::before", "::after"]) {
+        const s = getComputedStyle(e, pseudo);
+        if (pseudo && s.content === "none") continue;
+        const bgImage = s.backgroundImage !== "none" ? ` ${s.backgroundImage.slice(0, 60)}` : "";
+        if (s.backgroundColor !== "rgba(0, 0, 0, 0)" || bgImage) painted.push(`${describe(e)}${pseudo || ""} ${s.backgroundColor}${bgImage}`);
+      }
+    }
+    return { target: describe(target), changed: during.filter((p) => !seen.has(key(p))), during, painted };
+  }
+
   // #9: scrolls the main view until the track-list header sticks, and compares it with the
   // header at the top of the page (classes, attributes, colours), then scrolls back.
   // Chromium updates the stuck state a frame after scrolling, hence the waits.
@@ -1058,6 +1123,7 @@
     skipBack: '[data-testid="control-button-skip-back"]',
     skipForward: '[data-testid="control-button-skip-forward"]',
     progressBar: ".progress-bar",
+    volumeBar: '[data-testid="volume-bar"] .progress-bar, .volume-bar .progress-bar',
     trackListHeader: ".main-trackList-trackListHeader",
     topBarBackground: ".main-topBar-background",
     entityHeaderColour: ".main-entityHeader-backgroundColor",
@@ -1176,10 +1242,28 @@
       check("gap above the player bar", gap >= 6, `${gap} px`, bar);
       check("player bar is 90 px tall", Math.round(bar.getBoundingClientRect().height) === 90, `${Math.round(bar.getBoundingClientRect().height)} px`, bar);
     }
+    // #23: the empty part of the bars is the accent at 10 %, the hover segment at 50 %
     const progress = document.querySelector(SELECTORS.progressBar);
-    if (progress) {
-      const bgVar = cs(progress).getPropertyValue("--bg-color").trim().toLowerCase();
-      check("progress bar background is #3e355f", bgVar === "#3e355f", bgVar, progress);
+    if (progress && a.hex) {
+      const parts = [progress, ...progress.querySelectorAll("*")].map((e) => [e, cs(e).backgroundColor]);
+      const tinted = parts.find(([, bgc]) => isAccentAt(bgc, a.hex, 0.1));
+      check(
+        "progress bar background is the accent at 10 %",
+        tinted,
+        tinted ? tinted[1] : parts.filter(([, bgc]) => bgc !== "rgba(0, 0, 0, 0)").map(([e, bgc]) => `${describe(e)} ${bgc}`),
+        tinted?.[0],
+      );
+    }
+    const volume = document.querySelector(SELECTORS.volumeBar) || [...document.querySelectorAll(SELECTORS.progressBar)].pop();
+    if (volume && a.hex) {
+      const hover = await probeBarHover(volume);
+      check(
+        "hover segment is the accent at 50 %",
+        hover.during.some((p) => isAccentAt(p.bg, a.hex, 0.5)),
+        // A segment drawn by CSS :hover can't be triggered by events: the painted parts show its rule.
+        { changed: hover.changed.map((p) => p.el), painted: hover.painted },
+        volume,
+      );
     }
     const sizes = [...document.querySelectorAll(SELECTORS.topBarButtons)].map((b) => {
       const r = b.getBoundingClientRect();
