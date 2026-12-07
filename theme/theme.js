@@ -1247,7 +1247,14 @@
     const volume = document.querySelector(SELECTORS.volumeBar) || [...document.querySelectorAll(SELECTORS.progressBar)].pop();
     if (volume && a.hex) {
       const hover = await probeBarHover(volume);
-      check("hover segment is the accent at 50 %", hover.during.some((p) => isAccentAt(p.bg, a.hex, 0.5)), { target: hover.target, changed: hover.changed }, volume);
+      check(
+        "hover segment is the accent at 50 %",
+        hover.during.some((p) => isAccentAt(p.bg, a.hex, 0.5)),
+        // No change means the segment is drawn by CSS :hover, which events can't trigger:
+        // then the bar's parts are listed instead, to pick the selector from.
+        hover.changed.length ? { target: hover.target, changed: hover.changed } : { target: hover.target, parts: hover.during.map((p) => p.el) },
+        volume,
+      );
     }
     const sizes = [...document.querySelectorAll(SELECTORS.topBarButtons)].map((b) => {
       const r = b.getBoundingClientRect();
