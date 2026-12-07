@@ -18,6 +18,8 @@ test("validateSettings: clamps, rounds and rejects bad values", () => {
     bgUrl: "javascript:alert(1)", accentColour: "ABC",
   });
   assert.equal(s.blur, 50);
+  assert.equal(core.validateSettings({ brightness: 250 }).brightness, 200);
+  assert.equal(core.validateSettings({ brightness: 180 }).brightness, 180);
   assert.equal(s.brightness, 0);
   assert.equal(s.contrast, 121);
   assert.equal(s.saturation, core.DEFAULTS.saturation);

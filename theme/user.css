@@ -208,16 +208,23 @@ main .xCEkyVpabf3oVGmFQVej::after,
 }
 
 .void-preview {
+  position: relative;
   height: 160px;
   border-radius: var(--void-radius);
-  background: #000 center / cover no-repeat;
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-end;
-  padding: 8px;
+  background: #000;
+  overflow: hidden;
+}
+
+.void-preview-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .void-preview-note {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
   background: rgba(0, 0, 0, 0.7);
   border-radius: 4px;
   padding: 2px 6px;
@@ -317,11 +324,91 @@ main .xCEkyVpabf3oVGmFQVej::after,
   font-size: 0.75rem;
 }
 
+/* Run self-test (left), Reset (middle), Apply (right) */
 .void-buttons {
   display: flex;
   gap: 10px;
-  justify-content: flex-end;
+  justify-content: space-between;
   margin-top: 6px;
+}
+
+/* Hex field with a copy button inside (layout from Gradient Bars) */
+.void-hex-wrap {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+
+.void-hex {
+  width: calc(7ch + 46px);
+  padding-right: 30px;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.void-hex-copy {
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-top: -12px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--spice-subtext);
+  cursor: pointer;
+}
+
+.void-hex-copy > span {
+  display: flex;
+}
+
+.void-hex-copy > span[hidden] {
+  display: none;
+}
+
+/* Hover and press: an accent tint on hover, a small press-in on click. */
+.void-button,
+.void-seg button,
+.void-hex-copy {
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.void-button:hover:not(:disabled),
+.void-seg button:hover:not([aria-checked="true"]) {
+  background-color: color-mix(in srgb, var(--spice-button) 25%, transparent);
+}
+
+.void-button.void-primary:hover:not(:disabled),
+.void-seg button[aria-checked="true"]:hover {
+  background-color: color-mix(in srgb, var(--spice-button) 80%, #ffffff);
+}
+
+.void-hex-copy:hover {
+  color: var(--spice-button);
+  background-color: color-mix(in srgb, var(--spice-button) 15%, transparent);
+}
+
+.void-button:active:not(:disabled),
+.void-seg button:active,
+.void-hex-copy:active {
+  transform: scale(0.96);
+}
+
+.void-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.void-button:focus-visible,
+.void-seg button:focus-visible,
+.void-hex-copy:focus-visible {
+  outline: 2px solid var(--spice-button);
+  outline-offset: 2px;
 }
 
 .void-button {
