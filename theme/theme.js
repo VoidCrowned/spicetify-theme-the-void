@@ -1142,7 +1142,7 @@
       bg.canvases.forEach((c) => (c.style.display = ""));
     };
     try {
-      await scrollBench(500); // warm-up: the first frames load rows and images
+      await scrollBench(ms); // warm-up as long as a run: a shorter one left the first setup at half speed
       onStep();
       for (const [name, apply] of Object.entries(setups)) {
         apply();
