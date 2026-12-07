@@ -73,6 +73,24 @@ body.void-bg-off .void-bg {
   --background-tinted-press: rgba(255, 255, 255, 0.04);
 }
 
+/* No Spotify green (#24): Encore's bright-accent colours take the accent. Every colour set
+   ("encore-…-set") can define them again, so they are set on each one. Spotify's green play
+   buttons (cards, library rows, the playlist action bar) use the bright-accent set. */
+.encore-dark-theme,
+.encore-dark-theme [class*="encore-"][class*="-set"] {
+  --text-bright-accent: var(--spice-button);
+  --essential-bright-accent: var(--spice-button);
+}
+
+.encore-dark-theme .encore-bright-accent-set,
+.encore-bright-accent-set {
+  --background-base: var(--spice-button) !important;
+  --background-highlight: color-mix(in srgb, var(--spice-button) 85%, #ffffff) !important;
+  --background-press: color-mix(in srgb, var(--spice-button) 85%, #000000) !important;
+  --text-base: var(--void-on-accent) !important;
+  --essential-base: var(--void-on-accent) !important;
+}
+
 /* ---------- Panels ---------- */
 .Root__nav-bar,
 .Root__main-view,

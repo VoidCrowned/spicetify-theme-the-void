@@ -1089,6 +1089,9 @@
     "venMPE3QitySGonlITLf",
   ];
 
+  // Spotify's greens as getComputedStyle writes them (#1ed760, #1db954, #3be477, #1fdf64, #1abc54)
+  const SPOTIFY_GREENS = new Set(["rgb(30, 215, 96)", "rgb(29, 185, 84)", "rgb(59, 228, 119)", "rgb(31, 223, 100)", "rgb(26, 188, 84)"]);
+
   function describe(e) {
     return `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ""}${[...e.classList].slice(0, 3).map((c) => `.${c}`).join("")}`;
   }
@@ -1154,13 +1157,19 @@
 
     // Expensive effects anywhere on the page (Spotify's own may show up here too)
     const heavy = { backdropFilter: [], mask: [], blurFilter: [] };
+    const green = [];
     for (const e of document.querySelectorAll("*")) {
       const s = cs(e);
+      for (const prop of ["color", "backgroundColor", "fill"]) {
+        if (SPOTIFY_GREENS.has(s[prop]) && green.length < 8) green.push(`${describe(e)} ${prop}`);
+      }
       if (s.backdropFilter && s.backdropFilter !== "none") heavy.backdropFilter.push(describe(e));
       if ((s.maskImage && s.maskImage !== "none") || (s.webkitMaskImage && s.webkitMaskImage !== "none"))
         heavy.mask.push(describe(e));
       if (s.filter && s.filter.includes("blur")) heavy.blurFilter.push(describe(e));
     }
+    check("no Spotify green left", green.length === 0, green.length ? green : undefined);
+    const equaliserImages = document.querySelectorAll('img[src*="equaliser" i], img[src*="equalizer" i]').length;
     // Information only: Spotify and Spicetify use some of these themselves. The Void's own CSS is
     // kept free of them by scripts/lint.mjs.
     const heavyInfo = Object.fromEntries(Object.entries(heavy).map(([k, list]) => [k, { count: list.length, first: list.slice(0, 8) }]));
@@ -1232,6 +1241,7 @@
     const environment = {
       extras,
       heavy: heavyInfo,
+      equaliserImages,
       void: VERSION,
       spotify: Spicetify.Platform?.version,
       spicetify: Spicetify.Config?.version,
