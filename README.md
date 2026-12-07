@@ -1,6 +1,6 @@
 # Void
 
-My lightweight Spicetify theme. It has a blurred background image (the album cover or your own), accent colours from the cover, the background or a picker, and see-through panels. It does all this without the scroll lag I got with heavier themes.
+A lightweight Spicetify theme: a blurred background image (the album cover or your own), accent colours from the cover, the background or a picker, and see-through panels, without the scroll lag of heavier themes.
 
 Why it's light:
 - the background is drawn once into a canvas, never blurred live
@@ -22,7 +22,7 @@ Why it's light:
 
 ## Settings
 
-To open the settings, click the **Void settings** button in the top bar or the profile menu. Changes apply straight away:
+To open the settings, click the **Void settings** button in the top bar or the profile menu. Changes apply straight away. On first start, settings from Hazy are carried over.
 - **Background:** album cover, your own image URL, or off. Adjust blur, brightness, contrast and saturation.
 - **Panels:** see-through with adjustable opacity. Turn it off for solid panels and no background at all, which is the lightest setup.
 - **Accent colour:** from the album cover, from the background image, or your own colour. It also colours the play button, progress bar, volume bar, shuffle, repeat and the heart.

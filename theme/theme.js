@@ -202,8 +202,34 @@
     };
   }
 
+  // First start only: carry over Hazy's settings (its localStorage keys) so the look stays.
+  // Hazy drew its background at 55 % opacity, so its brightness is scaled down to match.
+  function fromHazy(store) {
+    const get = (k) => store.getItem(k);
+    const bool = (k) => get(k) === "true";
+    const out = {};
+    if (bool("UseCustomBackground") && isHttpUrl(get("hazy:startupBg") || "")) {
+      out.bgSource = "custom";
+      out.bgUrl = get("hazy:startupBg");
+    }
+    if (get("CustomColor")) out.accentColour = get("CustomColor");
+    if (bool("UseCustomColor")) out.accentSource = "custom";
+    if (bool("HideNowPlayingSidebar")) out.hideNowPlaying = true;
+    for (const [hazy, ours, factor] of [
+      ["blurAmount", "blur", 1],
+      ["contAmount", "contrast", 1],
+      ["satuAmount", "saturation", 1],
+      ["brightAmount", "brightness", 0.55],
+    ]) {
+      const n = parseFloat(get(hazy));
+      if (Number.isFinite(n)) out[ours] = n * factor;
+    }
+    return out;
+  }
+
   const core = {
     VERSION,
+    fromHazy,
     DEFAULTS,
     LIMITS,
     CHOICES,
@@ -247,7 +273,13 @@
 
   function loadSettings() {
     try {
-      return validateSettings(JSON.parse(localStorage.getItem(KEY)));
+      const saved = localStorage.getItem(KEY);
+      if (saved === null) {
+        const migrated = validateSettings(fromHazy(localStorage));
+        localStorage.setItem(KEY, JSON.stringify(migrated));
+        return migrated;
+      }
+      return validateSettings(JSON.parse(saved));
     } catch {
       return validateSettings(null);
     }
@@ -366,7 +398,9 @@
       bg.key = null;
       return null;
     }
-    const key = `${url}|${filterString(settings)}|${innerWidth}x${innerHeight}`;
+    // A blurred image hides a lower resolution; a sharp one (blur < 4 px) is drawn at full DPI.
+    const scale = settings.blur < 4 ? devicePixelRatio || 1 : 0.5;
+    const key = `${url}|${filterString(settings)}|${innerWidth}x${innerHeight}@${scale}`;
     if (key === bg.key) return bg.loaded;
     const token = ++bg.token;
     const t0 = performance.now();
@@ -382,7 +416,7 @@
     ensureCanvases();
     const old = bg.canvases[bg.front];
     const next = bg.canvases[1 - bg.front];
-    const size = drawInto(next, loaded.img, settings, innerWidth, innerHeight, 0.5);
+    const size = drawInto(next, loaded.img, settings, innerWidth, innerHeight, scale);
     old.after(next); // the new one fades in on top, then the old one is hidden
     next.classList.add("void-bg-shown");
     setTimeout(() => {
@@ -397,6 +431,7 @@
       drawn: true,
       readable: loaded.readable,
       canvas: size,
+      scale,
       ms: Math.round(performance.now() - t0),
     };
     return loaded;
@@ -866,6 +901,14 @@
     }
     for (const [k, list] of Object.entries(heavy))
       check(`no ${k} on the page`, list.length === 0, list.length ? list.slice(0, 8) : undefined);
+
+    // Leftovers from Hazy (or another theme) would skew everything, the benchmark included
+    check("current theme is Void", Spicetify.Config?.current_theme === "Void", Spicetify.Config?.current_theme);
+    const hazyFiles = [...document.querySelectorAll('script[src*="hazy" i], link[href*="hazy" i]')].map((e) => e.src || e.href);
+    check("no Hazy scripts or styles loaded", hazyFiles.length === 0, hazyFiles.length ? hazyFiles : undefined);
+    const hazyButton = [...document.querySelectorAll("button[aria-label]")].some((b) => /hazy/i.test(b.getAttribute("aria-label")));
+    check("no Hazy settings button", !hazyButton);
+    check("no Hazy background variable", !rootStyle.getPropertyValue("--image_url").trim());
 
     // Extras
     const sidebar = document.querySelector(SELECTORS.rightSidebar);
