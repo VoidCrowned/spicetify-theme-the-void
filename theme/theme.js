@@ -1,0 +1,887 @@
+// Void: a lightweight Spicetify theme (theme.js, needs inject_theme_js = 1).
+// Nothing in here runs while you scroll: the background is drawn once into a canvas,
+// and :root is written only when the song or a setting changes (setRootVars).
+// The pure helpers at the top are exported for the unit tests (tests/*.test.mjs).
+(function voidTheme() {
+  "use strict";
+
+  const VERSION = "0.1.0";
+
+  // ---------- Settings ----------
+  const DEFAULTS = Object.freeze({
+    version: 1,
+    bgSource: "cover", // cover | custom | off
+    bgUrl: "",
+    blur: 15, // px
+    brightness: 60, // %
+    contrast: 100, // %
+    saturation: 110, // %
+    panels: "see-through", // see-through | solid
+    panelOpacity: 45, // %
+    accentSource: "cover", // cover | background | custom
+    accentColour: "#8c7cff",
+  });
+
+  const LIMITS = Object.freeze({
+    blur: [0, 50],
+    brightness: [0, 150],
+    contrast: [0, 200],
+    saturation: [0, 200],
+    panelOpacity: [0, 100],
+  });
+
+  const CHOICES = Object.freeze({
+    bgSource: ["cover", "custom", "off"],
+    panels: ["see-through", "solid"],
+    accentSource: ["cover", "background", "custom"],
+  });
+
+  // Any input → a complete, valid settings object. Invalid or missing keys fall back to defaults.
+  function validateSettings(raw) {
+    const out = { ...DEFAULTS };
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+    for (const [key, [min, max]] of Object.entries(LIMITS)) {
+      const n = Number(raw[key]);
+      if (raw[key] !== null && raw[key] !== "" && Number.isFinite(n)) out[key] = Math.min(max, Math.max(min, Math.round(n)));
+    }
+    for (const [key, allowed] of Object.entries(CHOICES)) {
+      if (allowed.includes(raw[key])) out[key] = raw[key];
+    }
+    if (typeof raw.bgUrl === "string" && isHttpUrl(raw.bgUrl.trim())) out.bgUrl = raw.bgUrl.trim();
+    const hex = normaliseHex(raw.accentColour);
+    if (hex) out.accentColour = hex;
+    return out;
+  }
+
+  function isHttpUrl(s) {
+    try {
+      const u = new URL(s);
+      return u.protocol === "https:" || u.protocol === "http:";
+    } catch {
+      return false;
+    }
+  }
+
+  // ---------- Colour maths ----------
+  // "#abc", "abc", "#aabbcc", "aabbcc" → "#aabbcc" (lower case); anything else → null.
+  function normaliseHex(s) {
+    if (typeof s !== "string") return null;
+    let h = s.trim().replace(/^#/, "").toLowerCase();
+    if (/^[0-9a-f]{3}$/.test(h)) h = h.replace(/./g, "$&$&");
+    return /^[0-9a-f]{6}$/.test(h) ? `#${h}` : null;
+  }
+
+  function hexToRgb(hex) {
+    const h = normaliseHex(hex);
+    if (!h) return null;
+    const n = parseInt(h.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  function rgbToHex(r, g, b) {
+    return `#${[r, g, b].map((x) => Math.round(Math.min(255, Math.max(0, x))).toString(16).padStart(2, "0")).join("")}`;
+  }
+
+  // WCAG relative luminance, 0–1.
+  function luminance(hex) {
+    const rgb = hexToRgb(hex);
+    if (!rgb) return 0;
+    const [r, g, b] = rgb.map((c) => {
+      const s = c / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+
+  function contrastRatio(a, b) {
+    const [l1, l2] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (l1 + 0.05) / (l2 + 0.05);
+  }
+
+  // Icon/text colour on an accent-coloured button: black or white, whichever contrasts more.
+  function onAccent(hex) {
+    return contrastRatio(hex, "#000000") >= contrastRatio(hex, "#ffffff") ? "#000000" : "#ffffff";
+  }
+
+  // Lighten a colour towards white until it stands out against a dark panel (contrast ≥ 3).
+  function ensureReadable(hex, against = "#121212") {
+    const rgb = hexToRgb(hex);
+    if (!rgb) return null;
+    let out = normaliseHex(hex);
+    for (let t = 0.1; contrastRatio(out, against) < 3 && t <= 1.0001; t += 0.1) {
+      out = rgbToHex(...rgb.map((c) => c + (255 - c) * t));
+    }
+    return out;
+  }
+
+  function rgbToHsl(r, g, b) {
+    r /= 255;
+    g /= 255;
+    b /= 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+    const d = max - min;
+    const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    return [s, l];
+  }
+
+  // The accent from raw RGBA pixels (e.g. a 64×64 downscale): colours are grouped into
+  // 4-bit buckets, very dark, very light and grey pixels are skipped, and colourful
+  // pixels weigh more. Returns the average colour of the heaviest bucket, or null.
+  function pickAccent(data) {
+    for (const strict of [true, false]) {
+      const buckets = new Map();
+      for (let i = 0; i + 3 < data.length; i += 4) {
+        if (data[i + 3] < 128) continue;
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+        const [s, l] = rgbToHsl(r, g, b);
+        if (l < 0.15 || l > 0.92) continue;
+        if (strict && s < 0.25) continue;
+        const key = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
+        const w = 1 + 2 * s;
+        const e = buckets.get(key) || { w: 0, r: 0, g: 0, b: 0 };
+        e.w += w;
+        e.r += r * w;
+        e.g += g * w;
+        e.b += b * w;
+        buckets.set(key, e);
+      }
+      let best = null;
+      for (const e of buckets.values()) if (!best || e.w > best.w) best = e;
+      if (best) return rgbToHex(best.r / best.w, best.g / best.w, best.b / best.w);
+    }
+    return null;
+  }
+
+  // ---------- Drawing helpers ----------
+  // Where to draw an image so it covers a cw×ch canvas, with `pad` extra on every side
+  // (a blurred edge would otherwise fade to transparent).
+  function coverRect(iw, ih, cw, ch, pad = 0) {
+    const tw = cw + 2 * pad;
+    const th = ch + 2 * pad;
+    const scale = Math.max(tw / iw, th / ih);
+    const w = iw * scale;
+    const h = ih * scale;
+    return { x: (cw - w) / 2, y: (ch - h) / 2, w, h };
+  }
+
+  function filterString(s, blurPx = s.blur) {
+    return `blur(${blurPx}px) brightness(${s.brightness}%) contrast(${s.contrast}%) saturate(${s.saturation}%)`;
+  }
+
+  // "spotify:image:<id>" → https URL; https/http URLs pass through; anything else → null.
+  function imageUrlFromSpotify(uri) {
+    if (typeof uri !== "string") return null;
+    if (uri.startsWith("spotify:image:")) return `https://i.scdn.co/image/${uri.slice("spotify:image:".length)}`;
+    return isHttpUrl(uri) ? uri : null;
+  }
+
+  // Frame times (ms) → summary for the scroll benchmark.
+  function frameStats(deltas) {
+    if (!deltas.length) return { frames: 0 };
+    const sorted = [...deltas].sort((a, b) => a - b);
+    const pct = (p) => sorted[Math.min(sorted.length - 1, Math.floor((p / 100) * sorted.length))];
+    const r = (x) => Math.round(x * 10) / 10;
+    const total = deltas.reduce((a, b) => a + b, 0);
+    return {
+      frames: deltas.length,
+      fps: r((1000 * deltas.length) / total),
+      p50: r(pct(50)),
+      p95: r(pct(95)),
+      max: r(sorted[sorted.length - 1]),
+      over17ms: deltas.filter((d) => d > 17).length,
+      over33ms: deltas.filter((d) => d > 33).length,
+    };
+  }
+
+  const core = {
+    VERSION,
+    DEFAULTS,
+    LIMITS,
+    CHOICES,
+    validateSettings,
+    normaliseHex,
+    hexToRgb,
+    rgbToHex,
+    luminance,
+    contrastRatio,
+    onAccent,
+    ensureReadable,
+    pickAccent,
+    coverRect,
+    filterString,
+    imageUrlFromSpotify,
+    frameStats,
+  };
+
+  if (typeof window === "undefined") {
+    module.exports = core;
+    return;
+  }
+
+  // ======================= In Spotify from here on =======================
+
+  if (window.__void) {
+    console.warn("[void] theme.js loaded twice; keeping the first copy");
+    return;
+  }
+
+  const KEY = "void:settings";
+  const MAIN_SCROLL = [
+    ".Root__main-view [data-overlayscrollbars-viewport]",
+    ".Root__main-view .main-view-container__scroll-node",
+  ];
+  const log = (...a) => console.log("[void]", ...a);
+
+  let settings = loadSettings();
+  const state = { background: { drawn: false }, accent: {}, errors: [] };
+
+  function loadSettings() {
+    try {
+      return validateSettings(JSON.parse(localStorage.getItem(KEY)));
+    } catch {
+      return validateSettings(null);
+    }
+  }
+
+  function setSettings(patch) {
+    settings = validateSettings({ ...settings, ...patch });
+    localStorage.setItem(KEY, JSON.stringify(settings));
+    scheduleRefresh(0);
+  }
+
+  function noteError(where, e) {
+    const msg = `${where}: ${e && e.message ? e.message : e}`;
+    state.errors.push(msg);
+    if (state.errors.length > 20) state.errors.shift();
+    console.warn("[void]", msg);
+  }
+
+  // The only place that writes to :root (checked by scripts/lint.mjs). Skips unchanged
+  // values, so extensions that watch :root's style (e.g. Gradient Bars) aren't woken for nothing.
+  const rootVars = {};
+  function setRootVars(vars) {
+    const style = document.documentElement.style;
+    for (const [k, v] of Object.entries(vars)) {
+      if (rootVars[k] === v) continue;
+      rootVars[k] = v;
+      style.setProperty(k, v);
+    }
+  }
+
+  function applyClasses() {
+    document.body.classList.toggle("void-solid", settings.panels === "solid");
+    document.body.classList.toggle("void-bg-off", settings.bgSource === "off");
+    setRootVars({ "--void-panel-alpha": (settings.panelOpacity / 100).toFixed(2) });
+  }
+
+  // ---------- Images ----------
+  function loadImage(url, cors) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      if (cors) img.crossOrigin = "anonymous";
+      img.decoding = "async";
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error(`could not load ${url}`));
+      img.src = url;
+    });
+  }
+
+  // Tries with CORS first (then the pixels are readable for the accent), then without.
+  const imageCache = new Map();
+  async function loadBgImage(url) {
+    if (imageCache.has(url)) return imageCache.get(url);
+    let result;
+    try {
+      result = { img: await loadImage(url, true), readable: true, url };
+    } catch {
+      result = { img: await loadImage(url, false), readable: false, url };
+    }
+    imageCache.clear(); // keep just the latest one
+    imageCache.set(url, result);
+    return result;
+  }
+
+  function currentCoverUrl() {
+    const m = window.Spicetify?.Player?.data?.item?.metadata;
+    return imageUrlFromSpotify(m?.image_xlarge_url || m?.image_large_url || m?.image_url);
+  }
+
+  function backgroundUrl() {
+    if (settings.panels === "solid" || settings.bgSource === "off") return null;
+    if (settings.bgSource === "custom") return settings.bgUrl || null;
+    return currentCoverUrl();
+  }
+
+  // Draws img into canvas, covering it, with the settings' filters. `scale` < 1 renders at
+  // lower resolution: the canvas is stretched back up by CSS, which a blurred image hides.
+  function drawInto(canvas, img, s, cssWidth, cssHeight, scale) {
+    const w = Math.max(1, Math.round(cssWidth * scale));
+    const h = Math.max(1, Math.round(cssHeight * scale));
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    const blurPx = s.blur * scale;
+    const r = coverRect(img.naturalWidth, img.naturalHeight, w, h, blurPx * 2);
+    ctx.filter = filterString(s, blurPx);
+    ctx.drawImage(img, r.x, r.y, r.w, r.h);
+    return [w, h];
+  }
+
+  // ---------- Background ----------
+  const bg = { canvases: [], front: 0, token: 0, key: null, loaded: null };
+
+  function ensureCanvases() {
+    if (bg.canvases.length) return;
+    for (let i = 0; i < 2; i++) {
+      const c = document.createElement("canvas");
+      c.className = "void-bg";
+      c.setAttribute("aria-hidden", "true");
+      document.body.prepend(c);
+      bg.canvases.push(c);
+    }
+  }
+
+  async function renderBackground() {
+    const url = backgroundUrl();
+    const source = settings.panels === "solid" ? "solid panels" : settings.bgSource;
+    if (!url) {
+      state.background = { source, url: null, drawn: false };
+      bg.key = null;
+      return null;
+    }
+    const key = `${url}|${filterString(settings)}|${innerWidth}x${innerHeight}`;
+    if (key === bg.key) return bg.loaded;
+    const token = ++bg.token;
+    const t0 = performance.now();
+    let loaded;
+    try {
+      loaded = await loadBgImage(url);
+    } catch (e) {
+      noteError("background", e);
+      state.background = { source, url, drawn: false, error: String(e.message || e) };
+      return null;
+    }
+    if (token !== bg.token) return loaded; // a newer change is already drawing
+    ensureCanvases();
+    const old = bg.canvases[bg.front];
+    const next = bg.canvases[1 - bg.front];
+    const size = drawInto(next, loaded.img, settings, innerWidth, innerHeight, 0.5);
+    old.after(next); // the new one fades in on top, then the old one is hidden
+    next.classList.add("void-bg-shown");
+    setTimeout(() => {
+      if (token === bg.token) old.classList.remove("void-bg-shown");
+    }, 700);
+    bg.front = 1 - bg.front;
+    bg.key = key;
+    bg.loaded = loaded;
+    state.background = {
+      source,
+      url,
+      drawn: true,
+      readable: loaded.readable,
+      canvas: size,
+      ms: Math.round(performance.now() - t0),
+    };
+    return loaded;
+  }
+
+  // ---------- Accent ----------
+  let accentToken = 0;
+
+  function pixelAccent(img) {
+    try {
+      const c = document.createElement("canvas");
+      c.width = 64;
+      c.height = 64;
+      const ctx = c.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, 64, 64);
+      return pickAccent(ctx.getImageData(0, 0, 64, 64).data);
+    } catch {
+      return null; // a cross-origin image without CORS can't be read
+    }
+  }
+
+  async function coverAccent() {
+    const item = window.Spicetify?.Player?.data?.item;
+    if (!item) return null;
+    try {
+      const c = await Spicetify.colorExtractor(item.uri);
+      const hex = normaliseHex(c?.VIBRANT) || normaliseHex(c?.PROMINENT) || normaliseHex(c?.LIGHT_VIBRANT);
+      if (hex) return { hex, how: "colorExtractor" };
+    } catch {
+      // local files and some podcasts have no extracted colours: read the cover instead
+    }
+    const url = currentCoverUrl();
+    if (!url) return null;
+    try {
+      const hex = pixelAccent((await loadBgImage(url)).img);
+      return hex ? { hex, how: "cover pixels" } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function updateAccent(loadedBg) {
+    const token = ++accentToken;
+    const want = settings.accentSource;
+    let found = null;
+    if (want === "custom") {
+      found = { hex: settings.accentColour, how: "custom" };
+    } else if (want === "background" && loadedBg) {
+      const hex = loadedBg.readable ? pixelAccent(loadedBg.img) : null;
+      if (hex) found = { hex, how: "background pixels" };
+    }
+    if (!found && want !== "custom") {
+      found = await coverAccent();
+      if (found && want === "background") found.how += " (background image not readable or off)";
+    }
+    if (!found) found = { hex: settings.accentColour, how: "custom (fallback)" };
+    if (token !== accentToken) return;
+    const hex = want === "custom" ? found.hex : ensureReadable(found.hex);
+    const rgb = hexToRgb(hex).join(",");
+    setRootVars({
+      "--spice-button": hex,
+      "--spice-button-active": hex,
+      "--spice-accent": hex,
+      "--spice-rgb-button": rgb,
+      "--spice-rgb-button-active": rgb,
+      "--spice-rgb-accent": rgb,
+      "--void-on-accent": onAccent(hex),
+    });
+    state.accent = { source: want, how: found.how, raw: found.hex, hex };
+  }
+
+  // ---------- Refresh ----------
+  let refreshTimer = 0;
+  let coverRetries = 0;
+  function scheduleRefresh(delay = 120) {
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(refresh, delay);
+  }
+
+  async function refresh() {
+    try {
+      applyClasses();
+      // songchange can fire before the metadata is complete: retry a few times.
+      const needsCover = settings.bgSource === "cover" || settings.accentSource !== "custom";
+      if (needsCover && window.Spicetify?.Player?.data?.item && !currentCoverUrl() && coverRetries < 3) {
+        coverRetries++;
+        scheduleRefresh(400);
+        return;
+      }
+      coverRetries = 0;
+      const loaded = await renderBackground();
+      await updateAccent(loaded);
+      if (modal.open) modal.sync();
+    } catch (e) {
+      noteError("refresh", e);
+    }
+  }
+
+  // ---------- Settings modal ----------
+  const modal = { open: false, sync() {} };
+
+  function el(tag, props = {}, ...children) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === "class") e.className = v;
+      else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+      else if (k in e && k !== "list") e[k] = v;
+      else e.setAttribute(k, v);
+    }
+    for (const c of children) if (c != null) e.append(c);
+    return e;
+  }
+
+  function segmented(label, key, options) {
+    const group = el("div", { class: "void-seg", role: "radiogroup", "aria-label": label });
+    const buttons = options.map(([value, text]) =>
+      el("button", { type: "button", role: "radio", textContent: text, onclick: () => setSettings({ [key]: value }) }),
+    );
+    group.append(...buttons);
+    const sync = () =>
+      options.forEach(([value], i) => buttons[i].setAttribute("aria-checked", String(settings[key] === value)));
+    return { row: el("div", { class: "void-row" }, el("span", { class: "void-label", textContent: label }), group), sync };
+  }
+
+  function slider(label, key, unit, onPreview) {
+    const [min, max] = LIMITS[key];
+    const value = el("span", { class: "void-value" });
+    const input = el("input", { class: "void-range void-grow", type: "range", min, max, step: 1, "aria-label": label });
+    input.addEventListener("input", () => {
+      value.textContent = `${input.value}${unit}`;
+      onPreview?.({ [key]: Number(input.value) });
+    });
+    input.addEventListener("change", () => setSettings({ [key]: Number(input.value) }));
+    const sync = () => {
+      input.value = settings[key];
+      value.textContent = `${settings[key]}${unit}`;
+    };
+    return { row: el("div", { class: "void-row" }, el("label", { textContent: label }), input, value), sync };
+  }
+
+  function openSettings() {
+    const previewCanvas = el("canvas", { class: "void-preview-canvas" });
+    previewCanvas.style.cssText = "width:100%;height:100%;border-radius:8px;display:block";
+    const previewNote = el("span", { class: "void-preview-note" });
+    const preview = el("div", { class: "void-preview" });
+    preview.style.cssText += ";position:relative;padding:0";
+    previewNote.style.cssText = "position:absolute;right:8px;bottom:8px";
+    preview.append(previewCanvas, previewNote);
+
+    let previewToken = 0;
+    async function drawPreview(patch = {}) {
+      const s = { ...settings, ...patch };
+      const token = ++previewToken;
+      const url =
+        s.bgSource === "custom" ? urlInput.value.trim() || s.bgUrl : s.bgSource === "cover" ? currentCoverUrl() : null;
+      const ctx = previewCanvas.getContext("2d");
+      if (!url) {
+        ctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+        previewNote.textContent = s.bgSource === "off" ? "Background off" : "No image";
+        return;
+      }
+      try {
+        const loaded = await loadBgImage(url);
+        if (token !== previewToken) return;
+        const rect = preview.getBoundingClientRect();
+        // The preview shows the background at the same blur as the window, scaled down.
+        const scaleToWindow = rect.width / innerWidth;
+        drawInto(previewCanvas, loaded.img, { ...s, blur: s.blur * scaleToWindow }, rect.width, rect.height, 1);
+        previewNote.textContent = s.bgSource === "cover" ? "Album cover" : "Custom image";
+        urlInput.removeAttribute("aria-invalid");
+        urlHint.textContent = "";
+      } catch {
+        if (token !== previewToken) return;
+        previewNote.textContent = "Couldn't load the image";
+        if (s.bgSource === "custom") {
+          urlInput.setAttribute("aria-invalid", "true");
+          urlHint.textContent = "Couldn't load that image. Check the URL.";
+        }
+      }
+    }
+
+    const urlInput = el("input", {
+      class: "void-input",
+      type: "url",
+      placeholder: "Background image URL (https://…)",
+      spellcheck: false,
+      "aria-label": "Background image URL",
+    });
+    const urlHint = el("div", { class: "void-hint" });
+    urlInput.addEventListener("change", async () => {
+      const v = urlInput.value.trim();
+      if (!v) return setSettings({ bgUrl: "" });
+      if (!isHttpUrl(v)) {
+        urlInput.setAttribute("aria-invalid", "true");
+        urlHint.textContent = "That isn't an http(s) URL.";
+        return;
+      }
+      try {
+        await loadBgImage(v);
+        setSettings({ bgUrl: v, bgSource: "custom" });
+      } catch {
+        urlInput.setAttribute("aria-invalid", "true");
+        urlHint.textContent = "Couldn't load that image. Check the URL.";
+      }
+    });
+
+    const bgSeg = segmented("Background", "bgSource", [
+      ["cover", "Album cover"],
+      ["custom", "Custom image"],
+      ["off", "Off"],
+    ]);
+    const blur = slider("Blur", "blur", " px", drawPreview);
+    const brightness = slider("Brightness", "brightness", " %", drawPreview);
+    const contrast = slider("Contrast", "contrast", " %", drawPreview);
+    const saturation = slider("Saturation", "saturation", " %", drawPreview);
+
+    const seeThrough = el("input", {
+      class: "void-switch",
+      type: "checkbox",
+      "aria-label": "See-through panels",
+      onchange: () => setSettings({ panels: seeThrough.checked ? "see-through" : "solid" }),
+    });
+    const panelOpacity = slider("Panel opacity", "panelOpacity", " %");
+    const accentSeg = segmented("Accent", "accentSource", [
+      ["cover", "Album cover"],
+      ["background", "Background"],
+      ["custom", "Custom"],
+    ]);
+    const colour = el("input", { class: "void-colour", type: "color", "aria-label": "Custom accent colour" });
+    let colourTimer = 0;
+    colour.addEventListener("input", () => {
+      clearTimeout(colourTimer);
+      colourTimer = setTimeout(() => setSettings({ accentColour: colour.value, accentSource: "custom" }), 80);
+    });
+
+    const status = el("div", { class: "void-hint" });
+    const testButton = el("button", { class: "void-button", type: "button", textContent: "Copy self-test" });
+    testButton.addEventListener("click", async () => {
+      testButton.disabled = true;
+      testButton.textContent = "Testing… (3 s)";
+      try {
+        const report = await selfTest();
+        await copyText(JSON.stringify(report, null, 2));
+        testButton.textContent = `Copied: ${report.summary}`;
+      } catch (e) {
+        noteError("self-test", e);
+        testButton.textContent = "Self-test failed (see console)";
+      }
+      setTimeout(() => {
+        testButton.disabled = false;
+        testButton.textContent = "Copy self-test";
+      }, 3000);
+    });
+
+    let resetArmed = 0;
+    const resetButton = el("button", { class: "void-button", type: "button", textContent: "Reset" });
+    resetButton.addEventListener("click", () => {
+      if (!resetArmed) {
+        resetButton.textContent = "Click again to reset";
+        resetArmed = setTimeout(() => {
+          resetArmed = 0;
+          resetButton.textContent = "Reset";
+        }, 3000);
+        return;
+      }
+      clearTimeout(resetArmed);
+      resetArmed = 0;
+      resetButton.textContent = "Reset";
+      settings = validateSettings(null);
+      localStorage.setItem(KEY, JSON.stringify(settings));
+      urlInput.value = "";
+      scheduleRefresh(0);
+      modal.sync();
+    });
+
+    const content = el(
+      "div",
+      { class: "void-settings" },
+      preview,
+      bgSeg.row,
+      urlInput,
+      urlHint,
+      blur.row,
+      brightness.row,
+      contrast.row,
+      saturation.row,
+      el("div", { class: "void-section", textContent: "Panels" }),
+      el("div", { class: "void-row" }, el("span", { class: "void-label", textContent: "See-through panels" }), seeThrough),
+      panelOpacity.row,
+      el("div", { class: "void-hint", textContent: "Turn see-through off for the lightest setup: solid panels, no background." }),
+      el("div", { class: "void-section", textContent: "Accent colour" }),
+      accentSeg.row,
+      el("div", { class: "void-row" }, el("span", { class: "void-label", textContent: "Custom colour" }), colour),
+      status,
+      el("div", { class: "void-buttons" }, testButton, resetButton),
+    );
+
+    const syncs = [bgSeg, blur, brightness, contrast, saturation, panelOpacity, accentSeg].map((x) => x.sync);
+    modal.sync = () => {
+      syncs.forEach((f) => f());
+      if (document.activeElement !== urlInput) urlInput.value = settings.bgUrl;
+      seeThrough.checked = settings.panels === "see-through";
+      panelOpacity.row.querySelector("input").disabled = settings.panels === "solid";
+      colour.value = settings.accentColour;
+      const a = state.accent;
+      status.textContent = a.hex ? `Accent now: ${a.hex} (${a.how})` : "";
+      drawPreview();
+    };
+
+    Spicetify.PopupModal.display({ title: "Void settings", content, isLarge: false });
+    modal.open = true;
+    modal.sync();
+    // PopupModal has no close callback: notice when our content leaves the page.
+    const watcher = setInterval(() => {
+      if (!content.isConnected) {
+        modal.open = false;
+        modal.sync = () => {};
+        clearInterval(watcher);
+      }
+    }, 1000);
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      await Spicetify.Platform.ClipboardAPI.copy(text);
+    }
+  }
+
+  // ---------- Self-test ----------
+  function mainScrollNode() {
+    for (const s of MAIN_SCROLL) {
+      const n = document.querySelector(s);
+      if (n) return n;
+    }
+    return null;
+  }
+
+  // Scrolls the main view for `ms` and records frame times (programmatic, 150 px per frame).
+  async function scrollBench(ms = 3000) {
+    const node = mainScrollNode();
+    if (!node) return { error: "main view scroll container not found" };
+    const start = node.scrollTop;
+    const max = node.scrollHeight - node.clientHeight;
+    if (max < 1) return { error: "the current page doesn't scroll: open a long playlist" };
+    const deltas = [];
+    let dir = 1;
+    await new Promise((resolve) => {
+      let last = performance.now();
+      const t0 = last;
+      const step = (now) => {
+        deltas.push(now - last);
+        last = now;
+        let next = node.scrollTop + dir * 150;
+        if (next >= max) dir = -1;
+        if (next <= 0) dir = 1;
+        next = Math.min(max, Math.max(0, next));
+        node.scrollTop = next;
+        if (now - t0 < ms) requestAnimationFrame(step); // lint-allow: selftest
+        else resolve();
+      };
+      requestAnimationFrame(step); // lint-allow: selftest
+    });
+    node.scrollTop = start;
+    return { ...frameStats(deltas.slice(1)), scrollRange: max, pxPerFrame: 150, page: location.pathname };
+  }
+
+  const SELECTORS = {
+    navBar: ".Root__nav-bar",
+    mainView: ".Root__main-view",
+    rightSidebar: ".Root__right-sidebar",
+    nowPlayingView: "aside.NowPlayingView",
+    playerBar: ".Root__now-playing-bar",
+    playButton: '[data-testid="control-button-playpause"]',
+    progressBar: ".progress-bar",
+    trackListHeader: ".main-trackList-trackListHeader",
+    topBarBackground: ".main-topBar-background",
+    entityHeaderColour: ".main-entityHeader-backgroundColor",
+  };
+  const HASHED = [
+    "hbNOZbHD3bPL3OcHQWNn",
+    "uP1rcUSIWCFaOZaoH0ZG",
+    "r8bczAWCEgb9_L0iyIcc",
+    "IfBZ5VdI_2nwDMl4H6Yh",
+    "bXvkHCNOXigrpicAqmgd",
+    "kMaYBahSBLOnErF7DLR2",
+    "xCEkyVpabf3oVGmFQVej",
+    "venMPE3QitySGonlITLf",
+  ];
+
+  function describe(e) {
+    return `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ""}${[...e.classList].slice(0, 3).map((c) => `.${c}`).join("")}`;
+  }
+
+  async function selfTest({ bench = true } = {}) {
+    await refresh();
+    const results = [];
+    const check = (id, ok, detail) => results.push({ id, ok: Boolean(ok), ...(detail === undefined ? {} : { detail }) });
+    const cs = (e) => getComputedStyle(e);
+
+    const counts = Object.fromEntries(Object.entries(SELECTORS).map(([k, s]) => [k, document.querySelectorAll(s).length]));
+    for (const k of ["navBar", "mainView", "playerBar", "playButton", "progressBar"])
+      check(`selector: ${k}`, counts[k] > 0, `${SELECTORS[k]} × ${counts[k]}`);
+    check("selector: right sidebar or now-playing view", counts.rightSidebar + counts.nowPlayingView > 0);
+    check("main view scroll container found", mainScrollNode());
+
+    // Accent
+    const rootStyle = cs(document.documentElement);
+    const a = state.accent;
+    check("accent computed", a.hex, a);
+    if (a.hex) {
+      check("--spice-button is the accent", rootStyle.getPropertyValue("--spice-button").trim().toLowerCase() === a.hex);
+      check("--spice-rgb-button matches", rootStyle.getPropertyValue("--spice-rgb-button").trim() === hexToRgb(a.hex).join(","));
+      const play = document.querySelector(SELECTORS.playButton);
+      if (play) {
+        const [r, g, b] = hexToRgb(a.hex);
+        check("play button has the accent background", cs(play).backgroundColor === `rgb(${r}, ${g}, ${b})`, cs(play).backgroundColor);
+      }
+    }
+
+    // Background
+    const bgExpected = Boolean(backgroundUrl());
+    if (bgExpected) {
+      const shown = document.querySelectorAll("canvas.void-bg.void-bg-shown");
+      check("background drawn", state.background.drawn, state.background);
+      check("one background canvas shown", shown.length >= 1, shown.length);
+      for (const s of ["body", "#main", ".Root", ".Root__top-container"]) {
+        const e = document.querySelector(s);
+        if (e) check(`${s} is transparent`, cs(e).backgroundColor === "rgba(0, 0, 0, 0)", cs(e).backgroundColor);
+      }
+    }
+    for (const k of ["navBar", "mainView", "playerBar"]) {
+      const e = document.querySelector(SELECTORS[k]);
+      if (e) check(`${k} has the panel colour`, cs(e).backgroundColor !== "rgba(0, 0, 0, 0)", cs(e).backgroundColor);
+    }
+
+    // Expensive effects anywhere on the page (Spotify's own may show up here too)
+    const heavy = { backdropFilter: [], mask: [], blurFilter: [] };
+    for (const e of document.querySelectorAll("*")) {
+      const s = cs(e);
+      if (s.backdropFilter && s.backdropFilter !== "none") heavy.backdropFilter.push(describe(e));
+      if ((s.maskImage && s.maskImage !== "none") || (s.webkitMaskImage && s.webkitMaskImage !== "none"))
+        heavy.mask.push(describe(e));
+      if (s.filter && s.filter.includes("blur")) heavy.blurFilter.push(describe(e));
+    }
+    for (const [k, list] of Object.entries(heavy))
+      check(`no ${k} on the page`, list.length === 0, list.length ? list.slice(0, 8) : undefined);
+
+    const environment = {
+      void: VERSION,
+      spotify: Spicetify.Platform?.version,
+      spicetify: Spicetify.Config?.version,
+      theme: Spicetify.Config?.current_theme,
+      scheme: Spicetify.Config?.color_scheme,
+      window: [innerWidth, innerHeight, devicePixelRatio],
+      settings,
+      counts,
+      hashed: Object.fromEntries(HASHED.map((c) => [c, document.getElementsByClassName(c).length])),
+      errors: state.errors,
+    };
+    const passed = results.filter((r) => r.ok).length;
+    const report = {
+      summary: `${passed}/${results.length} passed`,
+      failed: results.filter((r) => !r.ok),
+      bench: bench ? await scrollBench() : undefined,
+      environment,
+      results,
+    };
+    log(`self-test: ${report.summary}`, report);
+    return report;
+  }
+
+  // ---------- Start ----------
+  function start() {
+    const S = window.Spicetify;
+    if (!S?.Player?.addEventListener || !S.Platform || !S.Topbar?.Button || !S.PopupModal || !document.body) {
+      setTimeout(start, 100);
+      return;
+    }
+    S.Player.addEventListener("songchange", () => scheduleRefresh());
+    let resizeTimer = 0;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => scheduleRefresh(0), 250);
+    });
+    new S.Topbar.Button("Void settings", "brightness", openSettings);
+    if (S.Menu?.Item) new S.Menu.Item("Void settings", false, openSettings, "brightness").register();
+    window.__void = {
+      version: VERSION,
+      settings: () => ({ ...settings }),
+      status: () => JSON.parse(JSON.stringify(state)),
+      selfTest,
+      refresh,
+    };
+    refresh();
+    log(`${VERSION} loaded`);
+  }
+
+  start();
+})();

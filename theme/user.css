@@ -1,0 +1,324 @@
+/* Void: a lightweight Spicetify theme.
+   Performance rules (checked by scripts/lint.mjs): no backdrop-filter, no masks,
+   no blur filters, no *:has(), at most 5 explained :has(). The background is a
+   pre-rendered <canvas> (theme.js), so nothing here is recalculated while scrolling. */
+
+/* ---------- Variables ----------
+   theme.js sets on :root: --void-panel-alpha (0–1), --void-on-accent,
+   and the accent (--spice-button, --spice-button-active, --spice-accent + rgb). */
+:root {
+  --void-panel-alpha: 0.45;
+  --void-on-accent: #000;
+  --void-panel: rgba(0, 0, 0, var(--void-panel-alpha));
+  /* Sticky headers and the top bar sit over scrolling content: a bit darker so text stays readable. */
+  --void-sticky: rgba(10, 10, 10, calc(var(--void-panel-alpha) + 0.35));
+  /* Menus, dialogs, tooltips: nearly solid, always readable. */
+  --void-elevated: rgba(24, 24, 24, 0.97);
+  --void-radius: 8px;
+}
+
+/* Solid panels: no see-through, no background canvas (toggle in Void's settings). */
+body.void-solid {
+  --void-panel: var(--spice-main);
+  --void-sticky: var(--spice-main);
+}
+
+/* ---------- Background canvas ----------
+   Two canvases cross-fade on change (opacity is composited: no repaint while scrolling).
+   z-index -1 in the root stacking context: every ancestor of the panels must be transparent. */
+html {
+  background-color: var(--spice-main);
+}
+
+body,
+#main,
+.Root,
+.Root__top-container {
+  background: transparent !important;
+}
+
+.void-bg {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.void-bg.void-bg-shown {
+  opacity: 1;
+}
+
+body.void-solid .void-bg,
+body.void-bg-off .void-bg {
+  display: none;
+}
+
+/* ---------- Encore colours ----------
+   Spotify paints panels with --background-base. Make it transparent and give the
+   panels our own see-through colour instead. Elevated surfaces (menus, dialogs) stay solid. */
+.encore-dark-theme,
+.encore-dark-theme .encore-base-set {
+  --background-base: transparent;
+  --background-highlight: rgba(255, 255, 255, 0.08);
+  --background-press: rgba(255, 255, 255, 0.04);
+  --background-elevated-base: var(--void-elevated);
+  --background-elevated-highlight: rgba(48, 48, 48, 0.97);
+  --background-elevated-press: rgba(20, 20, 20, 0.97);
+  --background-tinted-base: rgba(255, 255, 255, 0.07);
+  --background-tinted-highlight: rgba(255, 255, 255, 0.12);
+  --background-tinted-press: rgba(255, 255, 255, 0.04);
+}
+
+/* ---------- Panels ---------- */
+.Root__nav-bar,
+.Root__main-view,
+.Root__right-sidebar,
+aside.NowPlayingView,
+.Root__now-playing-bar {
+  background-color: var(--void-panel) !important;
+  border-radius: var(--void-radius);
+}
+
+/* Inner layers that would paint an opaque colour over the panel. */
+.Root__nav-bar > *,
+.Root__right-sidebar > div:not(.LayoutResizer__resize-bar),
+aside.NowPlayingView::before,
+#Desktop_PanelContainer_Id,
+.main-nowPlayingBar-nowPlayingBar,
+.main-nowPlayingBar-container,
+.main-nowPlayingView-content.main-nowPlayingView-gradient,
+[data-npv-root] {
+  background: transparent !important;
+}
+
+/* Playlist, album and artist headers: no colour gradients, the background shows instead. */
+.main-entityHeader-backgroundColor,
+.main-entityHeader-background.main-entityHeader-overlay,
+.main-actionBarBackground-background,
+.playlist-playlist-actionBarBackground-background {
+  display: none !important;
+}
+
+/* Spotify 1.3.x colour layers behind playlists, home and artist pages
+   (hashed class names, taken from Hazy for Spotify 1.3.x, Nov 2026; the self-test reports them). */
+main .hbNOZbHD3bPL3OcHQWNn,
+main .uP1rcUSIWCFaOZaoH0ZG,
+main .r8bczAWCEgb9_L0iyIcc,
+main .IfBZ5VdI_2nwDMl4H6Yh,
+main .bXvkHCNOXigrpicAqmgd,
+main .kMaYBahSBLOnErF7DLR2,
+main .xCEkyVpabf3oVGmFQVej,
+.main-view-container .venMPE3QitySGonlITLf {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+main .bXvkHCNOXigrpicAqmgd::before,
+main .bXvkHCNOXigrpicAqmgd::after,
+main .xCEkyVpabf3oVGmFQVej::after,
+.main-view-container .venMPE3QitySGonlITLf::after {
+  background: transparent !important;
+}
+
+/* Sticky things over scrolling content: plain colour, no blur. */
+.main-trackList-trackListHeader {
+  background-color: var(--void-sticky) !important;
+  box-shadow: none !important;
+}
+
+.main-topBar-background {
+  background-color: var(--void-sticky) !important;
+}
+
+/* Track rows: no extra hover painting beyond Encore's highlight variable. */
+.main-trackList-trackListRow:hover,
+.main-trackList-trackListRow:focus-within {
+  background-color: var(--background-highlight);
+}
+
+/* ---------- Accent and playback controls ---------- */
+.progress-bar {
+  --fg-color: var(--spice-button);
+  --is-active-fg-color: var(--spice-button-active);
+}
+
+[data-testid="control-button-playpause"],
+.main-playPauseButton-button {
+  background-color: var(--spice-button) !important;
+  color: var(--void-on-accent) !important;
+  border-radius: 50%;
+}
+
+[data-testid="control-button-playpause"] svg,
+.main-playPauseButton-button svg {
+  fill: var(--void-on-accent) !important;
+  color: var(--void-on-accent) !important;
+}
+
+/* Inner span Spotify uses to draw its own white circle. */
+[data-testid="control-button-playpause"] > span {
+  background-color: transparent !important;
+  color: inherit !important;
+}
+
+.main-shuffleButton-active,
+.main-repeatButton-active,
+.main-shuffleButton-button[aria-checked="true"],
+.main-repeatButton-button[aria-checked="true"],
+.main-repeatButton-button[aria-checked="mixed"],
+.main-genericButton-buttonActive,
+.main-addButton-active,
+.control-button-heart[aria-checked="true"] {
+  color: var(--spice-button) !important;
+}
+
+.main-shuffleButton-active::after,
+.main-repeatButton-active::after,
+.main-genericButton-buttonActive::after {
+  background-color: var(--spice-button) !important;
+}
+
+/* ---------- Settings modal ---------- */
+.void-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 0.875rem;
+}
+
+.void-preview {
+  height: 160px;
+  border-radius: var(--void-radius);
+  background: #000 center / cover no-repeat;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 8px;
+}
+
+.void-preview-note {
+  background: rgba(0, 0, 0, 0.7);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 0.75rem;
+}
+
+.void-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+}
+
+.void-row > label,
+.void-row > .void-label {
+  flex: 0 0 140px;
+}
+
+.void-row > .void-grow {
+  flex: 1 1 auto;
+}
+
+.void-section {
+  font-weight: 700;
+  font-size: 1rem;
+  margin-top: 6px;
+}
+
+.void-seg {
+  display: inline-flex;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 2px;
+}
+
+.void-seg button {
+  border: 0;
+  border-radius: 999px;
+  padding: 5px 12px;
+  background: transparent;
+  color: var(--spice-text);
+  cursor: pointer;
+  font: inherit;
+}
+
+.void-seg button[aria-checked="true"] {
+  background: var(--spice-button);
+  color: var(--void-on-accent);
+}
+
+.void-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--spice-text);
+  font: inherit;
+}
+
+.void-input[aria-invalid="true"] {
+  border-color: var(--spice-notification-error);
+}
+
+.void-range {
+  accent-color: var(--spice-button);
+  width: 100%;
+}
+
+.void-value {
+  flex: 0 0 52px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--spice-subtext);
+}
+
+.void-switch {
+  accent-color: var(--spice-button);
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+}
+
+.void-colour {
+  width: 44px;
+  height: 28px;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.void-hint {
+  color: var(--spice-subtext);
+  font-size: 0.75rem;
+}
+
+.void-buttons {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+.void-button {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 16px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--spice-text);
+}
+
+.void-button.void-primary {
+  background: var(--spice-button);
+  color: var(--void-on-accent);
+}
