@@ -22,7 +22,7 @@ Why it's light:
 
 ## Settings
 
-To open the settings, click the **The Void settings** button in the top bar or the profile menu. The preview shows your changes, and **Apply** saves them. On first start, settings from Hazy are carried over.
+To open the settings, click **The Void settings** in the top bar or the profile menu. The preview shows your changes, and **Apply** saves them. On first start, settings from Hazy are carried over.
 - **Background:** album cover, your own image URL, or off. Adjust blur, brightness, contrast and saturation.
 - **Panels:** see-through with adjustable opacity. Turn it off for solid panels and no background at all, which is the lightest setup.
 - **Accent colour:** from the album cover, from the background image, or your own colour (picker or hex code). It also colours the play button, skip buttons, progress bar, volume bar, the heart, and shuffle and repeat while switched on.
