@@ -105,6 +105,13 @@
     return null;
   }
 
+  // True if a computed colour is `hex` at opacity `alpha` (±2 per channel, ±0.01 alpha).
+  function isAccentAt(text, hex, alpha) {
+    const c = parseCssColour(text);
+    const rgb = hexToRgb(hex);
+    return Boolean(c && rgb && rgb.every((v, i) => Math.abs(v - c[i]) <= 2) && Math.abs(c[3] - alpha) < 0.01);
+  }
+
   // WCAG relative luminance, 0–1.
   function luminance(hex) {
     const rgb = hexToRgb(hex);
@@ -275,6 +282,7 @@
     validateSettings,
     clampInt,
     parseCssColour,
+    isAccentAt,
     normaliseHex,
     hexToRgb,
     rgbToHex,
@@ -952,6 +960,38 @@
 
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+  // #23: simulates the pointer over a bar (80 % along) and records which parts appear or
+  // change, to find the element that draws the hover segment. Moves the pointer away afterwards.
+  async function probeBarHover(bar) {
+    const parts = () =>
+      [...bar.querySelectorAll("*")].map((e) => {
+        const s = getComputedStyle(e);
+        return {
+          el: describe(e),
+          bg: s.backgroundColor,
+          ...(s.backgroundImage !== "none" ? { bgImage: s.backgroundImage.slice(0, 100) } : {}),
+          w: Math.round(e.getBoundingClientRect().width),
+        };
+      });
+    const r = bar.getBoundingClientRect();
+    const x = r.left + r.width * 0.8;
+    const y = r.top + r.height / 2;
+    const target = document.elementFromPoint(x, y) || bar;
+    const fire = (types) =>
+      types.forEach((t) => {
+        const Ev = t.startsWith("pointer") ? PointerEvent : MouseEvent;
+        target.dispatchEvent(new Ev(t, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerType: "mouse", isPrimary: true }));
+      });
+    const before = parts();
+    fire(["pointerover", "pointerenter", "mouseover", "mouseenter", "pointermove", "mousemove"]);
+    await wait(200);
+    const during = parts();
+    fire(["pointerout", "pointerleave", "mouseout", "mouseleave"]);
+    const key = (p) => JSON.stringify(p);
+    const seen = new Set(before.map(key));
+    return { target: describe(target), changed: during.filter((p) => !seen.has(key(p))), during };
+  }
+
   // #9: scrolls the main view until the track-list header sticks, and compares it with the
   // header at the top of the page (classes, attributes, colours), then scrolls back.
   // Chromium updates the stuck state a frame after scrolling, hence the waits.
@@ -1070,6 +1110,7 @@
     skipBack: '[data-testid="control-button-skip-back"]',
     skipForward: '[data-testid="control-button-skip-forward"]',
     progressBar: ".progress-bar",
+    volumeBar: '[data-testid="volume-bar"] .progress-bar, .volume-bar .progress-bar',
     trackListHeader: ".main-trackList-trackListHeader",
     topBarBackground: ".main-topBar-background",
     entityHeaderColour: ".main-entityHeader-backgroundColor",
@@ -1188,13 +1229,22 @@
       check("gap above the player bar", gap >= 6, `${gap} px`, bar);
       check("player bar is 90 px tall", Math.round(bar.getBoundingClientRect().height) === 90, `${Math.round(bar.getBoundingClientRect().height)} px`, bar);
     }
-    // #23: the empty part of the bars is the accent at 10 %
-    const barBg = document.querySelector(".x-progressBar-progressBarBg, .x-progressBar-background");
-    if (barBg && a.hex) {
-      const got = cs(barBg).backgroundColor;
-      const c = parseCssColour(got);
-      const near = c && hexToRgb(a.hex).every((v, i) => Math.abs(v - c[i]) <= 2) && Math.abs(c[3] - 0.1) < 0.01;
-      check("progress bar background is the accent at 10 %", near, got, barBg);
+    // #23: the empty part of the bars is the accent at 10 %, the hover segment at 50 %
+    const progress = document.querySelector(SELECTORS.progressBar);
+    if (progress && a.hex) {
+      const parts = [progress, ...progress.querySelectorAll("*")].map((e) => [e, cs(e).backgroundColor]);
+      const tinted = parts.find(([, bgc]) => isAccentAt(bgc, a.hex, 0.1));
+      check(
+        "progress bar background is the accent at 10 %",
+        tinted,
+        tinted ? tinted[1] : parts.filter(([, bgc]) => bgc !== "rgba(0, 0, 0, 0)").map(([e, bgc]) => `${describe(e)} ${bgc}`),
+        tinted?.[0],
+      );
+    }
+    const volume = document.querySelector(SELECTORS.volumeBar) || [...document.querySelectorAll(SELECTORS.progressBar)].pop();
+    if (volume && a.hex) {
+      const hover = await probeBarHover(volume);
+      check("hover segment is the accent at 50 %", hover.during.some((p) => isAccentAt(p.bg, a.hex, 0.5)), { target: hover.target, changed: hover.changed }, volume);
     }
     const sizes = [...document.querySelectorAll(SELECTORS.topBarButtons)].map((b) => {
       const r = b.getBoundingClientRect();
