@@ -886,6 +886,10 @@
     trackListHeader: ".main-trackList-trackListHeader",
     topBarBackground: ".main-topBar-background",
     entityHeaderColour: ".main-entityHeader-backgroundColor",
+    homeHeader: ".main-home-homeHeader",
+    shortcuts: ".view-homeShortcutsGrid-shortcut",
+    cards: ".main-card-card",
+    topBarButtons: ".main-globalNav-historyButtonsContainer button, .custom-navlink",
   };
   const HASHED = [
     "hbNOZbHD3bPL3OcHQWNn",
@@ -961,6 +965,24 @@
     // Information only: Spotify and Spicetify use some of these themselves. The Void's own CSS is
     // kept free of them by scripts/lint.mjs.
     const heavyInfo = Object.fromEntries(Object.entries(heavy).map(([k, list]) => [k, { count: list.length, first: list.slice(0, 8) }]));
+
+    // Polish (#9): only where the elements are on screen (Home for the first two)
+    const homeHeader = document.querySelector(SELECTORS.homeHeader);
+    if (homeHeader) check("home header has no colour block", cs(homeHeader).backgroundColor === "rgba(0, 0, 0, 0)", cs(homeHeader).backgroundColor);
+    const shortcut = document.querySelector(SELECTORS.shortcuts);
+    if (shortcut) {
+      const want = settings.panels === "solid" ? "rgba(255, 255, 255, 0.05)" : "rgba(0, 0, 0, 0.3)";
+      check("shortcut cards are dark see-through", cs(shortcut).backgroundColor === want, cs(shortcut).backgroundColor);
+    }
+    const tlh = document.querySelector(SELECTORS.trackListHeader);
+    if (tlh && !tlh.classList.contains("main-trackList-trackListHeaderStuck"))
+      check("track-list header is see-through", cs(tlh).backgroundColor === "rgba(0, 0, 0, 0)", cs(tlh).backgroundColor);
+    const sizes = [...document.querySelectorAll(SELECTORS.topBarButtons)].map((b) => {
+      const r = b.getBoundingClientRect();
+      const svg = b.querySelector("svg")?.getBoundingClientRect();
+      return `${Math.round(r.width)}x${Math.round(r.height)}/${svg ? Math.round(svg.width) : "-"}`;
+    });
+    if (sizes.length) check("top-bar buttons 32 px with 18 px icons", sizes.every((x) => x === "32x32/18"), sizes);
 
     // Leftovers from Hazy (or another theme) would skew everything, the benchmark included
     check("current theme is the-void", Spicetify.Config?.current_theme === THEME_FOLDER, Spicetify.Config?.current_theme);
