@@ -91,6 +91,12 @@ body.void-bg-off .void-bg {
   --essential-base: var(--void-on-accent) !important;
 }
 
+/* The playing indicator is a green GIF: swap in the accent-coloured SVG from theme.js. */
+img[src*="equaliser" i],
+img[src*="equalizer" i] {
+  content: var(--void-equaliser) !important;
+}
+
 /* ---------- Panels ---------- */
 .Root__nav-bar,
 .Root__main-view,

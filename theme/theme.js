@@ -105,6 +105,24 @@
     return null;
   }
 
+  // Spotify's playing indicator is a green GIF, which CSS can't recolour (#24). This draws the
+  // same four bouncing bars as an animated SVG in the accent; user.css swaps it in with content: url().
+  function equaliserSvg(hex) {
+    const fill = normaliseHex(hex) || "#ffffff";
+    const bars = [
+      [1, "0.9s", "4;12;6;14;4"],
+      [5, "1.1s", "10;4;14;6;10"],
+      [9, "0.8s", "6;14;4;10;6"],
+      [13, "1s", "12;6;10;4;12"],
+    ]
+      .map(([x, dur, hs]) => {
+        const ys = hs.split(";").map((h) => 16 - Number(h)).join(";");
+        return `<rect x="${x}" width="2.5" rx="0.5" fill="${fill}"><animate attributeName="height" values="${hs}" dur="${dur}" repeatCount="indefinite"/><animate attributeName="y" values="${ys}" dur="${dur}" repeatCount="indefinite"/></rect>`;
+      })
+      .join("");
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">${bars}</svg>`;
+  }
+
   // True if a computed colour is `hex` at opacity `alpha` (±2 per channel, ±0.01 alpha).
   function isAccentAt(text, hex, alpha) {
     const c = parseCssColour(text);
@@ -283,6 +301,7 @@
     clampInt,
     parseCssColour,
     isAccentAt,
+    equaliserSvg,
     normaliseHex,
     hexToRgb,
     rgbToHex,
@@ -543,6 +562,7 @@
       "--spice-rgb-button-active": rgb,
       "--spice-rgb-accent": rgb,
       "--void-on-accent": onAccent(hex),
+      "--void-equaliser": `url("data:image/svg+xml,${encodeURIComponent(equaliserSvg(hex))}")`,
     });
     state.accent = { source: want, how: found.how, raw: found.hex, hex };
   }
@@ -1210,6 +1230,12 @@
       if (s.filter && s.filter.includes("blur")) heavy.blurFilter.push(describe(e));
     }
     check("no Spotify green left", green.length === 0, green.length ? green : undefined);
+    const equaliser = document.querySelector('img[src*="equaliser" i], img[src*="equalizer" i]');
+    if (!equaliser && state.accent.hex && window.Spicetify?.Player?.isPlaying?.()) {
+      const gifs = [...document.querySelectorAll('img[src*=".gif" i]')].map((i) => i.src);
+      if (gifs.length) check("playing indicator found", false, gifs.slice(0, 3));
+    }
+    if (equaliser) check("playing indicator is drawn in the accent", cs(equaliser).content.includes("data:image/svg+xml"), cs(equaliser).content.slice(0, 60), equaliser);
     const equaliserImages = document.querySelectorAll('img[src*="equaliser" i], img[src*="equalizer" i]').length;
     // Information only: Spotify and Spicetify use some of these themselves. The Void's own CSS is
     // kept free of them by scripts/lint.mjs.
@@ -1292,6 +1318,7 @@
       extras,
       heavy: heavyInfo,
       equaliserImages,
+      gifs: [...document.querySelectorAll('img[src*=".gif" i]')].slice(0, 5).map((i) => `${describe(i)} ${i.src}`),
       void: VERSION,
       spotify: Spicetify.Platform?.version,
       spicetify: Spicetify.Config?.version,
