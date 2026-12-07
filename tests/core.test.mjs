@@ -199,3 +199,19 @@ test("isSettingsRule: keeps the settings window's rules, not the theme's body cl
   assert.equal(core.isSettingsRule(".Root__main-view"), false);
   assert.equal(core.isSettingsRule(undefined), false);
 });
+
+test("isAccentAt: colour and opacity match within tolerance", () => {
+  assert.equal(core.isAccentAt("color(srgb 0.5137 0.4471 0.9922 / 0.1)", "#8372fd", 0.1), true);
+  assert.equal(core.isAccentAt("rgba(131, 114, 253, 0.5)", "#8372fd", 0.5), true);
+  assert.equal(core.isAccentAt("rgba(131, 114, 253, 0.5)", "#8372fd", 0.1), false);
+  assert.equal(core.isAccentAt("rgba(0, 0, 0, 0)", "#8372fd", 0.1), false);
+});
+
+test("equaliserSvg: four animated bars in the given colour", () => {
+  const svg = core.equaliserSvg("#8372FD");
+  assert.match(svg, /^<svg xmlns="http:\/\/www.w3.org\/2000\/svg"/);
+  assert.equal((svg.match(/<rect /g) || []).length, 4);
+  assert.equal((svg.match(/fill="#8372fd"/g) || []).length, 4);
+  assert.match(svg, /attributeName="y" values="12;4;10;2;12"/);
+  assert.match(core.equaliserSvg("nope"), /fill="#ffffff"/);
+});
