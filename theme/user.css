@@ -1,4 +1,4 @@
-/* Void: a lightweight Spicetify theme.
+/* The Void: a lightweight Spicetify theme.
    Performance rules (checked by scripts/lint.mjs): no backdrop-filter, no masks,
    no blur filters, no *:has(), at most 5 explained :has(). The background is a
    pre-rendered <canvas> (theme.js), so nothing here is recalculated while scrolling. */
@@ -17,7 +17,7 @@
   --void-radius: 8px;
 }
 
-/* Solid panels: no see-through, no background canvas (toggle in Void's settings). */
+/* Solid panels: no see-through, no background canvas (toggle in The Void's settings). */
 body.void-solid {
   --void-panel: var(--spice-main);
   --void-sticky: var(--spice-main);
@@ -344,7 +344,7 @@ body.void-hide-npv .Root__top-container:has(.Root__right-sidebar div[aria-hidden
   width: calc(100% + var(--panel-gap, 8px)) !important;
 }
 
-/* Lyrics: Spotify's coloured background goes, the Void background shows through.
+/* Lyrics: Spotify's coloured background goes, The Void background shows through.
    The active line is white with a soft glow; no animated shadows, no masks. */
 .lyrics-lyrics-background,
 .lyrics-lyricsContainer-LyricsBackground {

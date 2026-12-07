@@ -8,5 +8,5 @@ Everything else is covered by `./verify.sh` and the in-app **Copy self-test**. T
 4. Accent: play and skip buttons, progress and volume bars, the heart, and shuffle and repeat while switched on take the accent. The play icon stays readable.
 5. Accent sources: Album cover, Background and Custom each change the colour as expected.
 6. See-through off: solid panels, no background. Menus, dialogs and tooltips are readable in both modes.
-7. Lyrics page: no coloured background, the Void background shows, and the active line glows.
+7. Lyrics page: no coloured background, The Void background shows, and the active line glows.
 8. Hide now-playing sidebar and transparent window controls do what their switches say.
