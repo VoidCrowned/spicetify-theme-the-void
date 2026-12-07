@@ -94,6 +94,14 @@
     return `#${[r, g, b].map((x) => Math.round(Math.min(255, Math.max(0, x))).toString(16).padStart(2, "0")).join("")}`;
   }
 
+  // Rules the settings window needs (its .void-… classes), but not the theme's own body classes
+  // or the background canvas: these stay in effect while the benchmark switches user.css off.
+  function isSettingsRule(selectorText) {
+    if (typeof selectorText !== "string") return false;
+    if (selectorText.trim() === ":root") return true;
+    return /\.void-/.test(selectorText) && !/\.void-(bg|solid|hide-npv|wc|bg-off)\b/.test(selectorText);
+  }
+
   // A computed CSS colour ("rgb(…)", "rgba(…)", or "color(srgb r g b / a)" from color-mix)
   // → [r, g, b, a] with r, g, b 0–255 and a 0–1; anything else → null.
   function parseCssColour(text) {
@@ -283,7 +291,7 @@
     const b = report.bench;
     if (b?.error) lines.push(`bench: ${b.error}`);
     else if (b) {
-      const setups = ["void", "gpuScroll", "solid", "voidOff"].filter((k) => b[k]);
+      const setups = ["void", "gpuScroll", "solid", "voidOff", "voidAgain"].filter((k) => b[k]);
       const one = (k) => (b[k].error ? `${k} ${b[k].error}` : `${k} ${b[k].fps}/${b[k].p95}`);
       lines.push(`bench (fps/p95 ms): ${setups.map(one).join(" · ")}`);
     }
@@ -299,6 +307,7 @@
     CHOICES,
     validateSettings,
     clampInt,
+    isSettingsRule,
     parseCssColour,
     isAccentAt,
     equaliserSvg,
@@ -795,9 +804,9 @@
     const testButton = el("button", { class: "void-button", type: "button", textContent: "Run self-test" });
     testButton.addEventListener("click", async () => {
       testButton.disabled = true;
-      testButton.textContent = "Testing… (about 12 s)";
+      testButton.textContent = "Testing";
       try {
-        const report = await runSelfTest(true);
+        const report = await runSelfTest({ onProgress: (done, total) => (testButton.textContent = `Testing ${done}/${total}`) });
         const copied = await copyText(formatReport(report));
         testButton.textContent = copied ? `Copied: ${report.summary}` : `${report.summary} (copy failed, see console)`;
       } catch (e) {
@@ -1083,14 +1092,15 @@
     }
   }
 
-  // The same scroll run in four setups, so the numbers say what The Void costs:
+  // The same scroll run in five setups, so the numbers say what The Void costs:
   //   void        as configured
   //   gpuScroll   plus will-change: transform on the scroll container (forces GPU scrolling,
   //               which Chromium may skip for a see-through scroller at 1× scale)
   //   solid       solid panels, no background canvas
   //   voidOff     The Void's user.css switched off and the canvas hidden (close to plain Spotify)
+  //   voidAgain   as configured, once more (the first run may be slowed by rows still loading)
   // Everything is restored afterwards.
-  async function benchVariants(ms = 2000) {
+  async function benchVariants(ms = 2000, onStep = () => {}) {
     const node = mainScrollNode();
     const out = {
       pxPerFrame: 150,
@@ -1101,14 +1111,29 @@
     const css = [...document.querySelectorAll('link[rel="stylesheet"]')].filter((l) => /user\.css/.test(l.href));
     const gpu = el("style", { textContent: `${MAIN_SCROLL.join(", ")} { will-change: transform; }` });
     const solidBefore = document.body.classList.contains("void-solid");
+    // The settings window keeps its look while user.css is off (#25)
+    const settingsCss = el("style", {
+      textContent: css
+        .flatMap((l) => {
+          try {
+            return [...l.sheet.cssRules].filter((r) => isSettingsRule(r.selectorText)).map((r) => r.cssText);
+          } catch {
+            return [];
+          }
+        })
+        .join("\n"),
+    });
     const setups = {
       void: () => {},
       gpuScroll: () => document.head.append(gpu),
       solid: () => document.body.classList.add("void-solid"),
       voidOff: () => {
+        document.head.append(settingsCss);
         css.forEach((l) => (l.disabled = true));
         bg.canvases.forEach((c) => (c.style.display = "none"));
       },
+      // The first setup again: shows whether the order (rows still loading) skews the numbers
+      voidAgain: () => {},
     };
     const restore = () => {
       gpu.remove();
@@ -1117,16 +1142,21 @@
       bg.canvases.forEach((c) => (c.style.display = ""));
     };
     try {
-      await scrollBench(500); // warm-up: the first frames load rows and images
+      await scrollBench(ms); // warm-up as long as a run: a shorter one left the first setup at half speed
+      onStep();
       for (const [name, apply] of Object.entries(setups)) {
         apply();
         await wait(400);
         out[name] = await scrollBench(ms);
         restore();
+        onStep();
         await wait(200);
       }
     } finally {
       restore();
+      // A stylesheet switched back on takes a moment to apply: the copy stays until then (#25)
+      await wait(1000);
+      settingsCss.remove();
     }
     out.userCssFound = css.length;
     return out;
@@ -1172,11 +1202,16 @@
 
   // Short text report by default; the whole report object with { full: true }.
   async function selfTest({ bench = true, full = false } = {}) {
-    const report = await runSelfTest(bench);
+    const report = await runSelfTest({ bench });
     return full ? report : formatReport(report);
   }
 
-  async function runSelfTest(bench) {
+  // onProgress(done, total): checks are one step, the benchmark's warm-up and five setups six more.
+  async function runSelfTest({ bench = true, onProgress = () => {} } = {}) {
+    const total = bench ? 7 : 1;
+    let done = 0;
+    const step = () => onProgress(++done, total);
+    onProgress(0, total);
     await refresh();
     const results = [];
     const check = (id, ok, detail, element) =>
@@ -1352,10 +1387,11 @@
       errors: state.errors,
     };
     const passed = results.filter((r) => r.ok).length;
+    step();
     const report = {
       summary: `${passed}/${results.length} passed`,
       failed: results.filter((r) => !r.ok),
-      bench: bench ? await benchVariants() : undefined,
+      bench: bench ? await benchVariants(2000, step) : undefined,
       environment,
       results,
     };

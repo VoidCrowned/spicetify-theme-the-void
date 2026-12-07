@@ -188,6 +188,18 @@ test("parseCssColour: rgb, rgba and color(srgb …) from color-mix", () => {
   assert.equal(core.parseCssColour(null), null);
 });
 
+test("isSettingsRule: keeps the settings window's rules, not the theme's body classes", () => {
+  assert.equal(core.isSettingsRule(".void-settings"), true);
+  assert.equal(core.isSettingsRule(".void-seg button:hover:not([aria-checked=\"true\"])"), true);
+  assert.equal(core.isSettingsRule(":root"), true);
+  assert.equal(core.isSettingsRule(".void-bg"), false);
+  assert.equal(core.isSettingsRule(".void-bg.void-bg-shown"), false);
+  assert.equal(core.isSettingsRule("body.void-solid"), false);
+  assert.equal(core.isSettingsRule("body.void-hide-npv .Root__right-sidebar"), false);
+  assert.equal(core.isSettingsRule(".Root__main-view"), false);
+  assert.equal(core.isSettingsRule(undefined), false);
+});
+
 test("isAccentAt: colour and opacity match within tolerance", () => {
   assert.equal(core.isAccentAt("color(srgb 0.5137 0.4471 0.9922 / 0.1)", "#8372fd", 0.1), true);
   assert.equal(core.isAccentAt("rgba(131, 114, 253, 0.5)", "#8372fd", 0.5), true);
