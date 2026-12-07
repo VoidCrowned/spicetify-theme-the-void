@@ -3,7 +3,7 @@
 Everything else is covered by `./verify.sh` and the in-app **Copy self-test**. These need eyes:
 
 1. Background: album cover blurred behind see-through panels. It changes with the song and fades smoothly.
-2. Custom image: paste a URL, see the preview, switch to it. A broken URL shows an error.
+2. Settings: changes show in the preview first and only take effect with Apply. Reset needs Apply too. A broken URL shows an error.
 3. Fast scrolling through a long playlist feels like plain Spotify.
 4. Accent: play and skip buttons, progress and volume bars, the heart, and shuffle and repeat while switched on take the accent. The play icon stays readable.
 5. Accent sources: Album cover, Background and Custom each change the colour as expected.

@@ -8,7 +8,7 @@ Tracking: [#11](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/1
 
 - [x] Rename to The Void ([#8](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/8))
 - [x] Hazy-style polish: home, cards, panels, top-bar icons ([#9](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/9))
-- [ ] Settings modal: Apply, Reset, Run self-test, hex field ([#10](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/10))
+- [x] Settings modal: Apply, Reset, Run self-test, hex field ([#10](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/10))
 - [ ] Test build checked
 
 ## Done: v1.0 (7 Dec 2026)

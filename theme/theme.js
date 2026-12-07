@@ -28,7 +28,7 @@
 
   const LIMITS = Object.freeze({
     blur: [0, 50],
-    brightness: [0, 150],
+    brightness: [0, 200],
     contrast: [0, 200],
     saturation: [0, 200],
     panelOpacity: [0, 100],
@@ -286,12 +286,6 @@
     }
   }
 
-  function setSettings(patch) {
-    settings = validateSettings({ ...settings, ...patch });
-    localStorage.setItem(KEY, JSON.stringify(settings));
-    scheduleRefresh(0);
-  }
-
   function noteError(where, e) {
     const msg = `${where}: ${e && e.message ? e.message : e}`;
     state.errors.push(msg);
@@ -525,19 +519,21 @@
       coverRetries = 0;
       const loaded = await renderBackground();
       await updateAccent(loaded);
-      if (modal.open) modal.sync();
+      if (modal.open) modal.onRefresh();
     } catch (e) {
       noteError("refresh", e);
     }
   }
 
   // ---------- Settings modal ----------
-  const modal = { open: false, sync() {} };
+  // Controls edit a draft; the preview shows the draft. Apply saves it, closing discards it.
+  const modal = { open: false, onRefresh() {} };
 
   function el(tag, props = {}, ...children) {
     const e = document.createElement(tag);
     for (const [k, v] of Object.entries(props)) {
       if (k === "class") e.className = v;
+      else if (k === "html") e.innerHTML = v;
       else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
       else if (k in e && k !== "list") e[k] = v;
       else e.setAttribute(k, v);
@@ -546,48 +542,74 @@
     return e;
   }
 
-  function segmented(label, key, options) {
-    const group = el("div", { class: "void-seg", role: "radiogroup", "aria-label": label });
-    const buttons = options.map(([value, text]) =>
-      el("button", { type: "button", role: "radio", textContent: text, onclick: () => setSettings({ [key]: value }) }),
-    );
-    group.append(...buttons);
-    const sync = () =>
-      options.forEach(([value], i) => buttons[i].setAttribute("aria-checked", String(settings[key] === value)));
-    return { row: el("div", { class: "void-row" }, el("span", { class: "void-label", textContent: label }), group), sync };
-  }
-
-  function slider(label, key, unit, onPreview) {
-    const [min, max] = LIMITS[key];
-    const value = el("span", { class: "void-value" });
-    const input = el("input", { class: "void-range void-grow", type: "range", min, max, step: 1, "aria-label": label });
-    input.addEventListener("input", () => {
-      value.textContent = `${input.value}${unit}`;
-      onPreview?.({ [key]: Number(input.value) });
-    });
-    input.addEventListener("change", () => setSettings({ [key]: Number(input.value) }));
-    const sync = () => {
-      input.value = settings[key];
-      value.textContent = `${settings[key]}${unit}`;
-    };
-    return { row: el("div", { class: "void-row" }, el("label", { textContent: label }), input, value), sync };
-  }
+  // Icons from Gradient Bars' hex field (two overlapping squares; a check after copying).
+  const COPY_ICON =
+    '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M5 1.75A1.75 1.75 0 0 1 6.75 0h6.5A1.75 1.75 0 0 1 15 1.75v6.5A1.75 1.75 0 0 1 13.25 10H11V8.5h2.25a.25.25 0 0 0 .25-.25v-6.5a.25.25 0 0 0-.25-.25h-6.5a.25.25 0 0 0-.25.25V4H5z"/><path d="M1 6.75C1 5.784 1.784 5 2.75 5h6.5c.966 0 1.75.784 1.75 1.75v6.5A1.75 1.75 0 0 1 9.25 15h-6.5A1.75 1.75 0 0 1 1 13.25zm1.75-.25a.25.25 0 0 0-.25.25v6.5c0 .138.112.25.25.25h6.5a.25.25 0 0 0 .25-.25v-6.5a.25.25 0 0 0-.25-.25z"/></svg>';
+  const CHECK_ICON =
+    '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M13.53 3.47a.75.75 0 0 1 0 1.06l-7 7a.75.75 0 0 1-1.06 0l-3-3a.75.75 0 1 1 1.06-1.06L6 9.94l6.47-6.47a.75.75 0 0 1 1.06 0z"/></svg>';
+  const COPIED_MS = 1500;
 
   function openSettings() {
+    let draft = { ...settings };
+    const controls = []; // each has sync(), reading `draft`
+
+    function setDraft(patch) {
+      draft = validateSettings({ ...draft, ...patch });
+      syncAll();
+      drawPreview();
+    }
+
+    function segmented(label, key, options) {
+      const group = el("div", { class: "void-seg", role: "radiogroup", "aria-label": label });
+      const buttons = options.map(([value, text]) =>
+        el("button", { type: "button", role: "radio", textContent: text, onclick: () => setDraft({ [key]: value }) }),
+      );
+      group.append(...buttons);
+      controls.push({
+        sync: () => options.forEach(([value], i) => buttons[i].setAttribute("aria-checked", String(draft[key] === value))),
+      });
+      return el("div", { class: "void-row" }, el("span", { class: "void-label", textContent: label }), group);
+    }
+
+    function slider(label, key, unit) {
+      const [min, max] = LIMITS[key];
+      const value = el("span", { class: "void-value" });
+      const input = el("input", { class: "void-range void-grow", type: "range", min, max, step: 1, "aria-label": label });
+      input.addEventListener("input", () => setDraft({ [key]: Number(input.value) }));
+      controls.push({
+        input,
+        sync: () => {
+          input.value = draft[key];
+          value.textContent = `${draft[key]}${unit}`;
+        },
+      });
+      return el("div", { class: "void-row" }, el("label", { textContent: label }), input, value);
+    }
+
+    function switchRow(label, key, hint, on = (v) => v, from = (v) => v) {
+      const box = el("input", {
+        class: "void-switch",
+        type: "checkbox",
+        "aria-label": label,
+        onchange: () => setDraft({ [key]: on(box.checked) }),
+      });
+      controls.push({ sync: () => (box.checked = from(draft[key])) });
+      return [
+        el("div", { class: "void-row" }, el("span", { class: "void-label void-grow", textContent: label }), box),
+        hint ? el("div", { class: "void-hint", textContent: hint }) : null,
+      ];
+    }
+
+    // Preview
     const previewCanvas = el("canvas", { class: "void-preview-canvas" });
-    previewCanvas.style.cssText = "width:100%;height:100%;border-radius:8px;display:block";
     const previewNote = el("span", { class: "void-preview-note" });
-    const preview = el("div", { class: "void-preview" });
-    preview.style.cssText += ";position:relative;padding:0";
-    previewNote.style.cssText = "position:absolute;right:8px;bottom:8px";
-    preview.append(previewCanvas, previewNote);
+    const preview = el("div", { class: "void-preview" }, previewCanvas, previewNote);
 
     let previewToken = 0;
-    async function drawPreview(patch = {}) {
-      const s = { ...settings, ...patch };
+    async function drawPreview() {
+      const s = draft;
       const token = ++previewToken;
-      const url =
-        s.bgSource === "custom" ? urlInput.value.trim() || s.bgUrl : s.bgSource === "cover" ? currentCoverUrl() : null;
+      const url = s.bgSource === "custom" ? s.bgUrl || null : s.bgSource === "cover" ? currentCoverUrl() : null;
       const ctx = previewCanvas.getContext("2d");
       if (!url) {
         ctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
@@ -598,22 +620,16 @@
         const loaded = await loadBgImage(url);
         if (token !== previewToken) return;
         const rect = preview.getBoundingClientRect();
-        // The preview shows the background at the same blur as the window, scaled down.
+        // Same blur as the window, scaled down to the preview's size.
         const scaleToWindow = rect.width / innerWidth;
         drawInto(previewCanvas, loaded.img, { ...s, blur: s.blur * scaleToWindow }, rect.width, rect.height, 1);
         previewNote.textContent = s.bgSource === "cover" ? "Album cover" : "Custom image";
-        urlInput.removeAttribute("aria-invalid");
-        urlHint.textContent = "";
       } catch {
-        if (token !== previewToken) return;
-        previewNote.textContent = "Couldn't load the image";
-        if (s.bgSource === "custom") {
-          urlInput.setAttribute("aria-invalid", "true");
-          urlHint.textContent = "Couldn't load that image. Check the URL.";
-        }
+        if (token === previewToken) previewNote.textContent = "Couldn't load the image";
       }
     }
 
+    // Background URL
     const urlInput = el("input", {
       class: "void-input",
       type: "url",
@@ -622,84 +638,91 @@
       "aria-label": "Background image URL",
     });
     const urlHint = el("div", { class: "void-hint" });
+    const urlError = (text) => {
+      urlInput.setAttribute("aria-invalid", String(Boolean(text)));
+      urlHint.textContent = text;
+    };
     urlInput.addEventListener("change", async () => {
       const v = urlInput.value.trim();
-      if (!v) return setSettings({ bgUrl: "" });
-      if (!isHttpUrl(v)) {
-        urlInput.setAttribute("aria-invalid", "true");
-        urlHint.textContent = "That isn't an http(s) URL.";
-        return;
-      }
+      if (!v) return setDraft({ bgUrl: "" });
+      if (!isHttpUrl(v)) return urlError("That isn't an http(s) URL.");
       try {
         await loadBgImage(v);
-        setSettings({ bgUrl: v, bgSource: "custom" });
+        urlError("");
+        setDraft({ bgUrl: v, bgSource: "custom" });
       } catch {
-        urlInput.setAttribute("aria-invalid", "true");
-        urlHint.textContent = "Couldn't load that image. Check the URL.";
+        urlError("Couldn't load that image. Check the URL.");
       }
     });
+    controls.push({ sync: () => document.activeElement !== urlInput && (urlInput.value = draft.bgUrl) });
 
-    const bgSeg = segmented("Background", "bgSource", [
-      ["cover", "Album cover"],
-      ["custom", "Custom image"],
-      ["off", "Off"],
-    ]);
-    const blur = slider("Blur", "blur", " px", drawPreview);
-    const brightness = slider("Brightness", "brightness", " %", drawPreview);
-    const contrast = slider("Contrast", "contrast", " %", drawPreview);
-    const saturation = slider("Saturation", "saturation", " %", drawPreview);
-
-    const seeThrough = el("input", {
-      class: "void-switch",
-      type: "checkbox",
-      "aria-label": "See-through panels",
-      onchange: () => setSettings({ panels: seeThrough.checked ? "see-through" : "solid" }),
+    // Custom colour: hex field (with copy button) and colour field, kept in step
+    const hex = el("input", {
+      class: "void-input void-hex",
+      type: "text",
+      spellcheck: false,
+      autocomplete: "off",
+      maxLength: 7,
+      "aria-label": "Hex code",
     });
-    const panelOpacity = slider("Panel opacity", "panelOpacity", " %");
-    const accentSeg = segmented("Accent", "accentSource", [
-      ["cover", "Album cover"],
-      ["background", "Background"],
-      ["custom", "Custom"],
-    ]);
+    const copyIcon = el("span", { html: COPY_ICON });
+    const copyCheck = el("span", { html: CHECK_ICON, hidden: true });
+    const hexCopy = el("button", {
+      class: "void-hex-copy",
+      type: "button",
+      title: "Copy hex code",
+      "aria-label": "Copy hex code",
+    }, copyIcon, copyCheck);
     const colour = el("input", { class: "void-colour", type: "color", "aria-label": "Custom accent colour" });
-    const switchRow = (label, key, hint) => {
-      const box = el("input", {
-        class: "void-switch",
-        type: "checkbox",
-        "aria-label": label,
-        onchange: () => setSettings({ [key]: box.checked }),
-      });
-      const row = el("div", { class: "void-row" }, el("span", { class: "void-label void-grow", textContent: label }), box);
-      return { row, hint: hint ? el("div", { class: "void-hint", textContent: hint }) : null, sync: () => (box.checked = settings[key]) };
-    };
-    const hideNpv = switchRow("Hide now-playing sidebar", "hideNowPlaying", "Hides the sidebar strip Spotify leaves when it's closed.");
-    const wc = switchRow(
-      "Transparent window controls",
-      "windowControls",
-      IS_WINDOWS ? "Brightens the strip behind the minimise, maximise and close buttons." : "Windows only.",
-    );
-    let colourTimer = 0;
-    colour.addEventListener("input", () => {
-      clearTimeout(colourTimer);
-      colourTimer = setTimeout(() => setSettings({ accentColour: colour.value, accentSource: "custom" }), 80);
+    hex.addEventListener("input", () => {
+      const h = normaliseHex(hex.value);
+      hex.setAttribute("aria-invalid", String(!h && hex.value.trim() !== ""));
+      if (h) setDraft({ accentColour: h, accentSource: "custom" });
+    });
+    hex.addEventListener("blur", () => {
+      hex.value = draft.accentColour;
+      hex.setAttribute("aria-invalid", "false");
+    });
+    colour.addEventListener("input", () => setDraft({ accentColour: colour.value, accentSource: "custom" }));
+    let copiedTimer = 0;
+    hexCopy.addEventListener("mousedown", (e) => e.preventDefault()); // keep focus where it is
+    hexCopy.addEventListener("click", async () => {
+      if (!(await copyText(draft.accentColour))) {
+        hex.focus();
+        hex.select(); // every way failed: Ctrl+C on the selected field still works
+        return;
+      }
+      clearTimeout(copiedTimer);
+      copyIcon.hidden = true;
+      copyCheck.hidden = false;
+      copiedTimer = setTimeout(() => {
+        copyIcon.hidden = false;
+        copyCheck.hidden = true;
+      }, COPIED_MS);
+    });
+    controls.push({
+      sync: () => {
+        if (document.activeElement !== hex) hex.value = draft.accentColour;
+        colour.value = draft.accentColour;
+      },
     });
 
-    const status = el("div", { class: "void-hint" });
-    const testButton = el("button", { class: "void-button", type: "button", textContent: "Copy self-test" });
+    // Buttons: Run self-test (left), Reset (middle), Apply (right)
+    const testButton = el("button", { class: "void-button", type: "button", textContent: "Run self-test" });
     testButton.addEventListener("click", async () => {
       testButton.disabled = true;
       testButton.textContent = "Testing… (about 12 s)";
       try {
         const report = await selfTest();
-        await copyText(JSON.stringify(report, null, 2));
-        testButton.textContent = `Copied: ${report.summary}`;
+        const copied = await copyText(JSON.stringify(report, null, 2));
+        testButton.textContent = copied ? `Copied: ${report.summary}` : `${report.summary} (copy failed, see console)`;
       } catch (e) {
         noteError("self-test", e);
         testButton.textContent = "Self-test failed (see console)";
       }
       setTimeout(() => {
         testButton.disabled = false;
-        testButton.textContent = "Copy self-test";
+        testButton.textContent = "Run self-test";
       }, 3000);
     });
 
@@ -717,71 +740,111 @@
       clearTimeout(resetArmed);
       resetArmed = 0;
       resetButton.textContent = "Reset";
-      settings = validateSettings(null);
-      localStorage.setItem(KEY, JSON.stringify(settings));
-      urlInput.value = "";
-      scheduleRefresh(0);
-      modal.sync();
+      urlError("");
+      setDraft({ ...DEFAULTS }); // still needs Apply
     });
+
+    const applyButton = el("button", { class: "void-button void-primary", type: "button", textContent: "Apply" });
+    applyButton.addEventListener("click", () => {
+      settings = validateSettings(draft);
+      localStorage.setItem(KEY, JSON.stringify(settings));
+      scheduleRefresh(0);
+      syncAll();
+    });
+
+    const panelOpacityRow = slider("Panel opacity", "panelOpacity", " %");
+    const panelOpacityInput = controls[controls.length - 1].input;
 
     const content = el(
       "div",
       { class: "void-settings" },
       preview,
-      bgSeg.row,
+      segmented("Background", "bgSource", [
+        ["cover", "Album cover"],
+        ["custom", "Custom image"],
+        ["off", "Off"],
+      ]),
       urlInput,
       urlHint,
-      blur.row,
-      brightness.row,
-      contrast.row,
-      saturation.row,
+      slider("Blur", "blur", " px"),
+      slider("Brightness", "brightness", " %"),
+      slider("Contrast", "contrast", " %"),
+      slider("Saturation", "saturation", " %"),
       el("div", { class: "void-section", textContent: "Panels" }),
-      el("div", { class: "void-row" }, el("span", { class: "void-label", textContent: "See-through panels" }), seeThrough),
-      panelOpacity.row,
-      el("div", { class: "void-hint", textContent: "Turn see-through off for the lightest setup: solid panels, no background." }),
+      ...switchRow(
+        "See-through panels",
+        "panels",
+        "Turn see-through off for the lightest setup: solid panels, no background.",
+        (on) => (on ? "see-through" : "solid"),
+        (v) => v === "see-through",
+      ),
+      panelOpacityRow,
       el("div", { class: "void-section", textContent: "Accent colour" }),
-      accentSeg.row,
-      el("div", { class: "void-row" }, el("span", { class: "void-label", textContent: "Custom colour" }), colour),
+      segmented("Accent", "accentSource", [
+        ["cover", "Album cover"],
+        ["background", "Background"],
+        ["custom", "Custom"],
+      ]),
+      el(
+        "div",
+        { class: "void-row" },
+        el("span", { class: "void-label void-grow", textContent: "Custom colour" }),
+        el("span", { class: "void-hex-wrap" }, hex, hexCopy),
+        colour,
+      ),
       el("div", { class: "void-section", textContent: "Layout" }),
-      hideNpv.row,
-      hideNpv.hint,
-      wc.row,
-      wc.hint,
-      status,
-      el("div", { class: "void-buttons" }, testButton, resetButton),
+      ...switchRow("Hide now-playing sidebar", "hideNowPlaying", "Hides the sidebar strip Spotify leaves when it's closed."),
+      ...switchRow(
+        "Transparent window controls",
+        "windowControls",
+        IS_WINDOWS ? "Brightens the strip behind the minimise, maximise and close buttons." : "Windows only.",
+      ),
+      el("div", { class: "void-buttons" }, testButton, resetButton, applyButton),
     );
 
-    const syncs = [bgSeg, blur, brightness, contrast, saturation, panelOpacity, accentSeg, hideNpv, wc].map((x) => x.sync);
-    modal.sync = () => {
-      syncs.forEach((f) => f());
-      if (document.activeElement !== urlInput) urlInput.value = settings.bgUrl;
-      seeThrough.checked = settings.panels === "see-through";
-      panelOpacity.row.querySelector("input").disabled = settings.panels === "solid";
-      colour.value = settings.accentColour;
-      const a = state.accent;
-      status.textContent = a.hex ? `Accent now: ${a.hex} (${a.how})` : "";
-      drawPreview();
-    };
+    function syncAll() {
+      controls.forEach((c) => c.sync());
+      panelOpacityInput.disabled = draft.panels === "solid";
+      applyButton.disabled = JSON.stringify(validateSettings(draft)) === JSON.stringify(settings);
+    }
 
     Spicetify.PopupModal.display({ title: "The Void settings", content, isLarge: false });
     modal.open = true;
-    modal.sync();
-    // PopupModal has no close callback: notice when our content leaves the page.
+    modal.onRefresh = drawPreview; // a new song changes the album-cover preview
+    syncAll();
+    drawPreview();
+    // PopupModal has no close callback: notice when our content leaves the page (the draft is dropped).
     const watcher = setInterval(() => {
       if (!content.isConnected) {
         modal.open = false;
-        modal.sync = () => {};
+        modal.onRefresh = () => {};
+        clearTimeout(copiedTimer);
         clearInterval(watcher);
       }
     }, 1000);
   }
 
+  // Clipboard: Spotify's ClipboardAPI, then the web API, then execCommand. True when one worked.
   async function copyText(text) {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      await Spicetify.Platform.ClipboardAPI.copy(text);
+    const tries = [
+      () => Spicetify.Platform.ClipboardAPI.copy(text),
+      () => navigator.clipboard.writeText(text),
+    ];
+    for (const t of tries) {
+      try {
+        await Promise.race([Promise.resolve().then(t), new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 1500))]);
+        return true;
+      } catch {
+        // next way
+      }
     }
+    const area = el("textarea", { value: text });
+    area.style.cssText = "position:fixed;opacity:0";
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    return ok;
   }
 
   // ---------- Self-test ----------
