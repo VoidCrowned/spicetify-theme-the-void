@@ -1,4 +1,4 @@
-// Void: a lightweight Spicetify theme (theme.js, needs inject_theme_js = 1).
+// The Void: a lightweight Spicetify theme (theme.js, needs inject_theme_js = 1).
 // Nothing in here runs while you scroll: the background is drawn once into a canvas,
 // and :root is written only when the song or a setting changes (setRootVars).
 // The pure helpers at the top are exported for the unit tests (tests/*.test.mjs).
@@ -260,7 +260,8 @@
     return;
   }
 
-  const KEY = "void:settings";
+  const KEY = "void:settings"; // internal names keep the short "void" prefix
+  const THEME_FOLDER = "the-void"; // Spicetify Themes folder and current_theme
   const MAIN_SCROLL = [
     ".Root__main-view [data-overlayscrollbars-viewport]",
     ".Root__main-view .main-view-container__scroll-node",
@@ -762,7 +763,7 @@
       drawPreview();
     };
 
-    Spicetify.PopupModal.display({ title: "Void settings", content, isLarge: false });
+    Spicetify.PopupModal.display({ title: "The Void settings", content, isLarge: false });
     modal.open = true;
     modal.sync();
     // PopupModal has no close callback: notice when our content leaves the page.
@@ -823,12 +824,12 @@
 
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  // The same scroll run in four setups, so the numbers say what Void costs:
+  // The same scroll run in four setups, so the numbers say what The Void costs:
   //   void        as configured
   //   gpuScroll   plus will-change: transform on the scroll container (forces GPU scrolling,
   //               which Chromium may skip for a see-through scroller at 1× scale)
   //   solid       solid panels, no background canvas
-  //   voidOff     Void's user.css switched off and the canvas hidden (close to plain Spotify)
+  //   voidOff     The Void's user.css switched off and the canvas hidden (close to plain Spotify)
   // Everything is restored afterwards.
   async function benchVariants(ms = 2000) {
     const node = mainScrollNode();
@@ -957,12 +958,12 @@
         heavy.mask.push(describe(e));
       if (s.filter && s.filter.includes("blur")) heavy.blurFilter.push(describe(e));
     }
-    // Information only: Spotify and Spicetify use some of these themselves. Void's own CSS is
+    // Information only: Spotify and Spicetify use some of these themselves. The Void's own CSS is
     // kept free of them by scripts/lint.mjs.
     const heavyInfo = Object.fromEntries(Object.entries(heavy).map(([k, list]) => [k, { count: list.length, first: list.slice(0, 8) }]));
 
     // Leftovers from Hazy (or another theme) would skew everything, the benchmark included
-    check("current theme is Void", Spicetify.Config?.current_theme === "Void", Spicetify.Config?.current_theme);
+    check("current theme is the-void", Spicetify.Config?.current_theme === THEME_FOLDER, Spicetify.Config?.current_theme);
     const hazyFiles = [...document.querySelectorAll('script[src*="hazy" i], link[href*="hazy" i]')].map((e) => e.src || e.href);
     check("no Hazy scripts or styles loaded", hazyFiles.length === 0, hazyFiles.length ? hazyFiles : undefined);
     const hazyButton = [...document.querySelectorAll("button[aria-label]")].some((b) => /hazy/i.test(b.getAttribute("aria-label")));
@@ -1026,8 +1027,8 @@
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => scheduleRefresh(0), 250);
     });
-    new S.Topbar.Button("Void settings", "brightness", openSettings);
-    if (S.Menu?.Item) new S.Menu.Item("Void settings", false, openSettings, "brightness").register();
+    new S.Topbar.Button("The Void settings", "brightness", openSettings);
+    if (S.Menu?.Item) new S.Menu.Item("The Void settings", false, openSettings, "brightness").register();
     window.__void = {
       version: VERSION,
       settings: () => ({ ...settings }),

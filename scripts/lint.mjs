@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Void's performance rules, checked on theme/user.css and theme/theme.js.
+// The Void's performance rules, checked on theme/user.css and theme/theme.js.
 // These rules are what keep scrolling as smooth as plain Spotify:
 //   CSS: no backdrop-filter, no mask-image (incl. -webkit-mask), no filter: blur(),
 //        unless a "/* lint-allow: <reason> */" comment sits in the 3 lines above;

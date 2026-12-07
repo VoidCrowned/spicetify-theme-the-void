@@ -26,4 +26,4 @@ py=$(command -v python3 || command -v python)
 step "$py" scripts/roadmap-check.py --self-test
 step "$py" scripts/roadmap-check.py
 
-printf '{"verify":"spicetify-theme-void","ok":true,"secs":%d}\n' "$(( $(date +%s) - start ))"
+printf '{"verify":"spicetify-theme-the-void","ok":true,"secs":%d}\n' "$(( $(date +%s) - start ))"
