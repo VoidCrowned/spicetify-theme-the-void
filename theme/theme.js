@@ -976,11 +976,14 @@
     const r = bar.getBoundingClientRect();
     const x = r.left + r.width * 0.8;
     const y = r.top + r.height / 2;
-    const target = document.elementFromPoint(x, y) || bar;
+    // The topmost element of the bar itself: the settings window's overlay lies on top of it.
+    const target = document.elementsFromPoint(x, y).find((e) => bar.contains(e)) || bar;
+    // React derives enter/leave from over/out events and their relatedTarget.
     const fire = (types) =>
       types.forEach((t) => {
         const Ev = t.startsWith("pointer") ? PointerEvent : MouseEvent;
-        target.dispatchEvent(new Ev(t, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerType: "mouse", isPrimary: true }));
+        const opts = { bubbles: !/enter|leave/.test(t), cancelable: true, clientX: x, clientY: y, pointerType: "mouse", isPrimary: true, relatedTarget: document.body };
+        target.dispatchEvent(new Ev(t, opts));
       });
     const before = parts();
     fire(["pointerover", "pointerenter", "mouseover", "mouseenter", "pointermove", "mousemove"]);
