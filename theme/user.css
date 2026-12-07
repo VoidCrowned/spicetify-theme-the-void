@@ -208,6 +208,8 @@ main .xCEkyVpabf3oVGmFQVej::after,
   color: var(--spice-button) !important;
 }
 
+/* The hover segment: Spotify paints it white at 70 % (found by the self-test's hover probe). */
+.x-progressBar-progressFillColor,
 .x-progressBar-middleground {
   background-color: var(--void-bar-hover) !important;
 }
