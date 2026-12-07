@@ -100,3 +100,35 @@ test("frameStats", () => {
   assert.equal(s.over33ms, 1);
   assert.equal(s.max, 40);
 });
+
+test("validateSettings: switches only accept booleans", () => {
+  assert.equal(core.validateSettings({ hideNowPlaying: true }).hideNowPlaying, true);
+  assert.equal(core.validateSettings({ hideNowPlaying: "yes" }).hideNowPlaying, false);
+  assert.equal(core.validateSettings({ windowControls: 1 }).windowControls, false);
+  assert.equal(core.validateSettings({ windowControls: true }).windowControls, true);
+});
+
+function store(obj) {
+  return { getItem: (k) => (k in obj ? String(obj[k]) : null) };
+}
+
+test("fromHazy carries over Hazy's settings", () => {
+  const s = core.validateSettings(core.fromHazy(store({
+    UseCustomBackground: "true", "hazy:startupBg": "https://i.imgur.com/6ZdOEwl.png",
+    UseCustomColor: "true", CustomColor: "#8a6fff", HideNowPlayingSidebar: "true",
+    blurAmount: "0", contAmount: "100", satuAmount: "100", brightAmount: "150",
+  })));
+  assert.equal(s.bgSource, "custom");
+  assert.equal(s.bgUrl, "https://i.imgur.com/6ZdOEwl.png");
+  assert.equal(s.accentSource, "custom");
+  assert.equal(s.accentColour, "#8a6fff");
+  assert.equal(s.hideNowPlaying, true);
+  assert.equal(s.blur, 0);
+  assert.equal(s.brightness, 83);
+});
+
+test("fromHazy without Hazy gives the defaults", () => {
+  assert.deepEqual(core.validateSettings(core.fromHazy(store({}))), { ...core.DEFAULTS });
+  // Hazy's data: URL backgrounds aren't carried over
+  assert.equal(core.validateSettings(core.fromHazy(store({ UseCustomBackground: "true", "hazy:startupBg": "data:image/png;base64,x" }))).bgSource, "cover");
+});

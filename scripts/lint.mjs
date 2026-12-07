@@ -2,6 +2,7 @@
 // Void's performance rules, checked on theme/user.css and theme/theme.js.
 // These rules are what keep scrolling as smooth as plain Spotify:
 //   CSS: no backdrop-filter, no mask-image (incl. -webkit-mask), no filter: blur(),
+//        unless a "/* lint-allow: <reason> */" comment sits in the 3 lines above;
 //        no *:has(), at most MAX_HAS :has() and each one explained by a
 //        "/* has: <reason> */" comment in the 3 lines above it.
 //   JS:  no scroll or wheel listeners, no onscroll; requestAnimationFrame only on a
@@ -26,9 +27,10 @@ export function lintCss(text) {
   let hasCount = 0;
   code.forEach((line, i) => {
     const at = `user.css:${i + 1}`;
-    if (/backdrop-filter\s*:/.test(line)) problems.push(`${at}: backdrop-filter`);
-    if (/(^|[^-\w])(-webkit-)?mask(-image)?\s*:/.test(line)) problems.push(`${at}: mask`);
-    if (/(^|[^-\w])filter\s*:[^;]*blur\(/.test(line)) problems.push(`${at}: filter: blur()`);
+    const allowed = /\/\*\s*lint-allow:/.test(raw.slice(Math.max(0, i - 3), i + 1).join("\n"));
+    if (!allowed && /backdrop-filter\s*:/.test(line)) problems.push(`${at}: backdrop-filter`);
+    if (!allowed && /(^|[^-\w])(-webkit-)?mask(-image)?\s*:/.test(line)) problems.push(`${at}: mask`);
+    if (!allowed && /(^|[^-\w])filter\s*:[^;]*blur\(/.test(line)) problems.push(`${at}: filter: blur()`);
     if (/\*\s*:has\(/.test(line)) problems.push(`${at}: *:has()`);
     const n = (line.match(/:has\(/g) || []).length;
     if (n) {
@@ -60,6 +62,8 @@ export function lintJs(text) {
 function selfTest() {
   const cases = [
     ["backdrop-filter is caught", lintCss(".a { backdrop-filter: blur(2px); }").problems.length === 1],
+    ["lint-allow comment permits it", lintCss("/* lint-allow: tiny strip */\n.a { backdrop-filter: blur(2px); }").problems.length === 0],
+    ["lint-allow only reaches 3 lines", lintCss("/* lint-allow: x */\n\n\n\n.a { backdrop-filter: blur(2px); }").problems.length === 1],
     ["mask-image is caught", lintCss(".a { mask-image: none; }").problems.length === 1],
     ["-webkit-mask is caught", lintCss(".a { -webkit-mask: none; }").problems.length === 1],
     ["filter: blur() is caught", lintCss(".a { filter: blur(3px); }").problems.length === 1],

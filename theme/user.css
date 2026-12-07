@@ -165,6 +165,12 @@ main .xCEkyVpabf3oVGmFQVej::after,
   color: inherit !important;
 }
 
+/* Skip back/forward always take the accent; shuffle and repeat only while switched on,
+   so their grey still shows "off". */
+[data-testid="control-button-skip-back"],
+[data-testid="control-button-skip-forward"],
+.main-skipBackButton-button,
+.main-skipForwardButton-button,
 .main-shuffleButton-active,
 .main-repeatButton-active,
 .main-shuffleButton-button[aria-checked="true"],
@@ -321,4 +327,75 @@ main .xCEkyVpabf3oVGmFQVej::after,
 .void-button.void-primary {
   background: var(--spice-button);
   color: var(--void-on-accent);
+}
+
+/* ---------- Extras (#3) ---------- */
+
+/* Hide now-playing sidebar (toggle): hides the collapsed right sidebar that Spotify
+   leaves on screen, and gives its gap back to the main view. Same rule as Hazy's.
+   Both :has() only apply while the toggle is on. */
+/* has: the sidebar only marks its collapsed state on a descendant */
+body.void-hide-npv .Root__right-sidebar:has(div[aria-hidden="true"]) {
+  display: none !important;
+}
+
+/* has: the main view's width depends on the sidebar's collapsed state */
+body.void-hide-npv .Root__top-container:has(.Root__right-sidebar div[aria-hidden="true"]) .Root__main-view {
+  width: calc(100% + var(--panel-gap, 8px)) !important;
+}
+
+/* Lyrics: Spotify's coloured background goes, the Void background shows through.
+   The active line is white with a soft glow; no animated shadows, no masks. */
+.lyrics-lyrics-background,
+.lyrics-lyricsContainer-LyricsBackground {
+  visibility: hidden !important;
+}
+
+.Root__lyrics-cinema,
+.lyrics-lyrics-container,
+.lyrics-lyricsContainer-Provider {
+  background: transparent !important;
+}
+
+.lyrics-lyrics-container,
+.lyrics-lyricsContainer-LyricsContainer {
+  --lyrics-color-active: #ffffff !important;
+  --lyrics-color-inactive: rgba(255, 255, 255, 0.35) !important;
+  --lyrics-color-passed: rgba(255, 255, 255, 0.75) !important;
+  --lyrics-color-messaging: rgba(255, 255, 255, 0.45) !important;
+  --lyrics-color-background: transparent !important;
+}
+
+.lyrics-lyricsContent-lyric {
+  margin: 0.3rem 0;
+}
+
+.lyrics-lyricsContent-lyric:hover {
+  color: var(--lyrics-color-active) !important;
+}
+
+.lyrics-lyricsContent-active,
+.lyrics-lyricsContainer-SyncedLyrics .lyrics-lyricsContainer-LyricsLine-active {
+  text-shadow: 0 0 14px rgba(255, 255, 255, 0.5);
+}
+
+.lyrics-lyricsContainer-LyricsUnavailableMessage {
+  color: rgba(255, 255, 255, 0.45) !important;
+}
+
+/* Transparent window controls (Windows, toggle, off by default). Spotify draws its
+   minimise/maximise/close buttons over a darkened strip; this brightens just that
+   strip (about 135 × 64 px) so it matches the panels. --void-zoom is set by theme.js
+   on resize, because the native buttons ignore Spotify's zoom. */
+html:not(.fullscreen) body.void-wc:not(.video-full-window)::after {
+  content: "";
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 999;
+  width: calc(135px / var(--void-zoom, 1));
+  height: calc(64px / var(--void-zoom, 1));
+  pointer-events: none;
+  /* lint-allow: window-controls (a 135 × 64 px strip that never scrolls) */
+  backdrop-filter: brightness(2.12);
 }

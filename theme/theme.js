@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "0.1.0";
+  const VERSION = "1.0.0";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -20,7 +20,11 @@
     panelOpacity: 45, // %
     accentSource: "cover", // cover | background | custom
     accentColour: "#8c7cff",
+    hideNowPlaying: false, // hide the collapsed now-playing sidebar
+    windowControls: false, // brighten the strip behind Windows' window buttons
   });
+
+  const SWITCHES = Object.freeze(["hideNowPlaying", "windowControls"]);
 
   const LIMITS = Object.freeze({
     blur: [0, 50],
@@ -50,6 +54,7 @@
     if (typeof raw.bgUrl === "string" && isHttpUrl(raw.bgUrl.trim())) out.bgUrl = raw.bgUrl.trim();
     const hex = normaliseHex(raw.accentColour);
     if (hex) out.accentColour = hex;
+    for (const key of SWITCHES) if (typeof raw[key] === "boolean") out[key] = raw[key];
     return out;
   }
 
@@ -197,8 +202,34 @@
     };
   }
 
+  // First start only: carry over Hazy's settings (its localStorage keys) so the look stays.
+  // Hazy drew its background at 55 % opacity, so its brightness is scaled down to match.
+  function fromHazy(store) {
+    const get = (k) => store.getItem(k);
+    const bool = (k) => get(k) === "true";
+    const out = {};
+    if (bool("UseCustomBackground") && isHttpUrl(get("hazy:startupBg") || "")) {
+      out.bgSource = "custom";
+      out.bgUrl = get("hazy:startupBg");
+    }
+    if (get("CustomColor")) out.accentColour = get("CustomColor");
+    if (bool("UseCustomColor")) out.accentSource = "custom";
+    if (bool("HideNowPlayingSidebar")) out.hideNowPlaying = true;
+    for (const [hazy, ours, factor] of [
+      ["blurAmount", "blur", 1],
+      ["contAmount", "contrast", 1],
+      ["satuAmount", "saturation", 1],
+      ["brightAmount", "brightness", 0.55],
+    ]) {
+      const n = parseFloat(get(hazy));
+      if (Number.isFinite(n)) out[ours] = n * factor;
+    }
+    return out;
+  }
+
   const core = {
     VERSION,
+    fromHazy,
     DEFAULTS,
     LIMITS,
     CHOICES,
@@ -235,13 +266,20 @@
     ".Root__main-view .main-view-container__scroll-node",
   ];
   const log = (...a) => console.log("[void]", ...a);
+  const IS_WINDOWS = navigator.userAgent.includes("Windows");
 
   let settings = loadSettings();
   const state = { background: { drawn: false }, accent: {}, errors: [] };
 
   function loadSettings() {
     try {
-      return validateSettings(JSON.parse(localStorage.getItem(KEY)));
+      const saved = localStorage.getItem(KEY);
+      if (saved === null) {
+        const migrated = validateSettings(fromHazy(localStorage));
+        localStorage.setItem(KEY, JSON.stringify(migrated));
+        return migrated;
+      }
+      return validateSettings(JSON.parse(saved));
     } catch {
       return validateSettings(null);
     }
@@ -275,7 +313,14 @@
   function applyClasses() {
     document.body.classList.toggle("void-solid", settings.panels === "solid");
     document.body.classList.toggle("void-bg-off", settings.bgSource === "off");
-    setRootVars({ "--void-panel-alpha": (settings.panelOpacity / 100).toFixed(2) });
+    document.body.classList.toggle("void-hide-npv", settings.hideNowPlaying);
+    document.body.classList.toggle("void-wc", settings.windowControls && IS_WINDOWS);
+    // The native window buttons ignore Spotify's zoom (Ctrl +/-): size their strip by it.
+    const zoom = window.outerWidth > 160 && window.innerWidth ? window.outerWidth / window.innerWidth : 1;
+    setRootVars({
+      "--void-panel-alpha": (settings.panelOpacity / 100).toFixed(2),
+      "--void-zoom": zoom.toFixed(3),
+    });
   }
 
   // ---------- Images ----------
@@ -353,7 +398,9 @@
       bg.key = null;
       return null;
     }
-    const key = `${url}|${filterString(settings)}|${innerWidth}x${innerHeight}`;
+    // A blurred image hides a lower resolution; a sharp one (blur < 4 px) is drawn at full DPI.
+    const scale = settings.blur < 4 ? devicePixelRatio || 1 : 0.5;
+    const key = `${url}|${filterString(settings)}|${innerWidth}x${innerHeight}@${scale}`;
     if (key === bg.key) return bg.loaded;
     const token = ++bg.token;
     const t0 = performance.now();
@@ -369,7 +416,7 @@
     ensureCanvases();
     const old = bg.canvases[bg.front];
     const next = bg.canvases[1 - bg.front];
-    const size = drawInto(next, loaded.img, settings, innerWidth, innerHeight, 0.5);
+    const size = drawInto(next, loaded.img, settings, innerWidth, innerHeight, scale);
     old.after(next); // the new one fades in on top, then the old one is hidden
     next.classList.add("void-bg-shown");
     setTimeout(() => {
@@ -384,6 +431,7 @@
       drawn: true,
       readable: loaded.readable,
       canvas: size,
+      scale,
       ms: Math.round(performance.now() - t0),
     };
     return loaded;
@@ -613,6 +661,22 @@
       ["custom", "Custom"],
     ]);
     const colour = el("input", { class: "void-colour", type: "color", "aria-label": "Custom accent colour" });
+    const switchRow = (label, key, hint) => {
+      const box = el("input", {
+        class: "void-switch",
+        type: "checkbox",
+        "aria-label": label,
+        onchange: () => setSettings({ [key]: box.checked }),
+      });
+      const row = el("div", { class: "void-row" }, el("span", { class: "void-label void-grow", textContent: label }), box);
+      return { row, hint: hint ? el("div", { class: "void-hint", textContent: hint }) : null, sync: () => (box.checked = settings[key]) };
+    };
+    const hideNpv = switchRow("Hide now-playing sidebar", "hideNowPlaying", "Hides the sidebar strip Spotify leaves when it's closed.");
+    const wc = switchRow(
+      "Transparent window controls",
+      "windowControls",
+      IS_WINDOWS ? "Brightens the strip behind the minimise, maximise and close buttons." : "Windows only.",
+    );
     let colourTimer = 0;
     colour.addEventListener("input", () => {
       clearTimeout(colourTimer);
@@ -623,7 +687,7 @@
     const testButton = el("button", { class: "void-button", type: "button", textContent: "Copy self-test" });
     testButton.addEventListener("click", async () => {
       testButton.disabled = true;
-      testButton.textContent = "Testing… (3 s)";
+      testButton.textContent = "Testing… (about 12 s)";
       try {
         const report = await selfTest();
         await copyText(JSON.stringify(report, null, 2));
@@ -677,11 +741,16 @@
       el("div", { class: "void-section", textContent: "Accent colour" }),
       accentSeg.row,
       el("div", { class: "void-row" }, el("span", { class: "void-label", textContent: "Custom colour" }), colour),
+      el("div", { class: "void-section", textContent: "Layout" }),
+      hideNpv.row,
+      hideNpv.hint,
+      wc.row,
+      wc.hint,
       status,
       el("div", { class: "void-buttons" }, testButton, resetButton),
     );
 
-    const syncs = [bgSeg, blur, brightness, contrast, saturation, panelOpacity, accentSeg].map((x) => x.sync);
+    const syncs = [bgSeg, blur, brightness, contrast, saturation, panelOpacity, accentSeg, hideNpv, wc].map((x) => x.sync);
     modal.sync = () => {
       syncs.forEach((f) => f());
       if (document.activeElement !== urlInput) urlInput.value = settings.bgUrl;
@@ -749,7 +818,58 @@
       requestAnimationFrame(step); // lint-allow: selftest
     });
     node.scrollTop = start;
-    return { ...frameStats(deltas.slice(1)), scrollRange: max, pxPerFrame: 150, page: location.pathname };
+    return { ...frameStats(deltas.slice(1)), scrollRange: max };
+  }
+
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // The same scroll run in four setups, so the numbers say what Void costs:
+  //   void        as configured
+  //   gpuScroll   plus will-change: transform on the scroll container (forces GPU scrolling,
+  //               which Chromium may skip for a see-through scroller at 1× scale)
+  //   solid       solid panels, no background canvas
+  //   voidOff     Void's user.css switched off and the canvas hidden (close to plain Spotify)
+  // Everything is restored afterwards.
+  async function benchVariants(ms = 2000) {
+    const node = mainScrollNode();
+    const out = {
+      pxPerFrame: 150,
+      msPerSetup: ms,
+      page: window.Spicetify?.Platform?.History?.location?.pathname || location.pathname,
+    };
+    if (!node) return { ...out, error: "main view scroll container not found" };
+    const css = [...document.querySelectorAll('link[rel="stylesheet"]')].filter((l) => /user\.css/.test(l.href));
+    const gpu = el("style", { textContent: `${MAIN_SCROLL.join(", ")} { will-change: transform; }` });
+    const solidBefore = document.body.classList.contains("void-solid");
+    const setups = {
+      void: () => {},
+      gpuScroll: () => document.head.append(gpu),
+      solid: () => document.body.classList.add("void-solid"),
+      voidOff: () => {
+        css.forEach((l) => (l.disabled = true));
+        bg.canvases.forEach((c) => (c.style.display = "none"));
+      },
+    };
+    const restore = () => {
+      gpu.remove();
+      document.body.classList.toggle("void-solid", solidBefore);
+      css.forEach((l) => (l.disabled = false));
+      bg.canvases.forEach((c) => (c.style.display = ""));
+    };
+    try {
+      await scrollBench(500); // warm-up: the first frames load rows and images
+      for (const [name, apply] of Object.entries(setups)) {
+        apply();
+        await wait(400);
+        out[name] = await scrollBench(ms);
+        restore();
+        await wait(200);
+      }
+    } finally {
+      restore();
+    }
+    out.userCssFound = css.length;
+    return out;
   }
 
   const SELECTORS = {
@@ -759,6 +879,8 @@
     nowPlayingView: "aside.NowPlayingView",
     playerBar: ".Root__now-playing-bar",
     playButton: '[data-testid="control-button-playpause"]',
+    skipBack: '[data-testid="control-button-skip-back"]',
+    skipForward: '[data-testid="control-button-skip-forward"]',
     progressBar: ".progress-bar",
     trackListHeader: ".main-trackList-trackListHeader",
     topBarBackground: ".main-topBar-background",
@@ -803,6 +925,11 @@
         const [r, g, b] = hexToRgb(a.hex);
         check("play button has the accent background", cs(play).backgroundColor === `rgb(${r}, ${g}, ${b})`, cs(play).backgroundColor);
       }
+      for (const k of ["skipBack", "skipForward"]) {
+        const btn = document.querySelector(SELECTORS[k]);
+        const [r, g, b] = hexToRgb(a.hex);
+        check(`${k} has the accent colour`, btn && cs(btn).color === `rgb(${r}, ${g}, ${b})`, btn ? cs(btn).color : "not found");
+      }
     }
 
     // Background
@@ -830,10 +957,39 @@
         heavy.mask.push(describe(e));
       if (s.filter && s.filter.includes("blur")) heavy.blurFilter.push(describe(e));
     }
-    for (const [k, list] of Object.entries(heavy))
-      check(`no ${k} on the page`, list.length === 0, list.length ? list.slice(0, 8) : undefined);
+    // Information only: Spotify and Spicetify use some of these themselves. Void's own CSS is
+    // kept free of them by scripts/lint.mjs.
+    const heavyInfo = Object.fromEntries(Object.entries(heavy).map(([k, list]) => [k, { count: list.length, first: list.slice(0, 8) }]));
+
+    // Leftovers from Hazy (or another theme) would skew everything, the benchmark included
+    check("current theme is Void", Spicetify.Config?.current_theme === "Void", Spicetify.Config?.current_theme);
+    const hazyFiles = [...document.querySelectorAll('script[src*="hazy" i], link[href*="hazy" i]')].map((e) => e.src || e.href);
+    check("no Hazy scripts or styles loaded", hazyFiles.length === 0, hazyFiles.length ? hazyFiles : undefined);
+    const hazyButton = [...document.querySelectorAll("button[aria-label]")].some((b) => /hazy/i.test(b.getAttribute("aria-label")));
+    check("no Hazy settings button", !hazyButton);
+    check("no Hazy background variable", !rootStyle.getPropertyValue("--image_url").trim());
+
+    // Extras
+    const sidebar = document.querySelector(SELECTORS.rightSidebar);
+    const extras = {
+      hideNowPlaying: settings.hideNowPlaying,
+      sidebarCollapsed: Boolean(sidebar?.querySelector('div[aria-hidden="true"]')),
+      sidebarDisplay: sidebar ? cs(sidebar).display : null,
+      windowControls: settings.windowControls,
+      windows: IS_WINDOWS,
+      zoom: rootStyle.getPropertyValue("--void-zoom").trim(),
+      lyricsBackgrounds: document.querySelectorAll(".lyrics-lyrics-background, .lyrics-lyricsContainer-LyricsBackground").length,
+    };
+    if (settings.hideNowPlaying && extras.sidebarCollapsed)
+      check("collapsed sidebar is hidden", extras.sidebarDisplay === "none", extras.sidebarDisplay);
+    if (settings.windowControls && IS_WINDOWS) {
+      const after = getComputedStyle(document.body, "::after");
+      check("window-controls strip is drawn", after.content !== "none" && after.backdropFilter !== "none", after.width);
+    }
 
     const environment = {
+      extras,
+      heavy: heavyInfo,
       void: VERSION,
       spotify: Spicetify.Platform?.version,
       spicetify: Spicetify.Config?.version,
@@ -849,7 +1005,7 @@
     const report = {
       summary: `${passed}/${results.length} passed`,
       failed: results.filter((r) => !r.ok),
-      bench: bench ? await scrollBench() : undefined,
+      bench: bench ? await benchVariants() : undefined,
       environment,
       results,
     };
