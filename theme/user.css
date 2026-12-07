@@ -244,6 +244,29 @@ main .xCEkyVpabf3oVGmFQVej::after,
   background-color: var(--spice-button) !important;
 }
 
+/* ---------- Search bar (#32) ----------
+   Spotify draws the top-bar search and its dropdown in solid grey (the elevated colours).
+   Inside the search container they become dark and see-through; focus shows an accent ring. */
+.main-globalNav-searchContainer,
+.main-globalNav-searchSection,
+#search-dropdown {
+  --background-elevated-base: rgba(10, 10, 10, 0.95);
+  --background-elevated-highlight: rgba(40, 40, 40, 0.95);
+}
+
+.main-globalNav-searchInputContainer .main-topBar-searchBar {
+  background: rgba(0, 0, 0, 0.35) !important;
+}
+
+.main-globalNav-searchInputContainer:hover .main-topBar-searchBar {
+  background: rgba(0, 0, 0, 0.5) !important;
+}
+
+.main-globalNav-searchInputContainer .main-topBar-searchBar:focus {
+  background: rgba(0, 0, 0, 0.5) !important;
+  box-shadow: inset 0 0 0 2px var(--spice-button) !important;
+}
+
 /* ---------- Filter chips (#31) ----------
    Library, home and playlist chips: accent border, accent at 10 % with bold accent text;
    selected, hovered or pressed: filled with the accent and white-ish text. The border is an

@@ -1181,6 +1181,7 @@
     shortcuts: ".view-homeShortcutsGrid-shortcut",
     cards: ".main-card-card",
     chips: '[data-encore-id="chip"]',
+    searchBar: ".main-globalNav-searchInputContainer .main-topBar-searchBar",
     topBarButtons: ".main-globalNav-historyButtonsContainer button, .custom-navlink",
   };
   const HASHED = [
@@ -1336,6 +1337,10 @@
         volume,
       );
     }
+    // #32: search bar is dark see-through (not while hovered or focused)
+    const search = document.querySelector(SELECTORS.searchBar);
+    if (search && !search.matches(":hover, :focus"))
+      check("search bar is dark see-through", cs(search).backgroundColor === "rgba(0, 0, 0, 0.35)", cs(search).backgroundColor, search);
     // #31: filter chips: the accent at 10 % (not selected), the full accent (selected)
     if (a.hex) {
       const chips = [...document.querySelectorAll(SELECTORS.chips)];
