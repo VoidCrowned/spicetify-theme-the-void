@@ -187,3 +187,10 @@ test("parseCssColour: rgb, rgba and color(srgb …) from color-mix", () => {
   assert.equal(core.parseCssColour("transparent"), null);
   assert.equal(core.parseCssColour(null), null);
 });
+
+test("isAccentAt: colour and opacity match within tolerance", () => {
+  assert.equal(core.isAccentAt("color(srgb 0.5137 0.4471 0.9922 / 0.1)", "#8372fd", 0.1), true);
+  assert.equal(core.isAccentAt("rgba(131, 114, 253, 0.5)", "#8372fd", 0.5), true);
+  assert.equal(core.isAccentAt("rgba(131, 114, 253, 0.5)", "#8372fd", 0.1), false);
+  assert.equal(core.isAccentAt("rgba(0, 0, 0, 0)", "#8372fd", 0.1), false);
+});
