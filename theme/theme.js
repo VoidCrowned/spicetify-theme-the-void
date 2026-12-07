@@ -1042,6 +1042,7 @@
     const header = document.querySelector(SELECTORS.trackListHeader);
     if (!node || !header) return null;
     const row = header.querySelector(".main-trackList-trackListHeaderRow");
+    const topBar = document.querySelector(SELECTORS.topBarBackground);
     const rect = (e) => {
       const r = e.getBoundingClientRect();
       return [r.left, r.top, r.width, r.height].map(Math.round);
@@ -1056,6 +1057,7 @@
         containerType: s.containerType,
         headerBg: s.backgroundColor,
         rowBg: row ? getComputedStyle(row).backgroundColor : null,
+        topBar: topBar ? { bg: getComputedStyle(topBar).backgroundColor, opacity: getComputedStyle(topBar).opacity, rect: rect(topBar) } : null,
         header: rect(header),
         row: row ? rect(row) : null,
       };
@@ -1305,7 +1307,17 @@
     if (sticky) {
       const header = document.querySelector(SELECTORS.trackListHeader);
       check("track-list header is see-through", sticky.top.headerBg === "rgba(0, 0, 0, 0)", sticky.top.headerBg, header);
-      if (sticky.stuck) check("track-list header is dark once stuck", sticky.dark, sticky, header);
+      if (sticky.stuck) {
+        check("track-list header is dark once stuck", sticky.dark, sticky, header);
+        // #33: stuck row and top bar look the same: one colour, fully shown, same width
+        const tb = sticky.below.topBar;
+        if (tb && settings.panels !== "solid") {
+          check("top bar is fully shown above the stuck header", tb.opacity === "1", tb.opacity, header);
+          check("top bar and stuck header share one colour", tb.bg === sticky.below.rowBg, { topBar: tb.bg, row: sticky.below.rowBg }, header);
+          const rowStyle = getComputedStyle(header.querySelector(".main-trackList-trackListHeaderRow"));
+          check("stuck header reaches the panel edges", rowStyle.borderImageSource !== "none", { row: sticky.below.row, topBar: tb.rect, borderImage: rowStyle.borderImageSource.slice(0, 40) }, header);
+        }
+      }
       else if (sticky.scrolled) check("track-list header sticks while scrolling", false, sticky, header);
     }
     // #21: player bar like Hazy (a gap above it, 90 px tall, dark purple bar backgrounds)
@@ -1344,8 +1356,15 @@
     if (banner) {
       const anim = cs(banner).animationName;
       check("playlist banner scrolls with the page", anim === "void-banner-scroll", anim, banner);
-      // Without Spotify's scroll timeline the animation is inactive and the transform stays "none".
-      check("playlist banner follows the scroll timeline", cs(banner).transform !== "none", cs(banner).transform, banner);
+      // The animation only runs if Spotify's named scroll timeline reaches the banner.
+      const run = banner.getAnimations().find((x) => x.animationName === "void-banner-scroll");
+      const timeline = run?.timeline;
+      check(
+        "playlist banner follows the scroll timeline",
+        timeline && timeline.constructor.name === "ScrollTimeline" && timeline.currentTime !== null,
+        timeline ? `${timeline.constructor.name} ${String(timeline.currentTime)}` : "no animation",
+        banner,
+      );
     }
     const overscroll = document.querySelector(SELECTORS.overscrollBackground);
     if (overscroll) check("no colour block under the banner", cs(overscroll).display === "none", cs(overscroll).display, overscroll);

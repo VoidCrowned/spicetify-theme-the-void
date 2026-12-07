@@ -196,6 +196,10 @@ main .xCEkyVpabf3oVGmFQVej::after,
 @container scroll-state(stuck: top) {
   .main-trackList-trackListHeaderRow {
     background-color: var(--void-sticky) !important;
+    /* The row is narrower than the panel: paint the same colour out to both panel edges, so
+       it lines up with the top bar (#33). Outset paint only: no layout change, the panel's
+       rounded corners clip it. The last pixel keeps the divider line. */
+    border-image: linear-gradient(var(--void-sticky) calc(100% - 1px), rgba(255, 255, 255, 0.1) 0) fill 0 / 0 / 0 100vw;
   }
 }
 
