@@ -687,7 +687,7 @@
     const testButton = el("button", { class: "void-button", type: "button", textContent: "Copy self-test" });
     testButton.addEventListener("click", async () => {
       testButton.disabled = true;
-      testButton.textContent = "Testing… (3 s)";
+      testButton.textContent = "Testing… (about 12 s)";
       try {
         const report = await selfTest();
         await copyText(JSON.stringify(report, null, 2));
@@ -818,7 +818,58 @@
       requestAnimationFrame(step); // lint-allow: selftest
     });
     node.scrollTop = start;
-    return { ...frameStats(deltas.slice(1)), scrollRange: max, pxPerFrame: 150, page: location.pathname };
+    return { ...frameStats(deltas.slice(1)), scrollRange: max };
+  }
+
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // The same scroll run in four setups, so the numbers say what Void costs:
+  //   void        as configured
+  //   gpuScroll   plus will-change: transform on the scroll container (forces GPU scrolling,
+  //               which Chromium may skip for a see-through scroller at 1× scale)
+  //   solid       solid panels, no background canvas
+  //   voidOff     Void's user.css switched off and the canvas hidden (close to plain Spotify)
+  // Everything is restored afterwards.
+  async function benchVariants(ms = 2000) {
+    const node = mainScrollNode();
+    const out = {
+      pxPerFrame: 150,
+      msPerSetup: ms,
+      page: window.Spicetify?.Platform?.History?.location?.pathname || location.pathname,
+    };
+    if (!node) return { ...out, error: "main view scroll container not found" };
+    const css = [...document.querySelectorAll('link[rel="stylesheet"]')].filter((l) => /user\.css/.test(l.href));
+    const gpu = el("style", { textContent: `${MAIN_SCROLL.join(", ")} { will-change: transform; }` });
+    const solidBefore = document.body.classList.contains("void-solid");
+    const setups = {
+      void: () => {},
+      gpuScroll: () => document.head.append(gpu),
+      solid: () => document.body.classList.add("void-solid"),
+      voidOff: () => {
+        css.forEach((l) => (l.disabled = true));
+        bg.canvases.forEach((c) => (c.style.display = "none"));
+      },
+    };
+    const restore = () => {
+      gpu.remove();
+      document.body.classList.toggle("void-solid", solidBefore);
+      css.forEach((l) => (l.disabled = false));
+      bg.canvases.forEach((c) => (c.style.display = ""));
+    };
+    try {
+      await scrollBench(500); // warm-up: the first frames load rows and images
+      for (const [name, apply] of Object.entries(setups)) {
+        apply();
+        await wait(400);
+        out[name] = await scrollBench(ms);
+        restore();
+        await wait(200);
+      }
+    } finally {
+      restore();
+    }
+    out.userCssFound = css.length;
+    return out;
   }
 
   const SELECTORS = {
@@ -899,8 +950,9 @@
         heavy.mask.push(describe(e));
       if (s.filter && s.filter.includes("blur")) heavy.blurFilter.push(describe(e));
     }
-    for (const [k, list] of Object.entries(heavy))
-      check(`no ${k} on the page`, list.length === 0, list.length ? list.slice(0, 8) : undefined);
+    // Information only: Spotify and Spicetify use some of these themselves. Void's own CSS is
+    // kept free of them by scripts/lint.mjs.
+    const heavyInfo = Object.fromEntries(Object.entries(heavy).map(([k, list]) => [k, { count: list.length, first: list.slice(0, 8) }]));
 
     // Leftovers from Hazy (or another theme) would skew everything, the benchmark included
     check("current theme is Void", Spicetify.Config?.current_theme === "Void", Spicetify.Config?.current_theme);
@@ -930,6 +982,7 @@
 
     const environment = {
       extras,
+      heavy: heavyInfo,
       void: VERSION,
       spotify: Spicetify.Platform?.version,
       spicetify: Spicetify.Config?.version,
@@ -945,7 +998,7 @@
     const report = {
       summary: `${passed}/${results.length} passed`,
       failed: results.filter((r) => !r.ok),
-      bench: bench ? await scrollBench() : undefined,
+      bench: bench ? await benchVariants() : undefined,
       environment,
       results,
     };

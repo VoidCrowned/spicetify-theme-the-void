@@ -28,7 +28,7 @@ To open the settings, click the **Void settings** button in the top bar or the p
 - **Accent colour:** from the album cover, from the background image, or your own colour. It also colours the play button, progress bar, volume bar, shuffle, repeat and the heart.
 - **Layout:** hide the now-playing sidebar strip, transparent window controls (Windows).
 
-**Copy self-test** checks the theme in your Spotify. It also measures scrolling for 3 seconds (open a long playlist first), then copies a JSON report.
+**Copy self-test** checks the theme in your Spotify. It also measures scrolling in four setups, with and without Void (about 12 seconds; open a long playlist first), then copies a JSON report.
 
 ## Licence
 
