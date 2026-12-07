@@ -12,6 +12,7 @@ Tracking: [#11](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/1
 - [x] Self-test output like Gradient Bars ([#15](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/15))
 - [x] Number field next to each slider ([#16](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/16))
 - [x] Smaller settings window ([#17](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/17))
+- [x] Player bar spacing and bar backgrounds like Hazy ([#21](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/21))
 - [ ] Test build checked
 
 ## Done: v1.0 (7 Dec 2026)

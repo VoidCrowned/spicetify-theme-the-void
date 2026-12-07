@@ -1053,6 +1053,7 @@
     rightSidebar: ".Root__right-sidebar",
     nowPlayingView: "aside.NowPlayingView",
     playerBar: ".Root__now-playing-bar",
+    playerBarInner: ".main-nowPlayingBar-nowPlayingBar",
     playButton: '[data-testid="control-button-playpause"]',
     skipBack: '[data-testid="control-button-skip-back"]',
     skipForward: '[data-testid="control-button-skip-forward"]',
@@ -1134,7 +1135,7 @@
         if (e) check(`${s} is transparent`, cs(e).backgroundColor === "rgba(0, 0, 0, 0)", cs(e).backgroundColor, e);
       }
     }
-    for (const k of ["navBar", "mainView", "playerBar"]) {
+    for (const k of ["navBar", "mainView", "playerBarInner"]) {
       const e = document.querySelector(SELECTORS[k]);
       if (e) check(`${k} has the panel colour`, cs(e).backgroundColor !== "rgba(0, 0, 0, 0)", cs(e).backgroundColor, e);
     }
@@ -1166,6 +1167,19 @@
       check("track-list header is see-through", sticky.top.headerBg === "rgba(0, 0, 0, 0)", sticky.top.headerBg, header);
       if (sticky.stuck) check("track-list header is dark once stuck", sticky.dark, sticky, header);
       else if (sticky.scrolled) check("track-list header sticks while scrolling", false, sticky, header);
+    }
+    // #21: player bar like Hazy (a gap above it, 90 px tall, dark purple bar backgrounds)
+    const main = document.querySelector(SELECTORS.mainView);
+    const bar = document.querySelector(SELECTORS.playerBarInner);
+    if (main && bar) {
+      const gap = Math.round(bar.getBoundingClientRect().top - main.getBoundingClientRect().bottom);
+      check("gap above the player bar", gap >= 6, `${gap} px`, bar);
+      check("player bar is 90 px tall", Math.round(bar.getBoundingClientRect().height) === 90, `${Math.round(bar.getBoundingClientRect().height)} px`, bar);
+    }
+    const progress = document.querySelector(SELECTORS.progressBar);
+    if (progress) {
+      const bgVar = cs(progress).getPropertyValue("--bg-color").trim().toLowerCase();
+      check("progress bar background is #3e355f", bgVar === "#3e355f", bgVar, progress);
     }
     const sizes = [...document.querySelectorAll(SELECTORS.topBarButtons)].map((b) => {
       const r = b.getBoundingClientRect();

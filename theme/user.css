@@ -78,7 +78,7 @@ body.void-bg-off .void-bg {
 .Root__main-view,
 .Root__right-sidebar,
 aside.NowPlayingView,
-.Root__now-playing-bar {
+.main-nowPlayingBar-nowPlayingBar {
   background-color: var(--void-panel) !important;
   border-radius: var(--void-radius);
 }
@@ -88,7 +88,7 @@ aside.NowPlayingView,
 .Root__right-sidebar > div:not(.LayoutResizer__resize-bar),
 aside.NowPlayingView::before,
 #Desktop_PanelContainer_Id,
-.main-nowPlayingBar-nowPlayingBar,
+.Root__now-playing-bar,
 .main-nowPlayingBar-container,
 .main-nowPlayingView-content.main-nowPlayingView-gradient,
 [data-npv-root] {
@@ -162,7 +162,9 @@ main .xCEkyVpabf3oVGmFQVej::after,
 }
 
 /* ---------- Accent and playback controls ---------- */
+/* Empty part of the progress and volume bars: the Void palette's dark purple. */
 .progress-bar {
+  --bg-color: #3e355f;
   --fg-color: var(--spice-button);
   --is-active-fg-color: var(--spice-button-active);
 }
@@ -560,8 +562,19 @@ body.void-solid {
 .Root__nav-bar,
 .Root__main-view,
 .Root__right-sidebar,
-.Root__now-playing-bar {
+.main-nowPlayingBar-nowPlayingBar {
   box-shadow: var(--void-shadow);
+}
+
+/* Player bar like Hazy: 90 px tall. Only the inner bar is coloured, so the strip above it
+   (part of the outer element) stays clear and the background shows between it and the panels. */
+.Root__now-playing-bar {
+  margin: 0;
+  padding: 0;
+}
+
+.main-nowPlayingBar-nowPlayingBar {
+  height: 90px !important;
 }
 
 /* Home: Spotify paints a colour block (from the shortcut covers) behind the header and chips. */
