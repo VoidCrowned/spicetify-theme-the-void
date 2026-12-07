@@ -227,7 +227,28 @@
     return out;
   }
 
+  // Self-test report → the short text the button copies: one summary line, one line per
+  // failed check (with the element and its value), one line of scroll numbers.
+  function formatReport(report) {
+    const text = (v) => (typeof v === "string" ? v : JSON.stringify(v));
+    const lines = [`[void] self-test: ${report.summary}`];
+    for (const r of report.failed || []) {
+      const where = r.element ? ` [${r.element}]` : "";
+      const detail = r.detail === undefined ? "" : `: ${text(r.detail)}`;
+      lines.push(`✗ ${r.id}${where}${detail}`);
+    }
+    const b = report.bench;
+    if (b?.error) lines.push(`bench: ${b.error}`);
+    else if (b) {
+      const setups = ["void", "gpuScroll", "solid", "voidOff"].filter((k) => b[k]);
+      const one = (k) => (b[k].error ? `${k} ${b[k].error}` : `${k} ${b[k].fps}/${b[k].p95}`);
+      lines.push(`bench (fps/p95 ms): ${setups.map(one).join(" · ")}`);
+    }
+    return lines.join("\n");
+  }
+
   const core = {
+    formatReport,
     VERSION,
     fromHazy,
     DEFAULTS,
@@ -713,8 +734,8 @@
       testButton.disabled = true;
       testButton.textContent = "Testing… (about 12 s)";
       try {
-        const report = await selfTest();
-        const copied = await copyText(JSON.stringify(report, null, 2));
+        const report = await runSelfTest(true);
+        const copied = await copyText(formatReport(report));
         testButton.textContent = copied ? `Copied: ${report.summary}` : `${report.summary} (copy failed, see console)`;
       } catch (e) {
         noteError("self-test", e);
@@ -1027,10 +1048,22 @@
     return `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ""}${[...e.classList].slice(0, 3).map((c) => `.${c}`).join("")}`;
   }
 
-  async function selfTest({ bench = true } = {}) {
+  // Short text report by default; the whole report object with { full: true }.
+  async function selfTest({ bench = true, full = false } = {}) {
+    const report = await runSelfTest(bench);
+    return full ? report : formatReport(report);
+  }
+
+  async function runSelfTest(bench) {
     await refresh();
     const results = [];
-    const check = (id, ok, detail) => results.push({ id, ok: Boolean(ok), ...(detail === undefined ? {} : { detail }) });
+    const check = (id, ok, detail, element) =>
+      results.push({
+        id,
+        ok: Boolean(ok),
+        ...(element ? { element: describe(element) } : {}),
+        ...(detail === undefined ? {} : { detail }),
+      });
     const cs = (e) => getComputedStyle(e);
 
     const counts = Object.fromEntries(Object.entries(SELECTORS).map(([k, s]) => [k, document.querySelectorAll(s).length]));
@@ -1049,12 +1082,12 @@
       const play = document.querySelector(SELECTORS.playButton);
       if (play) {
         const [r, g, b] = hexToRgb(a.hex);
-        check("play button has the accent background", cs(play).backgroundColor === `rgb(${r}, ${g}, ${b})`, cs(play).backgroundColor);
+        check("play button has the accent background", cs(play).backgroundColor === `rgb(${r}, ${g}, ${b})`, cs(play).backgroundColor, play);
       }
       for (const k of ["skipBack", "skipForward"]) {
         const btn = document.querySelector(SELECTORS[k]);
         const [r, g, b] = hexToRgb(a.hex);
-        check(`${k} has the accent colour`, btn && cs(btn).color === `rgb(${r}, ${g}, ${b})`, btn ? cs(btn).color : "not found");
+        check(`${k} has the accent colour`, btn && cs(btn).color === `rgb(${r}, ${g}, ${b})`, btn ? cs(btn).color : "not found", btn);
       }
     }
 
@@ -1066,12 +1099,12 @@
       check("one background canvas shown", shown.length >= 1, shown.length);
       for (const s of ["body", "#main", ".Root", ".Root__top-container"]) {
         const e = document.querySelector(s);
-        if (e) check(`${s} is transparent`, cs(e).backgroundColor === "rgba(0, 0, 0, 0)", cs(e).backgroundColor);
+        if (e) check(`${s} is transparent`, cs(e).backgroundColor === "rgba(0, 0, 0, 0)", cs(e).backgroundColor, e);
       }
     }
     for (const k of ["navBar", "mainView", "playerBar"]) {
       const e = document.querySelector(SELECTORS[k]);
-      if (e) check(`${k} has the panel colour`, cs(e).backgroundColor !== "rgba(0, 0, 0, 0)", cs(e).backgroundColor);
+      if (e) check(`${k} has the panel colour`, cs(e).backgroundColor !== "rgba(0, 0, 0, 0)", cs(e).backgroundColor, e);
     }
 
     // Expensive effects anywhere on the page (Spotify's own may show up here too)
@@ -1089,17 +1122,18 @@
 
     // Polish (#9): only where the elements are on screen (Home for the first two)
     const homeHeader = document.querySelector(SELECTORS.homeHeader);
-    if (homeHeader) check("home header has no colour block", cs(homeHeader).backgroundColor === "rgba(0, 0, 0, 0)", cs(homeHeader).backgroundColor);
+    if (homeHeader) check("home header has no colour block", cs(homeHeader).backgroundColor === "rgba(0, 0, 0, 0)", cs(homeHeader).backgroundColor, homeHeader);
     const shortcut = document.querySelector(SELECTORS.shortcuts);
     if (shortcut) {
       const want = settings.panels === "solid" ? "rgba(255, 255, 255, 0.05)" : "rgba(0, 0, 0, 0.3)";
-      check("shortcut cards are dark see-through", cs(shortcut).backgroundColor === want, cs(shortcut).backgroundColor);
+      check("shortcut cards are dark see-through", cs(shortcut).backgroundColor === want, cs(shortcut).backgroundColor, shortcut);
     }
     const sticky = await probeStickyHeader();
     if (sticky) {
-      check("track-list header is see-through", sticky.top.headerBg === "rgba(0, 0, 0, 0)", sticky.top.headerBg);
-      if (sticky.stuck) check("track-list header is dark once stuck", sticky.dark, sticky);
-      else if (sticky.scrolled) check("track-list header sticks while scrolling", false, sticky);
+      const header = document.querySelector(SELECTORS.trackListHeader);
+      check("track-list header is see-through", sticky.top.headerBg === "rgba(0, 0, 0, 0)", sticky.top.headerBg, header);
+      if (sticky.stuck) check("track-list header is dark once stuck", sticky.dark, sticky, header);
+      else if (sticky.scrolled) check("track-list header sticks while scrolling", false, sticky, header);
     }
     const sizes = [...document.querySelectorAll(SELECTORS.topBarButtons)].map((b) => {
       const r = b.getBoundingClientRect();
@@ -1128,7 +1162,7 @@
       lyricsBackgrounds: document.querySelectorAll(".lyrics-lyrics-background, .lyrics-lyricsContainer-LyricsBackground").length,
     };
     if (settings.hideNowPlaying && extras.sidebarCollapsed)
-      check("collapsed sidebar is hidden", extras.sidebarDisplay === "none", extras.sidebarDisplay);
+      check("collapsed sidebar is hidden", extras.sidebarDisplay === "none", extras.sidebarDisplay, sidebar);
     if (settings.windowControls && IS_WINDOWS) {
       const after = getComputedStyle(document.body, "::after");
       check("window-controls strip is drawn", after.content !== "none" && after.backdropFilter !== "none", after.width);
