@@ -837,7 +837,7 @@
       setDraft({ ...DEFAULTS }); // still needs Apply
     });
 
-    const applyButton = el("button", { class: "void-button void-primary", type: "button", textContent: "Apply" });
+    const applyButton = el("button", { class: "void-button", type: "button", textContent: "Apply" });
     applyButton.addEventListener("click", () => {
       settings = validateSettings(draft);
       localStorage.setItem(KEY, JSON.stringify(settings));
