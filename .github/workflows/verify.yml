@@ -1,0 +1,31 @@
+name: Verify
+
+# Runs the same checks as a local push: ./verify.sh
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # roadmap-check compares this branch with main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
+      - run: ./verify.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
