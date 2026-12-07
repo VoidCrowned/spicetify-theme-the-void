@@ -291,7 +291,7 @@
     const b = report.bench;
     if (b?.error) lines.push(`bench: ${b.error}`);
     else if (b) {
-      const setups = ["void", "gpuScroll", "solid", "voidOff"].filter((k) => b[k]);
+      const setups = ["void", "gpuScroll", "solid", "voidOff", "voidAgain"].filter((k) => b[k]);
       const one = (k) => (b[k].error ? `${k} ${b[k].error}` : `${k} ${b[k].fps}/${b[k].p95}`);
       lines.push(`bench (fps/p95 ms): ${setups.map(one).join(" · ")}`);
     }
@@ -1082,12 +1082,13 @@
     }
   }
 
-  // The same scroll run in four setups, so the numbers say what The Void costs:
+  // The same scroll run in five setups, so the numbers say what The Void costs:
   //   void        as configured
   //   gpuScroll   plus will-change: transform on the scroll container (forces GPU scrolling,
   //               which Chromium may skip for a see-through scroller at 1× scale)
   //   solid       solid panels, no background canvas
   //   voidOff     The Void's user.css switched off and the canvas hidden (close to plain Spotify)
+  //   voidAgain   as configured, once more (the first run may be slowed by rows still loading)
   // Everything is restored afterwards.
   async function benchVariants(ms = 2000, onStep = () => {}) {
     const node = mainScrollNode();
@@ -1121,10 +1122,11 @@
         css.forEach((l) => (l.disabled = true));
         bg.canvases.forEach((c) => (c.style.display = "none"));
       },
+      // The first setup again: shows whether the order (rows still loading) skews the numbers
+      voidAgain: () => {},
     };
     const restore = () => {
       gpu.remove();
-      settingsCss.remove();
       document.body.classList.toggle("void-solid", solidBefore);
       css.forEach((l) => (l.disabled = false));
       bg.canvases.forEach((c) => (c.style.display = ""));
@@ -1142,6 +1144,9 @@
       }
     } finally {
       restore();
+      // A stylesheet switched back on takes a moment to apply: the copy stays until then (#25)
+      await wait(1000);
+      settingsCss.remove();
     }
     out.userCssFound = css.length;
     return out;
@@ -1191,9 +1196,9 @@
     return full ? report : formatReport(report);
   }
 
-  // onProgress(done, total): checks are one step, the benchmark's warm-up and four setups five more.
+  // onProgress(done, total): checks are one step, the benchmark's warm-up and five setups six more.
   async function runSelfTest({ bench = true, onProgress = () => {} } = {}) {
-    const total = bench ? 6 : 1;
+    const total = bench ? 7 : 1;
     let done = 0;
     const step = () => onProgress(++done, total);
     onProgress(0, total);
