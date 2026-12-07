@@ -824,6 +824,64 @@
 
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+  // #9: scrolls the main view until the track-list header sticks, and compares it with the
+  // header at the top of the page (classes, attributes, colours), then scrolls back.
+  // Chromium updates the stuck state a frame after scrolling, hence the waits.
+  async function probeStickyHeader() {
+    const node = mainScrollNode();
+    const header = document.querySelector(SELECTORS.trackListHeader);
+    if (!node || !header) return null;
+    const row = header.querySelector(".main-trackList-trackListHeaderRow");
+    const rect = (e) => {
+      const r = e.getBoundingClientRect();
+      return [r.left, r.top, r.width, r.height].map(Math.round);
+    };
+    const snap = () => {
+      const s = getComputedStyle(header);
+      return {
+        classes: [...header.classList],
+        attrs: Object.fromEntries([...header.attributes].filter((a) => a.name !== "class").map((a) => [a.name, a.value])),
+        position: s.position,
+        top: s.top,
+        containerType: s.containerType,
+        headerBg: s.backgroundColor,
+        rowBg: row ? getComputedStyle(row).backgroundColor : null,
+        header: rect(header),
+        row: row ? rect(row) : null,
+      };
+    };
+    const start = node.scrollTop;
+    try {
+      node.scrollTop = 0;
+      await wait(150);
+      const top = snap();
+      const viewTop = node.getBoundingClientRect().top;
+      const target = header.getBoundingClientRect().top - viewTop + 400;
+      const scrolled = node.scrollHeight - node.clientHeight >= target;
+      node.scrollTop = target;
+      await wait(150);
+      const below = snap();
+      const stuck = scrolled && Math.abs(below.header[1] - viewTop - (parseFloat(below.top) || 0)) <= 2;
+      const clear = "rgba(0, 0, 0, 0)";
+      const changes = {
+        classesAdded: below.classes.filter((c) => !top.classes.includes(c)),
+        classesRemoved: top.classes.filter((c) => !below.classes.includes(c)),
+        attrs: Object.keys({ ...top.attrs, ...below.attrs }).filter((k) => top.attrs[k] !== below.attrs[k]),
+      };
+      return {
+        stuck,
+        scrolled,
+        dark: below.headerBg !== clear || (below.rowBg !== null && below.rowBg !== clear),
+        scrollStateQueries: CSS.supports("container-type", "scroll-state"),
+        changes,
+        top,
+        below,
+      };
+    } finally {
+      node.scrollTop = start;
+    }
+  }
+
   // The same scroll run in four setups, so the numbers say what The Void costs:
   //   void        as configured
   //   gpuScroll   plus will-change: transform on the scroll container (forces GPU scrolling,
@@ -886,6 +944,10 @@
     trackListHeader: ".main-trackList-trackListHeader",
     topBarBackground: ".main-topBar-background",
     entityHeaderColour: ".main-entityHeader-backgroundColor",
+    homeHeader: ".main-home-homeHeader",
+    shortcuts: ".view-homeShortcutsGrid-shortcut",
+    cards: ".main-card-card",
+    topBarButtons: ".main-globalNav-historyButtonsContainer button, .custom-navlink",
   };
   const HASHED = [
     "hbNOZbHD3bPL3OcHQWNn",
@@ -962,6 +1024,27 @@
     // kept free of them by scripts/lint.mjs.
     const heavyInfo = Object.fromEntries(Object.entries(heavy).map(([k, list]) => [k, { count: list.length, first: list.slice(0, 8) }]));
 
+    // Polish (#9): only where the elements are on screen (Home for the first two)
+    const homeHeader = document.querySelector(SELECTORS.homeHeader);
+    if (homeHeader) check("home header has no colour block", cs(homeHeader).backgroundColor === "rgba(0, 0, 0, 0)", cs(homeHeader).backgroundColor);
+    const shortcut = document.querySelector(SELECTORS.shortcuts);
+    if (shortcut) {
+      const want = settings.panels === "solid" ? "rgba(255, 255, 255, 0.05)" : "rgba(0, 0, 0, 0.3)";
+      check("shortcut cards are dark see-through", cs(shortcut).backgroundColor === want, cs(shortcut).backgroundColor);
+    }
+    const sticky = await probeStickyHeader();
+    if (sticky) {
+      check("track-list header is see-through", sticky.top.headerBg === "rgba(0, 0, 0, 0)", sticky.top.headerBg);
+      if (sticky.stuck) check("track-list header is dark once stuck", sticky.dark, sticky);
+      else if (sticky.scrolled) check("track-list header sticks while scrolling", false, sticky);
+    }
+    const sizes = [...document.querySelectorAll(SELECTORS.topBarButtons)].map((b) => {
+      const r = b.getBoundingClientRect();
+      const svg = b.querySelector("svg")?.getBoundingClientRect();
+      return `${Math.round(r.width)}x${Math.round(r.height)}/${svg ? Math.round(svg.width) : "-"}`;
+    });
+    if (sizes.length) check("top-bar buttons 32 px with 18 px icons", sizes.every((x) => x === "32x32/18"), sizes);
+
     // Leftovers from Hazy (or another theme) would skew everything, the benchmark included
     check("current theme is the-void", Spicetify.Config?.current_theme === THEME_FOLDER, Spicetify.Config?.current_theme);
     const hazyFiles = [...document.querySelectorAll('script[src*="hazy" i], link[href*="hazy" i]')].map((e) => e.src || e.href);
@@ -997,6 +1080,8 @@
       theme: Spicetify.Config?.current_theme,
       scheme: Spicetify.Config?.color_scheme,
       window: [innerWidth, innerHeight, devicePixelRatio],
+      chromium: navigator.userAgent.match(/Chrome\/([\d.]+)/)?.[1] || null,
+      scrollStateQueries: CSS.supports("container-type", "scroll-state"),
       settings,
       counts,
       hashed: Object.fromEntries(HASHED.map((c) => [c, document.getElementsByClassName(c).length])),
