@@ -94,6 +94,17 @@
     return `#${[r, g, b].map((x) => Math.round(Math.min(255, Math.max(0, x))).toString(16).padStart(2, "0")).join("")}`;
   }
 
+  // A computed CSS colour ("rgb(…)", "rgba(…)", or "color(srgb r g b / a)" from color-mix)
+  // → [r, g, b, a] with r, g, b 0–255 and a 0–1; anything else → null.
+  function parseCssColour(text) {
+    if (typeof text !== "string") return null;
+    let m = text.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)$/);
+    if (m) return [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]];
+    m = text.match(/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\s*\)$/);
+    if (m) return [m[1] * 255, m[2] * 255, m[3] * 255, m[4] === undefined ? 1 : +m[4]];
+    return null;
+  }
+
   // WCAG relative luminance, 0–1.
   function luminance(hex) {
     const rgb = hexToRgb(hex);
@@ -263,6 +274,7 @@
     CHOICES,
     validateSettings,
     clampInt,
+    parseCssColour,
     normaliseHex,
     hexToRgb,
     rgbToHex,
@@ -1176,10 +1188,13 @@
       check("gap above the player bar", gap >= 6, `${gap} px`, bar);
       check("player bar is 90 px tall", Math.round(bar.getBoundingClientRect().height) === 90, `${Math.round(bar.getBoundingClientRect().height)} px`, bar);
     }
-    const progress = document.querySelector(SELECTORS.progressBar);
-    if (progress) {
-      const bgVar = cs(progress).getPropertyValue("--bg-color").trim().toLowerCase();
-      check("progress bar background is #3e355f", bgVar === "#3e355f", bgVar, progress);
+    // #23: the empty part of the bars is the accent at 10 %
+    const barBg = document.querySelector(".x-progressBar-progressBarBg, .x-progressBar-background");
+    if (barBg && a.hex) {
+      const got = cs(barBg).backgroundColor;
+      const c = parseCssColour(got);
+      const near = c && hexToRgb(a.hex).every((v, i) => Math.abs(v - c[i]) <= 2) && Math.abs(c[3] - 0.1) < 0.01;
+      check("progress bar background is the accent at 10 %", near, got, barBg);
     }
     const sizes = [...document.querySelectorAll(SELECTORS.topBarButtons)].map((b) => {
       const r = b.getBoundingClientRect();
