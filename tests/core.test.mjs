@@ -134,3 +134,36 @@ test("fromHazy without Hazy gives the defaults", () => {
   // Hazy's data: URL backgrounds aren't carried over
   assert.equal(core.validateSettings(core.fromHazy(store({ UseCustomBackground: "true", "hazy:startupBg": "data:image/png;base64,x" }))).bgSource, "cover");
 });
+
+test("formatReport: summary line, failed checks with element and detail, bench line", () => {
+  const text = core.formatReport({
+    summary: "29/31 passed",
+    failed: [
+      { id: "play button has the accent background", ok: false, element: "button.main-playButton", detail: "rgb(0, 0, 0)" },
+      { id: "background drawn", ok: false, detail: { drawn: false } },
+      { id: "no Hazy settings button", ok: false },
+    ],
+    bench: {
+      void: { fps: 60, p95: 17.1 },
+      gpuScroll: { fps: 59.8, p95: 17.4 },
+      solid: { error: "x" },
+      voidOff: { fps: 60, p95: 16.9 },
+    },
+    results: [],
+  });
+  assert.deepEqual(text.split("\n"), [
+    "[void] self-test: 29/31 passed",
+    "✗ play button has the accent background [button.main-playButton]: rgb(0, 0, 0)",
+    '✗ background drawn: {"drawn":false}',
+    "✗ no Hazy settings button",
+    "bench (fps/p95 ms): void 60/17.1 · gpuScroll 59.8/17.4 · solid x · voidOff 60/16.9",
+  ]);
+});
+
+test("formatReport: all passed, no bench gives one line; bench error is shown", () => {
+  assert.equal(core.formatReport({ summary: "31/31 passed", failed: [] }), "[void] self-test: 31/31 passed");
+  assert.equal(
+    core.formatReport({ summary: "1/1 passed", failed: [], bench: { error: "main view scroll container not found" } }),
+    "[void] self-test: 1/1 passed\nbench: main view scroll container not found",
+  );
+});
