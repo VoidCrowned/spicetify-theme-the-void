@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.1.0";
+  const VERSION = "1.2.0";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1180,6 +1180,7 @@
     homeHeader: ".main-home-homeHeader",
     shortcuts: ".view-homeShortcutsGrid-shortcut",
     cards: ".main-card-card",
+    chips: '[data-encore-id="chip"]',
     topBarButtons: ".main-globalNav-historyButtonsContainer button, .custom-navlink",
   };
   const HASHED = [
@@ -1334,6 +1335,14 @@
         { changed: hover.changed.map((p) => p.el), painted: hover.painted },
         volume,
       );
+    }
+    // #31: filter chips: the accent at 10 % (not selected), the full accent (selected)
+    if (a.hex) {
+      const chips = [...document.querySelectorAll(SELECTORS.chips)];
+      const off = chips.find((c) => c.getAttribute("aria-checked") !== "true" && !c.matches(":hover"));
+      const on = chips.find((c) => c.getAttribute("aria-checked") === "true");
+      if (off) check("unselected chip is the accent at 10 %", isAccentAt(cs(off).backgroundColor, a.hex, 0.1), cs(off).backgroundColor, off);
+      if (on) check("selected chip is filled with the accent", isAccentAt(cs(on).backgroundColor, a.hex, 1), cs(on).backgroundColor, on);
     }
     const sizes = [...document.querySelectorAll(SELECTORS.topBarButtons)].map((b) => {
       const r = b.getBoundingClientRect();
