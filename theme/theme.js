@@ -1212,6 +1212,36 @@
   }
 
   // Short text report by default; the whole report object with { full: true }.
+  // What paints the pixel under the mouse pointer, for hovers and menus the self-test can't
+  // open: run __void.paintAt() in DevTools, then within the delay hover the spot (or open the
+  // menu and point at its background). Lists every element there, top first, with its
+  // background and that of its ::before/::after, and copies the list.
+  let pointer = null;
+  document.addEventListener("pointermove", (e) => (pointer = [e.clientX, e.clientY]), { passive: true });
+  async function paintAt(delay = 4000) {
+    log(`paintAt: point at the spot within ${delay / 1000} s`);
+    await wait(delay);
+    if (!pointer) return "paintAt: no pointer position yet (move the mouse over Spotify)";
+    const clear = (bg) => !bg || bg === "rgba(0, 0, 0, 0)" || bg === "none";
+    const lines = [`[void] paintAt ${pointer.join(",")}`];
+    for (const e of document.elementsFromPoint(...pointer)) {
+      const parts = [];
+      const own = getComputedStyle(e);
+      if (!clear(own.backgroundColor)) parts.push(`bg ${own.backgroundColor}`);
+      if (!clear(own.backgroundImage)) parts.push(`img ${own.backgroundImage.slice(0, 60)}`);
+      for (const pseudo of ["::before", "::after"]) {
+        const p = getComputedStyle(e, pseudo);
+        if (p.content !== "none" && !clear(p.backgroundColor)) parts.push(`${pseudo} ${p.backgroundColor}`);
+      }
+      const cls = [...e.classList].join(".");
+      if (parts.length) lines.push(`${e.tagName.toLowerCase()}${cls ? `.${cls}` : ""}: ${parts.join(" · ")}`);
+    }
+    const text = lines.join("\n");
+    await copyText(text);
+    log(text);
+    return text;
+  }
+
   async function selfTest({ bench = true, full = false } = {}) {
     const report = await runSelfTest({ bench });
     return full ? report : formatReport(report);
@@ -1524,6 +1554,7 @@
       settings: () => ({ ...settings }),
       status: () => JSON.parse(JSON.stringify(state)),
       selfTest,
+      paintAt,
       refresh,
     };
     refresh();

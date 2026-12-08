@@ -293,6 +293,7 @@ main .xCEkyVpabf3oVGmFQVej::after,
 /* Menus are mounted outside Spotify's themed root, so their surfaces are named directly too
    (Spotify 1.3.x hashed names: menu, menu surface, search dropdown; the self-test reports them). */
 .main-contextMenu-menu,
+[data-tippy-root] > .tippy-box,
 .ZNdHcrLKbf8H6SBKh71v,
 .Kxn4m_BkzsLT3UCqj50Y,
 .w3ZKsZqmWIEYbad3RN9N,
@@ -317,7 +318,13 @@ main .xCEkyVpabf3oVGmFQVej::after,
   background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
 }
 
-/* Your Library rows: the same hover colour. */
+/* Your Library rows: the same hover colour (rows may hover with Encore's highlight colour,
+   which every colour set defines again). */
+.Root__nav-bar,
+.Root__nav-bar [class*="encore-"][class*="-set"] {
+  --background-highlight: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+}
+
 .Root__nav-bar [class*="list-row"] {
   --encore-list-row-hover-bg: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
   --list-row-hover-bg: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
