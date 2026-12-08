@@ -6,8 +6,8 @@ Mirrors the [milestones](https://github.com/VoidCrowned/spicetify-theme-the-void
 
 Tracking: [#34](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/34).
 
-- [ ] Filter chips in the accent style ([#31](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/31))
-- [ ] Search bar: dark see-through instead of Spotify grey ([#32](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/32))
+- [x] Filter chips in the accent style ([#31](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/31))
+- [x] Search bar: dark see-through instead of Spotify grey ([#32](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/32))
 - [ ] Generated playlists: banner image and sticky header ([#33](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/33))
 - [ ] Test build checked
 
