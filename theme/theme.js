@@ -1200,6 +1200,8 @@
     "ZNdHcrLKbf8H6SBKh71v", // context menu (only while one is open)
     "Kxn4m_BkzsLT3UCqj50Y", // context menu surface (only while one is open)
     "ATzSlFakPhgCcp6m2wgQ", // search dropdown (only while open)
+    "w3ZKsZqmWIEYbad3RN9N", // context menu container (only while one is open)
+    "Ngh5g8b9Vc8LR1Ev25gN", // search dropdown row (only while open)
   ];
 
   // Spotify's greens as getComputedStyle writes them (#1ed760, #1db954, #3be477, #1fdf64, #1abc54)
@@ -1382,6 +1384,17 @@
     const chipRow = document.querySelector(".main-home-filterChipsSection");
     if (chipRow && settings.panels !== "solid")
       check("home chip row has the sticky colour", cs(chipRow).backgroundColor === "rgba(10, 10, 10, 0.9)", cs(chipRow).backgroundColor, chipRow);
+    // #32: Your Library rows hover in the accent at 10 % (read from the row's hover variable)
+    const libRow = document.querySelector('.Root__nav-bar [class*="list-row"]');
+    if (libRow && a.hex) {
+      const hoverVar = cs(libRow).getPropertyValue("--list-row-hover-bg").trim();
+      const probe = document.createElement("div");
+      probe.style.backgroundColor = hoverVar;
+      document.body.append(probe);
+      const resolved = cs(probe).backgroundColor;
+      probe.remove();
+      check("library rows hover in the accent at 10 %", isAccentAt(resolved, a.hex, 0.1), `${describe(libRow)} ${resolved}`, libRow);
+    } else if (!libRow) check("library rows found", false, '.Root__nav-bar [class*="list-row"]');
     // #32: the search dropdown is near-black: focus the search bar, then read the first painted
     // box (at least 150 × 80 px) in #search-dropdown or inside it. Spotify mounts the dropdown
     // inside the main view, so its ancestors are page elements and don't count.

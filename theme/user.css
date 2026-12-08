@@ -295,6 +295,7 @@ main .xCEkyVpabf3oVGmFQVej::after,
 .main-contextMenu-menu,
 .ZNdHcrLKbf8H6SBKh71v,
 .Kxn4m_BkzsLT3UCqj50Y,
+.w3ZKsZqmWIEYbad3RN9N,
 .ATzSlFakPhgCcp6m2wgQ {
   background-color: var(--void-elevated) !important;
 }
@@ -302,6 +303,22 @@ main .xCEkyVpabf3oVGmFQVej::after,
 /* Hovered and open rows in menus and the search dropdown: the accent at 10 % instead of grey.
    Rows set their own hover colour, so it is set on the rows themselves. */
 :is(.ZNdHcrLKbf8H6SBKh71v, .Kxn4m_BkzsLT3UCqj50Y, .ATzSlFakPhgCcp6m2wgQ, #search-dropdown) [class*="list-row"] {
+  --encore-list-row-hover-bg: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+  --list-row-hover-bg: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+}
+
+/* Search dropdown rows: Spotify adds a white layer at 10 % on hover and for the keyboard
+   selection; the hover colour comes from the row itself, the selection takes the accent. */
+.Ngh5g8b9Vc8LR1Ev25gN:hover::after {
+  background-color: transparent !important;
+}
+
+.qv0yYR4D_DrwABLAvKd0::after {
+  background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+}
+
+/* Your Library rows: the same hover colour. */
+.Root__nav-bar [class*="list-row"] {
   --encore-list-row-hover-bg: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
   --list-row-hover-bg: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
 }
