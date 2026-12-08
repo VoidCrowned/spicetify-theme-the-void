@@ -657,7 +657,7 @@
       controls.push({
         sync: () => options.forEach(([value], i) => buttons[i].setAttribute("aria-checked", String(draft[key] === value))),
       });
-      return el("div", { class: "void-row" }, el("span", { class: "void-label", textContent: label }), group);
+      return el("div", { class: "void-row void-seg-row" }, el("span", { class: "void-label", textContent: label }), group);
     }
 
     // Slider plus a number field (clamped to the slider's range), kept in step.

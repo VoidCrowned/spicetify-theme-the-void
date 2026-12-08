@@ -467,16 +467,28 @@ main .xCEkyVpabf3oVGmFQVej::after,
 /* Segments and buttons look like the filter chips (#31): accent border at 50 %, the accent
    at 10 % and bold accent text; selected, hovered or pressed: filled with the accent, border
    at 100 % and white-ish text. Borders are inset shadows, so nothing changes size. */
+/* Four options must fit beside the label: one line each, a little tighter (#40). The label
+   of a segment row gives way first; a short label like "Accent" needs far less than 140 px. */
 .void-seg {
   display: inline-flex;
-  gap: 6px;
+  flex: none;
+  gap: 4px;
+}
+
+.void-seg button {
+  white-space: nowrap;
+}
+
+.void-seg-row > .void-label {
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 .void-seg button,
 .void-button {
   border: 0;
   border-radius: 999px;
-  padding: 5px 12px;
+  padding: 5px 10px;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
