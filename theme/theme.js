@@ -1469,6 +1469,12 @@
         if (before instanceof HTMLElement) before.focus();
       }
     }
+    // #40: settings segments stay on one line (only while the settings window is open)
+    const segButtons = [...document.querySelectorAll(".void-seg button")];
+    if (segButtons.length) {
+      const heights = [...new Set(segButtons.map((b) => Math.round(b.getBoundingClientRect().height)))];
+      check("settings options fit on one line", heights.length === 1 && heights[0] <= 34, heights.map((h) => `${h} px`));
+    }
     // #31: filter chips: the accent at 10 % (not selected), the full accent (selected)
     if (a.hex) {
       const chips = [...document.querySelectorAll(SELECTORS.chips)];
