@@ -1201,6 +1201,7 @@
     "Kxn4m_BkzsLT3UCqj50Y", // context menu surface (only while one is open)
     "ATzSlFakPhgCcp6m2wgQ", // search dropdown (only while open)
     "w3ZKsZqmWIEYbad3RN9N", // context menu container (only while one is open)
+    "yp9K_GG6MgsoxKPtPMPE", // right-click menu list, painted in the card grey (only while open)
     "Ngh5g8b9Vc8LR1Ev25gN", // search dropdown row (only while open)
   ];
 
