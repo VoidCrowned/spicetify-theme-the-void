@@ -13,8 +13,8 @@
   /* Sticky headers and the top bar sit over scrolling content: nearly solid, so text stays
      readable; one fixed colour, so the top bar and the stuck track-list header match (#33). */
   --void-sticky: rgba(10, 10, 10, 0.9);
-  /* Menus, dialogs, tooltips: nearly solid, always readable. */
-  --void-elevated: rgba(24, 24, 24, 0.97);
+  /* Menus, dialogs, tooltips, the search dropdown: near-black, nearly solid, always readable (#32). */
+  --void-elevated: rgba(10, 10, 10, 0.95);
   --void-radius: 8px;
 }
 
@@ -67,8 +67,8 @@ body.void-bg-off .void-bg {
   --background-highlight: rgba(255, 255, 255, 0.08);
   --background-press: rgba(255, 255, 255, 0.04);
   --background-elevated-base: var(--void-elevated);
-  --background-elevated-highlight: rgba(48, 48, 48, 0.97);
-  --background-elevated-press: rgba(20, 20, 20, 0.97);
+  --background-elevated-highlight: rgba(40, 40, 40, 0.95);
+  --background-elevated-press: rgba(20, 20, 20, 0.95);
   --background-tinted-base: rgba(255, 255, 255, 0.07);
   --background-tinted-highlight: rgba(255, 255, 255, 0.12);
   --background-tinted-press: rgba(255, 255, 255, 0.04);
@@ -276,14 +276,22 @@ main .xCEkyVpabf3oVGmFQVej::after,
   background-color: var(--spice-button) !important;
 }
 
-/* ---------- Search bar (#32) ----------
-   Spotify draws the top-bar search and its dropdown in solid grey (the elevated colours).
-   Inside the search container they become dark and see-through; focus shows an accent ring. */
-.main-globalNav-searchContainer,
-.main-globalNav-searchSection,
-#search-dropdown {
-  --background-elevated-base: rgba(10, 10, 10, 0.95);
-  --background-elevated-highlight: rgba(40, 40, 40, 0.95);
+/* ---------- Search bar, menus (#32) ----------
+   The search bar is dark and see-through; focus shows an accent ring at 50 %.
+   Menus and the search dropdown are elevated surfaces: every Encore colour set defines its own
+   elevated colours, so each one gets The Void's. Tooltips and the device picker use a fixed grey. */
+.encore-dark-theme [class*="encore-"][class*="-set"] {
+  --background-elevated-base: var(--void-elevated) !important;
+  --background-elevated-highlight: rgba(40, 40, 40, 0.95) !important;
+  --background-elevated-press: rgba(20, 20, 20, 0.95) !important;
+}
+
+.main-contextMenu-tippy {
+  --generic-tooltip-background-color: var(--void-elevated) !important;
+}
+
+.tippy-box[data-theme~="device-picker"] {
+  background-color: var(--void-elevated) !important;
 }
 
 .main-globalNav-searchInputContainer .main-topBar-searchBar {
@@ -296,13 +304,13 @@ main .xCEkyVpabf3oVGmFQVej::after,
 
 .main-globalNav-searchInputContainer .main-topBar-searchBar:focus {
   background: rgba(0, 0, 0, 0.5) !important;
-  box-shadow: inset 0 0 0 2px var(--spice-button) !important;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--spice-button) 50%, transparent) !important;
 }
 
 /* ---------- Filter chips (#31) ----------
-   Library, home and playlist chips: accent border, accent at 10 % with bold accent text;
-   selected, hovered or pressed: filled with the accent and white-ish text. The border is an
-   inset shadow, so chips keep their size. Text colours go through Encore's variables too,
+   Library, home and playlist chips: accent border at 50 %, accent at 10 % with bold accent
+   text; selected, hovered or pressed: filled with the accent and white-ish text. The border is
+   an inset shadow, so chips keep their size. Text colours go through Encore's variables too,
    because the label is a child with its own colour. */
 [data-encore-id="chip"],
 [class*="-chip-clear"] {
@@ -311,7 +319,7 @@ main .xCEkyVpabf3oVGmFQVej::after,
   --text-subdued: var(--void-chip-text) !important;
   --essential-base: var(--void-chip-text) !important;
   background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
-  box-shadow: inset 0 0 0 2px var(--spice-button) !important;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--spice-button) 50%, transparent) !important;
   color: var(--void-chip-text) !important;
   font-weight: 700;
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -330,6 +338,14 @@ main .xCEkyVpabf3oVGmFQVej::after,
 [class*="-chip-clear"]:active {
   --void-chip-text: #f5f5f5;
   background-color: var(--spice-button) !important;
+  box-shadow: inset 0 0 0 2px var(--spice-button) !important;
+}
+
+/* Spotify paints the pill on an inner layer (white when selected, grey otherwise, and grey
+   behind a chip with sub-filters while they load): it lets the chip's own colours through. */
+[data-encore-id="chip"] [class*="chip__inner"] {
+  background: transparent !important;
+  box-shadow: none !important;
 }
 
 /* ---------- Settings modal ---------- */

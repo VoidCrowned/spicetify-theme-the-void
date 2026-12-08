@@ -1375,6 +1375,33 @@
     const search = document.querySelector(SELECTORS.searchBar);
     if (search && !search.matches(":hover, :focus"))
       check("search bar is dark see-through", cs(search).backgroundColor === "rgba(0, 0, 0, 0.35)", cs(search).backgroundColor, search);
+    // #32: the search dropdown is near-black: focus the search bar, then read the first painted
+    // layer around #search-dropdown (it may sit on an ancestor).
+    if (search) {
+      const before = document.activeElement;
+      try {
+        search.focus();
+        await wait(400);
+        const dd = document.getElementById("search-dropdown");
+        if (dd) {
+          const layers = [];
+          for (let e = dd, i = 0; e && i < 8; e = e.parentElement, i++) layers.push(e);
+          layers.push(...dd.querySelectorAll(":scope > *, :scope > * > *"));
+          const painted = layers.map((e) => [e, cs(e).backgroundColor]).filter(([, bg]) => bg !== "rgba(0, 0, 0, 0)");
+          const want = "rgba(10, 10, 10, 0.95)";
+          const box = painted.find(([e]) => !e.contains(search));
+          check(
+            "search dropdown is near-black",
+            box && box[1] === want,
+            painted.slice(0, 6).map(([e, bg]) => `${describe(e)} ${bg}`),
+            box?.[0],
+          );
+        }
+      } finally {
+        search.blur();
+        if (before instanceof HTMLElement) before.focus();
+      }
+    }
     // #31: filter chips: the accent at 10 % (not selected), the full accent (selected)
     if (a.hex) {
       const chips = [...document.querySelectorAll(SELECTORS.chips)];
@@ -1382,6 +1409,8 @@
       const on = chips.find((c) => c.getAttribute("aria-checked") === "true");
       if (off) check("unselected chip is the accent at 10 %", isAccentAt(cs(off).backgroundColor, a.hex, 0.1), cs(off).backgroundColor, off);
       if (on) check("selected chip is filled with the accent", isAccentAt(cs(on).backgroundColor, a.hex, 1), cs(on).backgroundColor, on);
+      const inner = [...document.querySelectorAll(`${SELECTORS.chips} [class*="chip__inner"]`)].find((e) => cs(e).backgroundColor !== "rgba(0, 0, 0, 0)");
+      check("no chip inner layer paints over the chip", !inner, inner ? cs(inner).backgroundColor : undefined, inner);
     }
     const sizes = [...document.querySelectorAll(SELECTORS.topBarButtons)].map((b) => {
       const r = b.getBoundingClientRect();
