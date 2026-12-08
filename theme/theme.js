@@ -162,6 +162,12 @@
     return contrastRatio(hex, "#000000") >= contrastRatio(hex, "#ffffff") ? "#000000" : "#ffffff";
   }
 
+  // Text on accent-filled chips and buttons: white-ish as long as it stays readable
+  // (contrast ≥ 2.5), black on light accents such as Spotify's green or yellow.
+  function textOnAccent(hex) {
+    return contrastRatio(hex, "#f5f5f5") >= 2.5 ? "#f5f5f5" : "#000000";
+  }
+
   // Lighten a colour towards white until it stands out against a dark panel (contrast ≥ 3).
   function ensureReadable(hex, against = "#121212") {
     const rgb = hexToRgb(hex);
@@ -326,6 +332,7 @@
     luminance,
     contrastRatio,
     onAccent,
+    textOnAccent,
     ensureReadable,
     pickAccent,
     coverRect,
@@ -582,6 +589,7 @@
       "--spice-rgb-button-active": rgb,
       "--spice-rgb-accent": rgb,
       "--void-on-accent": onAccent(hex),
+      "--void-on-accent-text": textOnAccent(hex),
       "--void-equaliser": `url("data:image/svg+xml,${encodeURIComponent(equaliserSvg(hex))}")`,
     });
     state.accent = { source: want, how: found.how, raw: found.hex, hex };
@@ -1481,7 +1489,12 @@
       const off = chips.find((c) => c.getAttribute("aria-checked") !== "true" && !c.matches(":hover"));
       const on = chips.find((c) => c.getAttribute("aria-checked") === "true");
       if (off) check("unselected chip is the accent at 10 %", isAccentAt(cs(off).backgroundColor, a.hex, 0.1), cs(off).backgroundColor, off);
-      if (on) check("selected chip is filled with the accent", isAccentAt(cs(on).backgroundColor, a.hex, 1), cs(on).backgroundColor, on);
+      if (on) {
+        check("selected chip is filled with the accent", isAccentAt(cs(on).backgroundColor, a.hex, 1), cs(on).backgroundColor, on);
+        const text = parseCssColour(cs(on).color);
+        const ratio = text ? contrastRatio(a.hex, rgbToHex(text[0], text[1], text[2])) : 0;
+        check("selected chip text is readable", ratio >= 2.5, `${cs(on).color} ${ratio.toFixed(2)}:1`, on);
+      }
       const inner = [...document.querySelectorAll(`${SELECTORS.chips} [class*="chip__inner"]`)].find((e) => cs(e).backgroundColor !== "rgba(0, 0, 0, 0)");
       check("no chip inner layer paints over the chip", !inner, inner ? cs(inner).backgroundColor : undefined, inner);
     }

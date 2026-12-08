@@ -235,3 +235,11 @@ test("equaliserSvg: four animated bars in the given colour", () => {
   assert.match(svg, /attributeName="y" values="12;4;10;2;12"/);
   assert.match(core.equaliserSvg("nope"), /fill="#ffffff"/);
 });
+
+test("textOnAccent: white-ish on mid and dark accents, black on light ones", () => {
+  assert.equal(core.textOnAccent("#8c7cff"), "#f5f5f5"); // The Void's purple
+  assert.equal(core.textOnAccent("#e91e63"), "#f5f5f5");
+  assert.equal(core.textOnAccent("#1ed760"), "#000000"); // Spotify green
+  assert.equal(core.textOnAccent("#ffd166"), "#000000");
+  assert.equal(core.textOnAccent("#4ecdc4"), "#000000");
+});
