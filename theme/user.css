@@ -67,7 +67,7 @@ body.void-bg-off .void-bg {
   --background-highlight: rgba(255, 255, 255, 0.08);
   --background-press: rgba(255, 255, 255, 0.04);
   --background-elevated-base: var(--void-elevated);
-  --background-elevated-highlight: rgba(40, 40, 40, 0.95);
+  --background-elevated-highlight: var(--void-elevated);
   --background-elevated-press: rgba(20, 20, 20, 0.95);
   --background-tinted-base: rgba(255, 255, 255, 0.07);
   --background-tinted-highlight: rgba(255, 255, 255, 0.12);
@@ -279,11 +279,18 @@ main .xCEkyVpabf3oVGmFQVej::after,
 /* ---------- Search bar, menus (#32) ----------
    The search bar is dark and see-through; focus shows an accent ring at 50 %.
    Menus and the search dropdown are elevated surfaces: every Encore colour set defines its own
-   elevated colours, so each one gets The Void's. Tooltips and the device picker use a fixed grey. */
+   elevated colours, so each one gets The Void's. Spotify paints the dropdown and the context
+   menus with the *highlight* colour, so it is near-black too; hovered rows inside them use
+   Spotify's own white at 10 %. Tooltips and the device picker use a fixed grey. */
+.encore-dark-theme,
 .encore-dark-theme [class*="encore-"][class*="-set"] {
   --background-elevated-base: var(--void-elevated) !important;
-  --background-elevated-highlight: rgba(40, 40, 40, 0.95) !important;
+  --background-elevated-highlight: var(--void-elevated) !important;
   --background-elevated-press: rgba(20, 20, 20, 0.95) !important;
+}
+
+.main-contextMenu-menu {
+  background-color: var(--void-elevated) !important;
 }
 
 .main-contextMenu-tippy {
