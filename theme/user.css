@@ -12,8 +12,8 @@
   --void-panel: rgba(0, 0, 0, var(--void-panel-alpha));
   /* Sticky headers and the top bar sit over scrolling content: a bit darker so text stays readable. */
   --void-sticky: rgba(10, 10, 10, calc(var(--void-panel-alpha) + 0.35));
-  /* Menus, dialogs, tooltips: nearly solid, always readable. */
-  --void-elevated: rgba(24, 24, 24, 0.97);
+  /* Menus, dialogs, tooltips, the search dropdown: near-black, nearly solid, always readable (#32). */
+  --void-elevated: rgba(10, 10, 10, 0.95);
   --void-radius: 8px;
 }
 
@@ -66,8 +66,8 @@ body.void-bg-off .void-bg {
   --background-highlight: rgba(255, 255, 255, 0.08);
   --background-press: rgba(255, 255, 255, 0.04);
   --background-elevated-base: var(--void-elevated);
-  --background-elevated-highlight: rgba(48, 48, 48, 0.97);
-  --background-elevated-press: rgba(20, 20, 20, 0.97);
+  --background-elevated-highlight: var(--void-elevated);
+  --background-elevated-press: rgba(20, 20, 20, 0.95);
   --background-tinted-base: rgba(255, 255, 255, 0.07);
   --background-tinted-highlight: rgba(255, 255, 255, 0.12);
   --background-tinted-press: rgba(255, 255, 255, 0.04);
@@ -242,6 +242,90 @@ main .xCEkyVpabf3oVGmFQVej::after,
 .main-repeatButton-active::after,
 .main-genericButton-buttonActive::after {
   background-color: var(--spice-button) !important;
+}
+
+/* ---------- Search bar, menus (#32) ----------
+   The search bar is dark and see-through; focus shows an accent ring at 50 %.
+   Menus and the search dropdown are elevated surfaces: every Encore colour set defines its own
+   elevated colours, so each one gets The Void's. Spotify paints the dropdown and the context
+   menus with the *highlight* colour, so it is near-black too; hovered rows inside them use
+   Spotify's own white at 10 %. Tooltips and the device picker use a fixed grey. */
+:root,
+.encore-dark-theme,
+[class*="encore-"][class*="-set"] {
+  --background-elevated-base: var(--void-elevated) !important;
+  --background-elevated-highlight: var(--void-elevated) !important;
+  --background-elevated-press: rgba(20, 20, 20, 0.95) !important;
+}
+
+/* Menus are mounted outside Spotify's themed root, so their surfaces are named directly too
+   (Spotify 1.3.x hashed names: menu, menu surface, search dropdown; the self-test reports them). */
+.main-contextMenu-menu,
+.yp9K_GG6MgsoxKPtPMPE,
+[data-tippy-root] > .tippy-box,
+.ZNdHcrLKbf8H6SBKh71v,
+.Kxn4m_BkzsLT3UCqj50Y,
+.w3ZKsZqmWIEYbad3RN9N,
+.ATzSlFakPhgCcp6m2wgQ {
+  background-color: var(--void-elevated) !important;
+}
+
+/* Hovered and open rows in menus and the search dropdown: the accent at 10 % instead of grey.
+   Rows set their own hover colour, so it is set on the rows themselves. */
+:is(.ZNdHcrLKbf8H6SBKh71v, .Kxn4m_BkzsLT3UCqj50Y, .ATzSlFakPhgCcp6m2wgQ, #search-dropdown) [class*="list-row"] {
+  --encore-list-row-hover-bg: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+  --list-row-hover-bg: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+}
+
+/* Search dropdown rows: Spotify adds a white layer at 10 % on hover and for the keyboard
+   selection; the hover colour comes from the row itself, the selection takes the accent. */
+.Ngh5g8b9Vc8LR1Ev25gN:hover::after {
+  background-color: transparent !important;
+}
+
+.qv0yYR4D_DrwABLAvKd0::after {
+  background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+}
+
+/* Your Library rows: the same hover colour (rows may hover with Encore's highlight colour,
+   which every colour set defines again). */
+.Root__nav-bar,
+.Root__nav-bar [class*="encore-"][class*="-set"] {
+  --background-highlight: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+}
+
+.Root__nav-bar [class*="list-row"] {
+  --encore-list-row-hover-bg: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+  --list-row-hover-bg: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+}
+
+.main-contextMenu-menuItemButton:hover,
+.main-contextMenu-menuItemButton:focus,
+.main-contextMenu-menuItemButton[aria-expanded="true"],
+:is(.ATzSlFakPhgCcp6m2wgQ, #search-dropdown) [role="row"]:hover,
+:is(.ATzSlFakPhgCcp6m2wgQ, #search-dropdown) [role="option"]:hover {
+  background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+}
+
+.main-contextMenu-tippy {
+  --generic-tooltip-background-color: var(--void-elevated) !important;
+}
+
+.tippy-box[data-theme~="device-picker"] {
+  background-color: var(--void-elevated) !important;
+}
+
+.main-globalNav-searchInputContainer .main-topBar-searchBar {
+  background: rgba(0, 0, 0, 0.35) !important;
+}
+
+.main-globalNav-searchInputContainer:hover .main-topBar-searchBar {
+  background: rgba(0, 0, 0, 0.5) !important;
+}
+
+.main-globalNav-searchInputContainer .main-topBar-searchBar:focus {
+  background: rgba(0, 0, 0, 0.5) !important;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--spice-button) 50%, transparent) !important;
 }
 
 /* ---------- Filter chips (#31) ----------

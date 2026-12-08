@@ -1181,6 +1181,7 @@
     shortcuts: ".view-homeShortcutsGrid-shortcut",
     cards: ".main-card-card",
     chips: '[data-encore-id="chip"]',
+    searchBar: ".main-globalNav-searchInputContainer .main-topBar-searchBar",
     topBarButtons: ".main-globalNav-historyButtonsContainer button, .custom-navlink",
   };
   const HASHED = [
@@ -1192,6 +1193,12 @@
     "kMaYBahSBLOnErF7DLR2",
     "xCEkyVpabf3oVGmFQVej",
     "venMPE3QitySGonlITLf",
+    "ZNdHcrLKbf8H6SBKh71v", // context menu (only while one is open)
+    "Kxn4m_BkzsLT3UCqj50Y", // context menu surface (only while one is open)
+    "ATzSlFakPhgCcp6m2wgQ", // search dropdown (only while open)
+    "w3ZKsZqmWIEYbad3RN9N", // context menu container (only while one is open)
+    "yp9K_GG6MgsoxKPtPMPE", // right-click menu list, painted in the card grey (only while open)
+    "Ngh5g8b9Vc8LR1Ev25gN", // search dropdown row (only while open)
   ];
 
   // Spotify's greens as getComputedStyle writes them (#1ed760, #1db954, #3be477, #1fdf64, #1abc54)
@@ -1202,6 +1209,36 @@
   }
 
   // Short text report by default; the whole report object with { full: true }.
+  // What paints the pixel under the mouse pointer, for hovers and menus the self-test can't
+  // open: run __void.paintAt() in DevTools, then within the delay hover the spot (or open the
+  // menu and point at its background). Lists every element there, top first, with its
+  // background and that of its ::before/::after, and copies the list.
+  let pointer = null;
+  document.addEventListener("pointermove", (e) => (pointer = [e.clientX, e.clientY]), { passive: true });
+  async function paintAt(delay = 4000) {
+    log(`paintAt: point at the spot within ${delay / 1000} s`);
+    await wait(delay);
+    if (!pointer) return "paintAt: no pointer position yet (move the mouse over Spotify)";
+    const clear = (bg) => !bg || bg === "rgba(0, 0, 0, 0)" || bg === "none";
+    const lines = [`[void] paintAt ${pointer.join(",")}`];
+    for (const e of document.elementsFromPoint(...pointer)) {
+      const parts = [];
+      const own = getComputedStyle(e);
+      if (!clear(own.backgroundColor)) parts.push(`bg ${own.backgroundColor}`);
+      if (!clear(own.backgroundImage)) parts.push(`img ${own.backgroundImage.slice(0, 60)}`);
+      for (const pseudo of ["::before", "::after"]) {
+        const p = getComputedStyle(e, pseudo);
+        if (p.content !== "none" && !clear(p.backgroundColor)) parts.push(`${pseudo} ${p.backgroundColor}`);
+      }
+      const cls = [...e.classList].join(".");
+      if (parts.length) lines.push(`${e.tagName.toLowerCase()}${cls ? `.${cls}` : ""}: ${parts.join(" · ")}`);
+    }
+    const text = lines.join("\n");
+    await copyText(text);
+    log(text);
+    return text;
+  }
+
   async function selfTest({ bench = true, full = false } = {}) {
     const report = await runSelfTest({ bench });
     return full ? report : formatReport(report);
@@ -1336,6 +1373,55 @@
         volume,
       );
     }
+    // #32: search bar is dark see-through (not while hovered or focused)
+    const search = document.querySelector(SELECTORS.searchBar);
+    if (search && !search.matches(":hover, :focus"))
+      check("search bar is dark see-through", cs(search).backgroundColor === "rgba(0, 0, 0, 0.35)", cs(search).backgroundColor, search);
+    // #31: the home chip row's background layer takes the sticky colour (Spotify fades it in)
+    const chipRow = document.querySelector(".main-home-filterChipsSection");
+    if (chipRow && settings.panels !== "solid")
+      check("home chip row has the sticky colour", cs(chipRow).backgroundColor === "rgba(10, 10, 10, 0.9)", cs(chipRow).backgroundColor, chipRow);
+    // #32: Your Library rows hover in the accent at 10 % (read from the row's hover variable)
+    const libRow = document.querySelector('.Root__nav-bar [class*="list-row"]');
+    if (libRow && a.hex) {
+      const hoverVar = cs(libRow).getPropertyValue("--list-row-hover-bg").trim();
+      const probe = document.createElement("div");
+      probe.style.backgroundColor = hoverVar;
+      document.body.append(probe);
+      const resolved = cs(probe).backgroundColor;
+      probe.remove();
+      check("library rows hover in the accent at 10 %", isAccentAt(resolved, a.hex, 0.1), `${describe(libRow)} ${resolved}`, libRow);
+    } else if (!libRow) check("library rows found", false, '.Root__nav-bar [class*="list-row"]');
+    // #32: the search dropdown is near-black: focus the search bar, then read the first painted
+    // box (at least 150 × 80 px) in #search-dropdown or inside it. Spotify mounts the dropdown
+    // inside the main view, so its ancestors are page elements and don't count.
+    if (search) {
+      const before = document.activeElement;
+      try {
+        search.focus();
+        await wait(400);
+        const dd = document.getElementById("search-dropdown");
+        if (dd) {
+          const layers = [dd, ...[...dd.querySelectorAll("*")].slice(0, 200)];
+          const big = (e) => {
+            const r = e.getBoundingClientRect();
+            return r.width >= 150 && r.height >= 80;
+          };
+          const painted = layers.map((e) => [e, cs(e).backgroundColor]).filter(([, bg]) => bg !== "rgba(0, 0, 0, 0)");
+          const want = "rgba(10, 10, 10, 0.95)";
+          const box = painted.find(([e]) => big(e));
+          check(
+            "search dropdown is near-black",
+            box && box[1] === want,
+            painted.slice(0, 6).map(([e, bg]) => `${describe(e)} ${bg}`),
+            box?.[0],
+          );
+        }
+      } finally {
+        search.blur();
+        if (before instanceof HTMLElement) before.focus();
+      }
+    }
     // #31: filter chips: the accent at 10 % (not selected), the full accent (selected)
     if (a.hex) {
       const chips = [...document.querySelectorAll(SELECTORS.chips)];
@@ -1430,6 +1516,7 @@
       settings: () => ({ ...settings }),
       status: () => JSON.parse(JSON.stringify(state)),
       selfTest,
+      paintAt,
       refresh,
     };
     refresh();
