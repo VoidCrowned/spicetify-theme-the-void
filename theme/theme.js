@@ -1376,7 +1376,8 @@
     if (search && !search.matches(":hover, :focus"))
       check("search bar is dark see-through", cs(search).backgroundColor === "rgba(0, 0, 0, 0.35)", cs(search).backgroundColor, search);
     // #32: the search dropdown is near-black: focus the search bar, then read the first painted
-    // layer around #search-dropdown (it may sit on an ancestor).
+    // box (at least 150 × 80 px) in #search-dropdown or inside it. Spotify mounts the dropdown
+    // inside the main view, so its ancestors are page elements and don't count.
     if (search) {
       const before = document.activeElement;
       try {
@@ -1384,12 +1385,14 @@
         await wait(400);
         const dd = document.getElementById("search-dropdown");
         if (dd) {
-          const layers = [];
-          for (let e = dd, i = 0; e && i < 8; e = e.parentElement, i++) layers.push(e);
-          layers.push(...dd.querySelectorAll(":scope > *, :scope > * > *"));
+          const layers = [dd, ...[...dd.querySelectorAll("*")].slice(0, 200)];
+          const big = (e) => {
+            const r = e.getBoundingClientRect();
+            return r.width >= 150 && r.height >= 80;
+          };
           const painted = layers.map((e) => [e, cs(e).backgroundColor]).filter(([, bg]) => bg !== "rgba(0, 0, 0, 0)");
           const want = "rgba(10, 10, 10, 0.95)";
-          const box = painted.find(([e]) => !e.contains(search));
+          const box = painted.find(([e]) => big(e));
           check(
             "search dropdown is near-black",
             box && box[1] === want,
