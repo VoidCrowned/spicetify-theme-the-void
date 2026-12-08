@@ -2,12 +2,12 @@
 
 Mirrors the [milestones](https://github.com/VoidCrowned/spicetify-theme-the-void/milestones). Issues are the source of truth; this file follows them.
 
-## v1.3
+## Done: v1.3 (8 Dec 2026)
 
 Tracking: [#40](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/40).
 
-- [ ] New defaults; accent source Off (Spotify green) ([#40](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/40))
-- [ ] Test build checked
+- [x] New defaults; accent source Off (Spotify green) ([#40](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/40))
+- [x] Test build checked
 
 ## Done: v1.2 (8 Dec 2026)
 
