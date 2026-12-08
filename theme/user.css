@@ -12,8 +12,8 @@
   --void-panel: rgba(0, 0, 0, var(--void-panel-alpha));
   /* Sticky headers and the top bar sit over scrolling content: a bit darker so text stays readable. */
   --void-sticky: rgba(10, 10, 10, calc(var(--void-panel-alpha) + 0.35));
-  /* Menus, dialogs, tooltips: nearly solid, always readable. */
-  --void-elevated: rgba(24, 24, 24, 0.97);
+  /* Menus, dialogs, tooltips, the search dropdown: near-black, nearly solid, always readable (#32). */
+  --void-elevated: rgba(10, 10, 10, 0.95);
   --void-radius: 8px;
 }
 
@@ -66,8 +66,8 @@ body.void-bg-off .void-bg {
   --background-highlight: rgba(255, 255, 255, 0.08);
   --background-press: rgba(255, 255, 255, 0.04);
   --background-elevated-base: var(--void-elevated);
-  --background-elevated-highlight: rgba(48, 48, 48, 0.97);
-  --background-elevated-press: rgba(20, 20, 20, 0.97);
+  --background-elevated-highlight: rgba(40, 40, 40, 0.95);
+  --background-elevated-press: rgba(20, 20, 20, 0.95);
   --background-tinted-base: rgba(255, 255, 255, 0.07);
   --background-tinted-highlight: rgba(255, 255, 255, 0.12);
   --background-tinted-press: rgba(255, 255, 255, 0.04);
@@ -244,14 +244,22 @@ main .xCEkyVpabf3oVGmFQVej::after,
   background-color: var(--spice-button) !important;
 }
 
-/* ---------- Search bar (#32) ----------
-   Spotify draws the top-bar search and its dropdown in solid grey (the elevated colours).
-   Inside the search container they become dark and see-through; focus shows an accent ring. */
-.main-globalNav-searchContainer,
-.main-globalNav-searchSection,
-#search-dropdown {
-  --background-elevated-base: rgba(10, 10, 10, 0.95);
-  --background-elevated-highlight: rgba(40, 40, 40, 0.95);
+/* ---------- Search bar, menus (#32) ----------
+   The search bar is dark and see-through; focus shows an accent ring at 50 %.
+   Menus and the search dropdown are elevated surfaces: every Encore colour set defines its own
+   elevated colours, so each one gets The Void's. Tooltips and the device picker use a fixed grey. */
+.encore-dark-theme [class*="encore-"][class*="-set"] {
+  --background-elevated-base: var(--void-elevated) !important;
+  --background-elevated-highlight: rgba(40, 40, 40, 0.95) !important;
+  --background-elevated-press: rgba(20, 20, 20, 0.95) !important;
+}
+
+.main-contextMenu-tippy {
+  --generic-tooltip-background-color: var(--void-elevated) !important;
+}
+
+.tippy-box[data-theme~="device-picker"] {
+  background-color: var(--void-elevated) !important;
 }
 
 .main-globalNav-searchInputContainer .main-topBar-searchBar {
@@ -264,7 +272,7 @@ main .xCEkyVpabf3oVGmFQVej::after,
 
 .main-globalNav-searchInputContainer .main-topBar-searchBar:focus {
   background: rgba(0, 0, 0, 0.5) !important;
-  box-shadow: inset 0 0 0 2px var(--spice-button) !important;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--spice-button) 50%, transparent) !important;
 }
 
 /* ---------- Filter chips (#31) ----------
