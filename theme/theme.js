@@ -5,24 +5,26 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.2.0";
+  const VERSION = "1.3.0";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
     version: 1,
-    bgSource: "cover", // cover | custom | off
-    bgUrl: "",
-    blur: 15, // px
-    brightness: 60, // %
+    bgSource: "off", // cover | custom | off
+    bgUrl: "https://i.imgur.com/6ZdOEwl.png", // ready for "Your own image"
+    blur: 0, // px
+    brightness: 100, // %
     contrast: 100, // %
-    saturation: 110, // %
+    saturation: 100, // %
     panels: "see-through", // see-through | solid
-    panelOpacity: 45, // %
-    accentSource: "cover", // cover | background | custom
+    panelOpacity: 50, // %
+    accentSource: "off", // off (Spotify green) | cover | background | custom
     accentColour: "#8c7cff",
     hideNowPlaying: false, // hide the collapsed now-playing sidebar
     windowControls: false, // brighten the strip behind Windows' window buttons
   });
+
+  const SPOTIFY_GREEN = "#1ed760"; // the accent while accent source is off
 
   const SWITCHES = Object.freeze(["hideNowPlaying", "windowControls"]);
 
@@ -37,7 +39,7 @@
   const CHOICES = Object.freeze({
     bgSource: ["cover", "custom", "off"],
     panels: ["see-through", "solid"],
-    accentSource: ["cover", "background", "custom"],
+    accentSource: ["off", "cover", "background", "custom"],
   });
 
   // Any input → a complete, valid settings object. Invalid or missing keys fall back to defaults.
@@ -51,7 +53,8 @@
     for (const [key, allowed] of Object.entries(CHOICES)) {
       if (allowed.includes(raw[key])) out[key] = raw[key];
     }
-    if (typeof raw.bgUrl === "string" && isHttpUrl(raw.bgUrl.trim())) out.bgUrl = raw.bgUrl.trim();
+    // A valid http(s) URL is kept, a cleared field stays empty, anything else gets the default.
+    if (typeof raw.bgUrl === "string" && (isHttpUrl(raw.bgUrl.trim()) || raw.bgUrl.trim() === "")) out.bgUrl = raw.bgUrl.trim();
     const hex = normaliseHex(raw.accentColour);
     if (hex) out.accentColour = hex;
     for (const key of SWITCHES) if (typeof raw[key] === "boolean") out[key] = raw[key];
@@ -159,6 +162,12 @@
     return contrastRatio(hex, "#000000") >= contrastRatio(hex, "#ffffff") ? "#000000" : "#ffffff";
   }
 
+  // Text on accent-filled chips and buttons: white-ish as long as it stays readable
+  // (contrast ≥ 2.5), black on light accents such as Spotify's green or yellow.
+  function textOnAccent(hex) {
+    return contrastRatio(hex, "#f5f5f5") >= 2.5 ? "#f5f5f5" : "#000000";
+  }
+
   // Lighten a colour towards white until it stands out against a dark panel (contrast ≥ 3).
   function ensureReadable(hex, against = "#121212") {
     const rgb = hexToRgb(hex);
@@ -259,6 +268,12 @@
     const get = (k) => store.getItem(k);
     const bool = (k) => get(k) === "true";
     const out = {};
+    // Hazy showed the album cover and took its accent from it: keep that look for Hazy users.
+    const HAZY_KEYS = ["UseCustomBackground", "hazy:startupBg", "UseCustomColor", "CustomColor", "HideNowPlayingSidebar", "blurAmount", "contAmount", "satuAmount", "brightAmount"];
+    if (HAZY_KEYS.some((k) => get(k) !== null)) {
+      out.bgSource = "cover";
+      out.accentSource = "cover";
+    }
     if (bool("UseCustomBackground") && isHttpUrl(get("hazy:startupBg") || "")) {
       out.bgSource = "custom";
       out.bgUrl = get("hazy:startupBg");
@@ -317,6 +332,7 @@
     luminance,
     contrastRatio,
     onAccent,
+    textOnAccent,
     ensureReadable,
     pickAccent,
     coverRect,
@@ -549,19 +565,21 @@
     const token = ++accentToken;
     const want = settings.accentSource;
     let found = null;
-    if (want === "custom") {
+    if (want === "off") {
+      found = { hex: SPOTIFY_GREEN, how: "off (Spotify green)" };
+    } else if (want === "custom") {
       found = { hex: settings.accentColour, how: "custom" };
     } else if (want === "background" && loadedBg) {
       const hex = loadedBg.readable ? pixelAccent(loadedBg.img) : null;
       if (hex) found = { hex, how: "background pixels" };
     }
-    if (!found && want !== "custom") {
+    if (!found && want !== "custom" && want !== "off") {
       found = await coverAccent();
       if (found && want === "background") found.how += " (background image not readable or off)";
     }
     if (!found) found = { hex: settings.accentColour, how: "custom (fallback)" };
     if (token !== accentToken) return;
-    const hex = want === "custom" ? found.hex : ensureReadable(found.hex);
+    const hex = want === "custom" || want === "off" ? found.hex : ensureReadable(found.hex);
     const rgb = hexToRgb(hex).join(",");
     setRootVars({
       "--spice-button": hex,
@@ -571,6 +589,7 @@
       "--spice-rgb-button-active": rgb,
       "--spice-rgb-accent": rgb,
       "--void-on-accent": onAccent(hex),
+      "--void-on-accent-text": textOnAccent(hex),
       "--void-equaliser": `url("data:image/svg+xml,${encodeURIComponent(equaliserSvg(hex))}")`,
     });
     state.accent = { source: want, how: found.how, raw: found.hex, hex };
@@ -588,7 +607,7 @@
     try {
       applyClasses();
       // songchange can fire before the metadata is complete: retry a few times.
-      const needsCover = settings.bgSource === "cover" || settings.accentSource !== "custom";
+      const needsCover = settings.bgSource === "cover" || ["cover", "background"].includes(settings.accentSource);
       if (needsCover && window.Spicetify?.Player?.data?.item && !currentCoverUrl() && coverRetries < 3) {
         coverRetries++;
         scheduleRefresh(400);
@@ -646,7 +665,7 @@
       controls.push({
         sync: () => options.forEach(([value], i) => buttons[i].setAttribute("aria-checked", String(draft[key] === value))),
       });
-      return el("div", { class: "void-row" }, el("span", { class: "void-label", textContent: label }), group);
+      return el("div", { class: "void-row void-seg-row" }, el("span", { class: "void-label", textContent: label }), group);
     }
 
     // Slider plus a number field (clamped to the slider's range), kept in step.
@@ -874,6 +893,7 @@
       panelOpacityRow,
       el("div", { class: "void-section", textContent: "Accent colour" }),
       segmented("Accent", "accentSource", [
+        ["off", "Off"],
         ["cover", "Album cover"],
         ["background", "Background"],
         ["custom", "Custom"],
@@ -1319,7 +1339,8 @@
         heavy.mask.push(describe(e));
       if (s.filter && s.filter.includes("blur")) heavy.blurFilter.push(describe(e));
     }
-    check("no Spotify green left", green.length === 0, green.length ? green : undefined);
+    // With the accent off, Spotify's green is the accent on purpose.
+    if (settings.accentSource !== "off") check("no Spotify green left", green.length === 0, green.length ? green : undefined);
     const equaliser = document.querySelector('img[src*="equaliser" i], img[src*="equalizer" i]');
     if (!equaliser && state.accent.hex && window.Spicetify?.Player?.isPlaying?.()) {
       const gifs = [...document.querySelectorAll('img[src*=".gif" i]')].map((i) => i.src);
@@ -1456,13 +1477,24 @@
         if (before instanceof HTMLElement) before.focus();
       }
     }
+    // #40: settings segments stay on one line (only while the settings window is open)
+    const segButtons = [...document.querySelectorAll(".void-seg button")];
+    if (segButtons.length) {
+      const heights = [...new Set(segButtons.map((b) => Math.round(b.getBoundingClientRect().height)))];
+      check("settings options fit on one line", heights.length === 1 && heights[0] <= 34, heights.map((h) => `${h} px`));
+    }
     // #31: filter chips: the accent at 10 % (not selected), the full accent (selected)
     if (a.hex) {
       const chips = [...document.querySelectorAll(SELECTORS.chips)];
       const off = chips.find((c) => c.getAttribute("aria-checked") !== "true" && !c.matches(":hover"));
       const on = chips.find((c) => c.getAttribute("aria-checked") === "true");
       if (off) check("unselected chip is the accent at 10 %", isAccentAt(cs(off).backgroundColor, a.hex, 0.1), cs(off).backgroundColor, off);
-      if (on) check("selected chip is filled with the accent", isAccentAt(cs(on).backgroundColor, a.hex, 1), cs(on).backgroundColor, on);
+      if (on) {
+        check("selected chip is filled with the accent", isAccentAt(cs(on).backgroundColor, a.hex, 1), cs(on).backgroundColor, on);
+        const text = parseCssColour(cs(on).color);
+        const ratio = text ? contrastRatio(a.hex, rgbToHex(text[0], text[1], text[2])) : 0;
+        check("selected chip text is readable", ratio >= 2.5, `${cs(on).color} ${ratio.toFixed(2)}:1`, on);
+      }
       const inner = [...document.querySelectorAll(`${SELECTORS.chips} [class*="chip__inner"]`)].find((e) => cs(e).backgroundColor !== "rgba(0, 0, 0, 0)");
       check("no chip inner layer paints over the chip", !inner, inner ? cs(inner).backgroundColor : undefined, inner);
     }

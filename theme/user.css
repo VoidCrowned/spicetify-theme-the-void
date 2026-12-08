@@ -9,6 +9,8 @@
 :root {
   --void-panel-alpha: 0.45;
   --void-on-accent: #000;
+  /* Text on accent-filled chips and buttons: white-ish, or black on light accents (theme.js). */
+  --void-on-accent-text: #f5f5f5;
   --void-panel: rgba(0, 0, 0, var(--void-panel-alpha));
   /* Sticky headers and the top bar sit over scrolling content: nearly solid, so text stays
      readable; one fixed colour, so the top bar and the stuck track-list header match (#33). */
@@ -389,7 +391,7 @@ main .xCEkyVpabf3oVGmFQVej::after,
 [data-encore-id="chip"]:active,
 [class*="-chip-clear"]:hover,
 [class*="-chip-clear"]:active {
-  --void-chip-text: #f5f5f5;
+  --void-chip-text: var(--void-on-accent-text);
   background-color: var(--spice-button) !important;
   box-shadow: inset 0 0 0 2px var(--spice-button) !important;
 }
@@ -467,16 +469,28 @@ main .xCEkyVpabf3oVGmFQVej::after,
 /* Segments and buttons look like the filter chips (#31): accent border at 50 %, the accent
    at 10 % and bold accent text; selected, hovered or pressed: filled with the accent, border
    at 100 % and white-ish text. Borders are inset shadows, so nothing changes size. */
+/* Four options must fit beside the label: one line each, a little tighter (#40). The label
+   of a segment row gives way first; a short label like "Accent" needs far less than 140 px. */
 .void-seg {
   display: inline-flex;
-  gap: 6px;
+  flex: none;
+  gap: 4px;
+}
+
+.void-seg button {
+  white-space: nowrap;
+}
+
+.void-seg-row > .void-label {
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 .void-seg button,
 .void-button {
   border: 0;
   border-radius: 999px;
-  padding: 5px 12px;
+  padding: 5px 10px;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -497,7 +511,7 @@ main .xCEkyVpabf3oVGmFQVej::after,
 .void-button:active:not(:disabled) {
   background: var(--spice-button);
   box-shadow: inset 0 0 0 2px var(--spice-button);
-  color: #f5f5f5;
+  color: var(--void-on-accent-text);
 }
 
 .void-input {

@@ -27,7 +27,8 @@ test("validateSettings: clamps, rounds and rejects bad values", () => {
   assert.equal(s.bgSource, core.DEFAULTS.bgSource);
   assert.equal(s.panels, "solid");
   assert.equal(s.accentSource, "background");
-  assert.equal(s.bgUrl, "");
+  assert.equal(s.bgUrl, core.DEFAULTS.bgUrl);
+  assert.equal(core.validateSettings({ bgUrl: " " }).bgUrl, "");
   assert.equal(s.accentColour, "#aabbcc");
 });
 
@@ -83,8 +84,8 @@ test("coverRect covers the canvas plus padding and stays centred", () => {
 });
 
 test("filterString", () => {
-  assert.equal(core.filterString(core.DEFAULTS), "blur(15px) brightness(60%) contrast(100%) saturate(110%)");
-  assert.equal(core.filterString(core.DEFAULTS, 7.5), "blur(7.5px) brightness(60%) contrast(100%) saturate(110%)");
+  assert.equal(core.filterString(core.DEFAULTS), "blur(0px) brightness(100%) contrast(100%) saturate(100%)");
+  assert.equal(core.filterString({ ...core.DEFAULTS, blur: 15, brightness: 60, saturation: 110 }, 7.5), "blur(7.5px) brightness(60%) contrast(100%) saturate(110%)");
 });
 
 test("imageUrlFromSpotify", () => {
@@ -131,8 +132,27 @@ test("fromHazy carries over Hazy's settings", () => {
 
 test("fromHazy without Hazy gives the defaults", () => {
   assert.deepEqual(core.validateSettings(core.fromHazy(store({}))), { ...core.DEFAULTS });
-  // Hazy's data: URL backgrounds aren't carried over
+  // Hazy's data: URL backgrounds aren't carried over: Hazy users keep the album cover
   assert.equal(core.validateSettings(core.fromHazy(store({ UseCustomBackground: "true", "hazy:startupBg": "data:image/png;base64,x" }))).bgSource, "cover");
+});
+
+test("defaults: background and accent off, image URL ready, neutral filters", () => {
+  const d = core.DEFAULTS;
+  assert.equal(d.bgSource, "off");
+  assert.equal(d.bgUrl, "https://i.imgur.com/6ZdOEwl.png");
+  assert.deepEqual([d.blur, d.brightness, d.contrast, d.saturation, d.panelOpacity], [0, 100, 100, 100, 50]);
+  assert.equal(d.panels, "see-through");
+  assert.equal(d.accentSource, "off");
+  assert.equal(d.accentColour, "#8c7cff");
+  assert.equal(d.hideNowPlaying, false);
+  assert.equal(d.windowControls, false);
+  assert.ok(core.CHOICES.accentSource.includes("off"));
+});
+
+test("fromHazy: any Hazy setting keeps Hazy's look (album cover background and accent)", () => {
+  const s = core.validateSettings(core.fromHazy(store({ blurAmount: "10" })));
+  assert.equal(s.bgSource, "cover");
+  assert.equal(s.accentSource, "cover");
 });
 
 test("formatReport: summary line, failed checks with element and detail, bench line", () => {
@@ -214,4 +234,12 @@ test("equaliserSvg: four animated bars in the given colour", () => {
   assert.equal((svg.match(/fill="#8372fd"/g) || []).length, 4);
   assert.match(svg, /attributeName="y" values="12;4;10;2;12"/);
   assert.match(core.equaliserSvg("nope"), /fill="#ffffff"/);
+});
+
+test("textOnAccent: white-ish on mid and dark accents, black on light ones", () => {
+  assert.equal(core.textOnAccent("#8c7cff"), "#f5f5f5"); // The Void's purple
+  assert.equal(core.textOnAccent("#e91e63"), "#f5f5f5");
+  assert.equal(core.textOnAccent("#1ed760"), "#000000"); // Spotify green
+  assert.equal(core.textOnAccent("#ffd166"), "#000000");
+  assert.equal(core.textOnAccent("#4ecdc4"), "#000000");
 });
