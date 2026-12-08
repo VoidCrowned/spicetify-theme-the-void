@@ -830,3 +830,27 @@ body.void-solid {
   width: 18px !important;
   height: 18px !important;
 }
+
+/* Top-bar buttons like the search bar (#38): black at 35 %, 50 % on hover, no border.
+   Covers back/forward, extension icons, home, the right-hand buttons and the profile picture. */
+.main-globalNav-historyButtonsContainer button,
+.custom-navlink,
+.main-topBar-topbarContentRight > div > button,
+.main-actionButtons button,
+.Root__globalNav .main-globalNav-navLink,
+.main-userWidget-box {
+  background-color: rgba(0, 0, 0, 0.35) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  transition: background-color 0.2s ease-in-out;
+}
+
+.main-globalNav-historyButtonsContainer button:hover,
+.custom-navlink:hover,
+.main-topBar-topbarContentRight > div > button:hover,
+.main-actionButtons button:hover,
+.Root__globalNav .main-globalNav-navLink:hover,
+.main-userWidget-box:hover,
+.main-userWidget-box:focus-visible {
+  background-color: rgba(0, 0, 0, 0.5) !important;
+}

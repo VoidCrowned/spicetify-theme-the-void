@@ -1472,6 +1472,11 @@
       return `${Math.round(r.width)}x${Math.round(r.height)}/${svg ? Math.round(svg.width) : "-"}`;
     });
     if (sizes.length) check("top-bar buttons 32 px with 18 px icons", sizes.every((x) => x === "32x32/18"), sizes);
+    // #38: top-bar buttons are dark see-through like the search bar (not while hovered)
+    const topButtons = [...document.querySelectorAll(`${SELECTORS.topBarButtons}, .Root__globalNav .main-globalNav-navLink, .main-userWidget-box`)].filter((b) => !b.matches(":hover"));
+    const offColour = topButtons.filter((b) => cs(b).backgroundColor !== "rgba(0, 0, 0, 0.35)");
+    if (topButtons.length)
+      check("top-bar buttons are dark see-through", offColour.length === 0, offColour.slice(0, 5).map((b) => `${describe(b)} ${cs(b).backgroundColor}`));
 
     // Leftovers from Hazy (or another theme) would skew everything, the benchmark included
     check("current theme is the-void", Spicetify.Config?.current_theme === THEME_FOLDER, Spicetify.Config?.current_theme);
