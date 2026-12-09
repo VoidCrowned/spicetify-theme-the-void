@@ -213,10 +213,23 @@ main .xCEkyVpabf3oVGmFQVej::after,
   background-color: var(--void-sticky) !important;
 }
 
-/* Track rows: no extra hover painting beyond Encore's highlight variable. */
+/* Track rows hover in the accent at 10 %, like Your Library rows and menus (#42).
+   Spotify paints them white at 10 % (tinted rows: its tinted highlight); the variable
+   lets the self-test read the colour without hovering. */
+.main-trackList-trackListRow {
+  --void-row-hover: color-mix(in srgb, var(--spice-button) 10%, transparent);
+  --void-row-selected: color-mix(in srgb, var(--spice-button) 30%, transparent);
+}
+
 .main-trackList-trackListRow:hover,
 .main-trackList-trackListRow:focus-within {
-  background-color: var(--background-highlight);
+  background-color: var(--void-row-hover) !important;
+}
+
+/* Selected rows (click a row's number): the accent at 30 % instead of white at 30 %. */
+.main-trackList-trackListRow.cBaCr8a86htxgcL815Aw,
+.main-trackList-trackListRow.cBaCr8a86htxgcL815Aw:hover {
+  background-color: var(--void-row-selected) !important;
 }
 
 /* ---------- Accent and playback controls ---------- */

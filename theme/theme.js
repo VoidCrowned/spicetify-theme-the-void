@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.3.0";
+  const VERSION = "1.3.1";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -297,7 +297,7 @@
   // failed check (with the element and its value), one line of scroll numbers.
   function formatReport(report) {
     const text = (v) => (typeof v === "string" ? v : JSON.stringify(v));
-    const lines = [`[void] self-test: ${report.summary}`];
+    const lines = [`[void] ${VERSION} self-test: ${report.summary}`];
     for (const r of report.failed || []) {
       const where = r.element ? ` [${r.element}]` : "";
       const detail = r.detail === undefined ? "" : `: ${text(r.detail)}`;
@@ -1223,6 +1223,7 @@
     "w3ZKsZqmWIEYbad3RN9N", // context menu container (only while one is open)
     "yp9K_GG6MgsoxKPtPMPE", // right-click menu list, painted in the card grey (only while open)
     "Ngh5g8b9Vc8LR1Ev25gN", // search dropdown row (only while open)
+    "cBaCr8a86htxgcL815Aw", // selected track row (only while a row is selected)
   ];
 
   // Spotify's greens as getComputedStyle writes them (#1ed760, #1db954, #3be477, #1fdf64, #1abc54)
@@ -1447,6 +1448,20 @@
       probe.remove();
       check("library rows hover in the accent at 10 %", isAccentAt(resolved, a.hex, 0.1), `${describe(libRow)} ${resolved}`, libRow);
     } else if (!libRow) check("library rows found", false, '.Root__nav-bar [class*="list-row"]');
+    // #42: track rows hover like Your Library rows (only on a page with a track list)
+    const trackRow = document.querySelector(".main-trackList-trackListRow");
+    if (trackRow && a.hex) {
+      const probe = document.createElement("div");
+      probe.style.backgroundColor = cs(trackRow).getPropertyValue("--void-row-hover").trim();
+      document.body.append(probe);
+      const resolved = cs(probe).backgroundColor;
+      probe.remove();
+      check("track rows hover in the accent at 10 %", isAccentAt(resolved, a.hex, 0.1), `${describe(trackRow)} ${resolved}`, trackRow);
+    }
+    // #42: a selected track row is the accent at 30 % (only while one is selected)
+    const selectedRow = document.querySelector(".main-trackList-trackListRow.cBaCr8a86htxgcL815Aw");
+    if (selectedRow && a.hex)
+      check("selected track rows are the accent at 30 %", isAccentAt(cs(selectedRow).backgroundColor, a.hex, 0.3), `${describe(selectedRow)} ${cs(selectedRow).backgroundColor}`, selectedRow);
     // #32: the search dropdown is near-black: focus the search bar, then read the first painted
     // box (at least 150 × 80 px) in #search-dropdown or inside it. Spotify mounts the dropdown
     // inside the main view, so its ancestors are page elements and don't count.

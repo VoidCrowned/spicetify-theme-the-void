@@ -2,6 +2,10 @@
 
 Mirrors the [milestones](https://github.com/VoidCrowned/spicetify-theme-the-void/milestones). Issues are the source of truth; this file follows them.
 
+## In progress: v1.4
+
+- [ ] Track rows hover in the accent like Your Library ([#42](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/42))
+
 ## Done: v1.3 (8 Dec 2026)
 
 Tracking: [#40](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/40).

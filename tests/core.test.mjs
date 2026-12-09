@@ -172,7 +172,7 @@ test("formatReport: summary line, failed checks with element and detail, bench l
     results: [],
   });
   assert.deepEqual(text.split("\n"), [
-    "[void] self-test: 29/31 passed",
+    `[void] ${core.VERSION} self-test: 29/31 passed`,
     "✗ play button has the accent background [button.main-playButton]: rgb(0, 0, 0)",
     '✗ background drawn: {"drawn":false}',
     "✗ no Hazy settings button",
@@ -181,10 +181,10 @@ test("formatReport: summary line, failed checks with element and detail, bench l
 });
 
 test("formatReport: all passed, no bench gives one line; bench error is shown", () => {
-  assert.equal(core.formatReport({ summary: "31/31 passed", failed: [] }), "[void] self-test: 31/31 passed");
+  assert.equal(core.formatReport({ summary: "31/31 passed", failed: [] }), `[void] ${core.VERSION} self-test: 31/31 passed`);
   assert.equal(
     core.formatReport({ summary: "1/1 passed", failed: [], bench: { error: "main view scroll container not found" } }),
-    "[void] self-test: 1/1 passed\nbench: main view scroll container not found",
+    `[void] ${core.VERSION} self-test: 1/1 passed\nbench: main view scroll container not found`,
   );
 });
 
