@@ -375,13 +375,16 @@ main .xCEkyVpabf3oVGmFQVej::after,
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--spice-button) 50%, transparent) !important;
 }
 
-/* ---------- Filter chips (#31) ----------
-   Library, home and playlist chips: accent border at 50 %, accent at 10 % with bold accent
-   text; selected, hovered or pressed: filled with the accent and white-ish text. The border is
-   an inset shadow, so chips keep their size. Text colours go through Encore's variables too,
-   because the label is a child with its own colour. */
+/* ---------- Filter chips (#31) and outlined buttons (#47) ----------
+   Library, home and playlist chips, and outlined buttons (Follow, Start a Jam): accent border
+   at 50 %, accent at 10 % with bold accent text; selected, hovered or pressed: filled with the
+   accent and white-ish text. The border is an inset shadow, so they keep their size. Text
+   colours go through Encore's variables too, because the label is a child with its own colour.
+   Outlined buttons are matched by Encore id and by their versioned class name. */
 [data-encore-id="chip"],
-[class*="-chip-clear"] {
+[class*="-chip-clear"],
+[data-encore-id="buttonSecondary"],
+[class*="-legacy-button-secondary"] {
   --void-chip-text: var(--spice-button);
   --text-base: var(--void-chip-text) !important;
   --text-subdued: var(--void-chip-text) !important;
@@ -394,7 +397,9 @@ main .xCEkyVpabf3oVGmFQVej::after,
 }
 
 [data-encore-id="chip"] *,
-[class*="-chip-clear"] * {
+[class*="-chip-clear"] *,
+[data-encore-id="buttonSecondary"] *,
+[class*="-legacy-button-secondary"] * {
   color: inherit !important;
   font-weight: inherit !important;
 }
@@ -403,10 +408,16 @@ main .xCEkyVpabf3oVGmFQVej::after,
 [data-encore-id="chip"]:hover,
 [data-encore-id="chip"]:active,
 [class*="-chip-clear"]:hover,
-[class*="-chip-clear"]:active {
+[class*="-chip-clear"]:active,
+:is([data-encore-id="buttonSecondary"], [class*="-legacy-button-secondary"]):is(:hover, :active):not(:disabled, [aria-disabled="true"]) {
   --void-chip-text: var(--void-on-accent-text);
   background-color: var(--spice-button) !important;
   box-shadow: inset 0 0 0 2px var(--spice-button) !important;
+}
+
+/* Outlined buttons draw their outline as a border: the inset shadow replaces it. */
+:is([data-encore-id="buttonSecondary"], [class*="-legacy-button-secondary"]) {
+  border-color: transparent !important;
 }
 
 /* Spotify paints the pill on an inner layer (white when selected, grey otherwise, and grey
