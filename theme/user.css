@@ -403,6 +403,26 @@ main .xCEkyVpabf3oVGmFQVej::after,
   --background-elevated-press: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
 }
 
+/* Toasts (#48, "Added to Liked Songs" and Spicetify notifications): Spotify paints them in
+   Encore's inverted (white) set; they take The Void's elevated colour with light text. */
+.notistack-SnackbarContainer,
+.notistack-SnackbarContainer [class*="encore-"][class*="-set"] {
+  --background-base: var(--void-elevated) !important;
+  --background-highlight: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+  --background-press: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
+  --text-base: #ffffff !important;
+  --text-subdued: #b3b3b3 !important;
+  --essential-base: #ffffff !important;
+}
+
+.notistack-SnackbarContainer [class*="encore-inverted"],
+.notistack-SnackbarContainer [class*="snackbar" i] {
+  background-color: var(--void-elevated) !important;
+  color: #ffffff !important;
+  border-radius: 8px;
+  box-shadow: var(--void-shadow);
+}
+
 /* Dialogs and Spicetify's popups (track credits): The Void's elevated colour, rounded, with
    the panel shadow. */
 .main-trackCreditsModal-container {

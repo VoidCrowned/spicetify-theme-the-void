@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.3.12";
+  const VERSION = "1.3.13";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1677,6 +1677,19 @@
     if (sideSet && a.hex) {
       const tinted = resolveColour(cs(sideSet).getPropertyValue("--background-tinted-highlight").trim());
       check("sidebar tinted highlight is the accent at 10 %", isAccentAt(tinted, a.hex, 0.1), `${describe(sideSet)} ${tinted}`, sideSet);
+    }
+    // #48: toasts in the elevated colour: the self-test shows one and measures its surface
+    if (Spicetify.showNotification) {
+      Spicetify.showNotification("The Void self-test");
+      await wait(500);
+      const surfaces = [...document.querySelectorAll(".notistack-SnackbarContainer *")].filter(
+        (e) => e.getClientRects().length && classifyPaint(cs(e).backgroundColor, a.hex, {}) !== "clear",
+      );
+      const toast = surfaces[0];
+      if (toast) {
+        const bg = cs(toast).backgroundColor;
+        check("toasts in the elevated colour", bg === resolveColour("var(--void-elevated)"), surfaces.slice(0, 3).map((e) => `${describe(e)} ${cs(e).backgroundColor}`), toast);
+      } else check("toasts in the elevated colour", false, "no toast surface found", null);
     }
     // #48: announcement popovers (only while one shows) use the elevated colour, not Spotify blue
     const announce = document.querySelector(".encore-announcement-set");
