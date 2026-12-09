@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.3.2";
+  const VERSION = "1.3.3";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1226,6 +1226,7 @@
     shortcuts: ".view-homeShortcutsGrid-shortcut",
     cards: ".main-card-card",
     chips: '[data-encore-id="chip"]',
+    outlinedButtons: '[data-encore-id="buttonSecondary"], [class*="-legacy-button-secondary"]',
     bannerImage: '.main-view-container [data-testid="background-image"]',
     overscrollBackground: '.main-view-container [data-testid="overscroll-background"]',
     searchBar: ".main-globalNav-searchInputContainer .main-topBar-searchBar",
@@ -1646,6 +1647,17 @@
       }
       const inner = [...document.querySelectorAll(`${SELECTORS.chips} [class*="chip__inner"]`)].find((e) => cs(e).backgroundColor !== "rgba(0, 0, 0, 0)");
       check("no chip inner layer paints over the chip", !inner, inner ? cs(inner).backgroundColor : undefined, inner);
+    }
+    // #47: outlined buttons (Follow, Start a Jam) in the chip style: accent at 10 %, accent text, no white border
+    const outlined = [...document.querySelectorAll(SELECTORS.outlinedButtons)].find((b) => !b.matches(":hover, :disabled") && b.getClientRects().length);
+    if (outlined && a.hex) {
+      const st = cs(outlined);
+      check(
+        "outlined buttons in the chip style",
+        isAccentAt(st.backgroundColor, a.hex, 0.1) && isAccentAt(st.color, a.hex, 1) && st.borderTopColor === "rgba(0, 0, 0, 0)",
+        `${st.backgroundColor} · text ${st.color} · border ${st.borderTopColor}`,
+        outlined,
+      );
     }
     const sizes = [...document.querySelectorAll(SELECTORS.topBarButtons)].map((b) => {
       const r = b.getBoundingClientRect();
