@@ -837,14 +837,13 @@ html:not(.fullscreen) body.void-wc:not(.video-full-window)::after {
 /* ---------- Polish (#9): cleaner home, cards, panels, top bar ---------- */
 :root {
   --void-card: rgba(0, 0, 0, 0.3);
-  /* Hovered cards: the card colour tinted with the accent, like hovered Library rows (#50) */
-  --void-card-hover: color-mix(in srgb, var(--spice-button) 12%, var(--void-card));
+  /* Hovered cards: the accent at 10 %, exactly like hovered Library rows and Encore cards (#50) */
+  --void-card-hover: color-mix(in srgb, var(--spice-button) 10%, transparent);
   --void-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
 }
 
 body.void-solid {
   --void-card: rgba(255, 255, 255, 0.05);
-  --void-card-hover: color-mix(in srgb, var(--spice-button) 12%, var(--void-card));
 }
 
 /* Panels stand apart from the background with a soft shadow (static: painted once). */

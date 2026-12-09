@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.3.11";
+  const VERSION = "1.3.12";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1712,7 +1712,8 @@
     const mv = document.querySelector(".Root__main-view");
     if (mv && a.hex) {
       const hv = ["--background-highlight", "--background-tinted-highlight", "--background-elevated-highlight"].map((v) => resolveColour(cs(mv).getPropertyValue(v).trim()));
-      check("main view hovers in the accent at 10 %", hv.every((c) => isAccentAt(c, a.hex, 0.1)), hv, mv);
+      hv.push(resolveColour("var(--void-card-hover)"));
+      check("main view and cards hover in the accent at 10 %", hv.every((c) => isAccentAt(c, a.hex, 0.1)), hv, mv);
     }
     // #47: outlined buttons (Follow, Start a Jam) in the chip style: accent at 10 %, accent text, no white border
     const outlined = [...document.querySelectorAll(SELECTORS.outlinedButtons)].find((b) => !b.matches(":hover, :disabled") && b.getClientRects().length);
