@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.3.15";
+  const VERSION = "1.3.16";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1341,6 +1341,7 @@
   // Artwork placeholders: an image inside (or artwork) covers at least 90 % of the element
   function coveredByArt(e) {
     if (e.closest(ARTWORK)) return true;
+    if (getComputedStyle(e).backgroundImage.includes("url(")) return true; // colour only shows until the picture loads
     const r = e.getBoundingClientRect();
     const area = r.width * r.height;
     if (!area) return false;
@@ -1763,6 +1764,9 @@
     // #50: icon tags (data-encore-id="tagIcon") in the accent at 10 %
     const tag = [...document.querySelectorAll('[data-encore-id="tagIcon"]')].find((t) => t.getClientRects().length);
     if (tag && a.hex) check("icon tags in the accent at 10 %", isAccentAt(cs(tag).backgroundColor, a.hex, 0.1), `${describe(tag)} ${cs(tag).backgroundColor}`, tag);
+    // #50: tinted boxes in the main view (the top search result) in the card colour, not Spotify grey
+    const tinted = [...document.querySelectorAll('.Root__main-view [class*="legacy-box--tinted"]')].find((b) => !b.matches(":hover") && b.getClientRects().length);
+    if (tinted) check("tinted boxes in the card colour", cs(tinted).backgroundColor === resolveColour("var(--void-card)"), `${describe(tinted)} ${cs(tinted).backgroundColor}`, tinted);
     // #50: the main view hovers in the accent at 10 % (home cards: "New release from", Recents)
     const mv = document.querySelector(".Root__main-view");
     if (mv && a.hex) {

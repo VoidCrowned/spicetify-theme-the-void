@@ -1069,3 +1069,13 @@ button[data-testid^="overflow-button-"]:hover {
 .x-settings-zoomRadioGroup::before {
   background-color: rgba(0, 0, 0, 0.35) !important;
 }
+
+/* Tinted boxes in the main view (#50: the top search result card): The Void's card colour,
+   the accent at 10 % on hover (Spotify: white at 7 %, set inline through a variable). */
+.Root__main-view [class*="legacy-box--tinted"] {
+  background-color: var(--void-card) !important;
+}
+
+.Root__main-view [class*="legacy-box--tinted"]:is(:hover, :focus-within) {
+  background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+}
