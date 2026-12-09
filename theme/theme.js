@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.5.1";
+  const VERSION = "1.5.2";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1873,12 +1873,33 @@
           "tab box hidden": isAccentAt(bg('[data-rfd-draggable-id="off"]'), danger, 0.1),
           "button": isAccentAt(bg(".settings-block:last-child button"), a.hex, 0.1),
           "Reset button": isAccentAt(bg(".settings-block-top + .settings-block + .settings-block button"), danger, 0.1),
+          "button is a rounded box": parseFloat(cs(q(".settings-block:last-child button")).borderTopLeftRadius) <= 8,
+          "tab box is a rounded box": parseFloat(cs(q('[data-rfd-draggable-id="on"]')).borderTopLeftRadius) <= 8,
         };
         const wrong = Object.keys(mp).filter((k) => !mp[k]);
         check("Marketplace in the theme style", wrong.length === 0, wrong.length ? wrong : undefined);
         check("armed Reset is red like Delete", isAccentAt(bg(".void-button--danger"), danger, 0.1), bg(".void-button--danger"));
       } finally {
         fx.remove();
+      }
+    }
+    // #68: no pills and no oversized text buttons (icon buttons, with an aria-label, stay round)
+    {
+      const textButtons = [
+        ...document.querySelectorAll(
+          '[data-encore-id="chip"], [data-encore-id="buttonPrimary"]:not([aria-label]) > [class*="-button-primary__inner"], [data-encore-id="buttonSecondary"]:not([aria-label]), .void-button, .void-seg button, .marketplace-tabBar-headerItemLink, [class*="button-module__button___"][class*="_marketplace"]:not([class*="circle"])'
+        ),
+      ].filter((b) => b.getClientRects().length && b.textContent.trim());
+      const shape = (b) => {
+        const r = b.getBoundingClientRect();
+        return { b, h: Math.round(r.height), w: Math.round(r.width), radius: parseFloat(cs(b).borderTopLeftRadius) || 0 };
+      };
+      const shapes = textButtons.map(shape);
+      const pills = shapes.filter((x) => x.radius >= x.h / 2 - 1 && x.w > x.h * 1.2);
+      const big = shapes.filter((x) => x.h > 36);
+      if (shapes.length) {
+        check("buttons are rounded boxes, not pills", pills.length === 0, pills.slice(0, 3).map((x) => `${describe(x.b)} ${x.radius}px on ${x.h}px`));
+        check("text buttons at most 36 px tall", big.length === 0, big.slice(0, 3).map((x) => `${describe(x.b)} ${x.h}px`));
       }
     }
     // #66, on the real Marketplace page when it is open

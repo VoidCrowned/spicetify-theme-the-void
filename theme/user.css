@@ -18,6 +18,9 @@
   /* Menus, dialogs, tooltips, the search dropdown: near-black, nearly solid, always readable (#32). */
   --void-elevated: rgba(10, 10, 10, 0.95);
   --void-radius: 8px;
+  /* Buttons, chips, tabs and small fields: rounded boxes, never pills (#68). Round icon
+     buttons (play, ×, top-bar icons) stay round. */
+  --void-control-radius: 6px;
   /* Destructive buttons (Delete, the armed Reset): void-palette's red (#48, #66). */
   --void-danger: #ad0041;
 }
@@ -636,7 +639,7 @@ main .xCEkyVpabf3oVGmFQVej::after,
 .void-seg button,
 .void-button {
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--void-control-radius);
   padding: 5px 10px;
   font: inherit;
   font-weight: 700;
@@ -1275,11 +1278,12 @@ body > [role="menu"][id$="-menu"] > :is(button, [role="menuitem"]):is(:hover, :f
 }
 
 /* Spotify's text buttons have no padding: in the chip style Cancel would be a small circle.
-   It gets the size of the button next to it (48 px tall, 32 px either side). */
+   It gets the size of the compact text buttons (#68, below). */
 .ReactModalPortal [data-encore-id="buttonTertiary"]:not([aria-label]) {
-  min-block-size: 48px;
-  padding-inline: 32px !important;
-  border-radius: 9999px !important;
+  min-block-size: 32px;
+  padding-block: 4px !important;
+  padding-inline: 16px !important;
+  border-radius: var(--void-control-radius) !important;
 }
 
 /* Edit details (playlist name, description and picture, #62): the window in the elevated
@@ -1344,7 +1348,7 @@ generic-modal .GenericModal {
 /* Tabs in the top bar: like the volume bar, the accent at 10 % on hover and at 50 % for the
    active tab, white text (Marketplace: no hover, active in grey). */
 .marketplace-tabBar-headerItemLink {
-  border-radius: 9999px !important;
+  border-radius: var(--void-control-radius) !important;
   font-weight: 700;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
@@ -1483,7 +1487,7 @@ generic-modal .GenericModal {
 #marketplace-config-container [data-rfd-draggable-id] {
   background-color: color-mix(in srgb, var(--spice-button) 10%, transparent);
   border: 0 !important;
-  border-radius: 9999px !important;
+  border-radius: var(--void-control-radius) !important;
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--spice-button) 50%, transparent);
   color: var(--spice-button);
   font-weight: 700;
@@ -1512,4 +1516,42 @@ generic-modal .GenericModal {
 .main-trackCreditsModal-closeBtn:hover {
   background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
   border-radius: 50%;
+}
+
+/* ---------- Rounded boxes, compact buttons (#68) ----------
+   No pills: chips, text buttons, tabs and fields are rounded boxes (--void-control-radius;
+   the 48 px search bar takes the panel radius). Text buttons are as compact as the buttons in
+   The Void's settings window: 32 px tall, 16 px either side, 14 px bold text. Buttons with an
+   aria-label are icon buttons (play, ×, "More options") and keep their round shape and size. */
+[data-encore-id="chip"],
+[data-encore-id="chip"] [class*="chip__inner"],
+[class*="-chip-clear"],
+[data-encore-id^="button"]:not([aria-label]),
+[data-encore-id^="button"]:not([aria-label]) > [class*="-button-primary__inner"],
+[data-encore-id^="button"]:not([aria-label]) > [class*="-button-secondary__inner"],
+[class*="-legacy-button-secondary"],
+[class*="button-module__button___"][class*="_marketplace"],
+.x-filterBox-filterInput {
+  border-radius: var(--void-control-radius) !important;
+}
+
+.main-globalNav-searchInputContainer .main-topBar-searchBar,
+.LoCG83D_ga0ep6hpAjKw {
+  border-radius: var(--void-radius) !important;
+}
+
+[data-encore-id="buttonPrimary"]:not([aria-label]) > [class*="-button-primary__inner"],
+[data-encore-id="buttonSecondary"]:not([aria-label]),
+[class*="button-module__button___"][class*="_marketplace"]:not([class*="button-module__circle"]) {
+  min-block-size: 32px !important;
+  padding-block: 4px !important;
+  padding-inline: 16px !important;
+  font-size: 0.875rem !important;
+  line-height: 1.5rem !important;
+}
+
+/* Marketplace's tab boxes (settings): 32 px tall instead of 48 px. */
+#marketplace-config-container [data-rfd-draggable-id] {
+  padding-block: 4px !important;
+  font-size: 0.875rem;
 }
