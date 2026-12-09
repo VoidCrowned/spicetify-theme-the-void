@@ -1098,3 +1098,30 @@ body > [role="menu"][id$="-menu"] > :is(button, [role="menuitem"]):is(:hover, :f
   --text-base: #ffffff !important;
   --text-subdued: #b3b3b3 !important;
 }
+
+/* Artist page (#50): Release countdown, You Liked and the Artist pick have no hover in
+   Spotify; they hover in the accent at 10 % like cards. Grid items holding regular cards
+   keep the cards' own hover. The Artist pick is a picture, so the tint is a layer on top. */
+/* has: grid items are hashed divs; only the ones without regular cards get a hover */
+[data-testid="artist-page"] .main-gridContainer-gridContainer > :not(:has(.main-card-card)) {
+  border-radius: 8px;
+  transition: background-color 0.15s ease;
+}
+
+/* has: the Artist pick gets its tint as a layer instead (see below) */
+[data-testid="artist-page"] .main-gridContainer-gridContainer > :not(:has(.main-card-card, [data-testid="artist-pick-with-background-container"])):hover {
+  background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+}
+
+[data-testid="artist-pick-with-background-container"] {
+  position: relative;
+}
+
+[data-testid="artist-pick-with-background-container"]:hover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: color-mix(in srgb, var(--spice-button) 10%, transparent);
+  pointer-events: none;
+}

@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.3.19";
+  const VERSION = "1.3.20";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
