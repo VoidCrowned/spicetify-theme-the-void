@@ -243,3 +243,35 @@ test("textOnAccent: white-ish on mid and dark accents, black on light ones", () 
   assert.equal(core.textOnAccent("#ffd166"), "#000000");
   assert.equal(core.textOnAccent("#4ecdc4"), "#000000");
 });
+
+test("classifyPaint: clear, accent, The Void's own colours, other", () => {
+  const own = { card: "rgba(0, 0, 0, 0.3)", elevated: "rgba(10, 10, 10, 0.95)" };
+  assert.equal(core.classifyPaint("rgba(0, 0, 0, 0)", "#8c7cff", own), "clear");
+  assert.equal(core.classifyPaint("color(srgb 0.549 0.486 1 / 0.1)", "#8c7cff", own), "accent");
+  assert.equal(core.classifyPaint("rgb(140, 124, 255)", "#8c7cff", own), "accent");
+  assert.equal(core.classifyPaint("rgba(0, 0, 0, 0.3)", "#8c7cff", own), "card");
+  assert.equal(core.classifyPaint("rgba(10, 10, 10, 0.95)", "#8c7cff", own), "elevated");
+  assert.equal(core.classifyPaint("rgb(18, 18, 18)", "#8c7cff", own), "other");
+  assert.equal(core.classifyPaint("rgba(255, 255, 255, 0.1)", "#8c7cff", own), "other");
+  assert.equal(core.classifyPaint("rgba(0, 0, 0, 0.6)", undefined, own), "other");
+});
+
+test("formatReport: audit lines with count, hint and the Now Playing placement", () => {
+  const text = core.formatReport({
+    summary: "1/1 passed",
+    failed: [],
+    audit: {
+      count: 2,
+      npvInsideRightSidebar: false,
+      other: [
+        { root: "rightSidebar", el: "div.abc::before", colour: "rgb(18, 18, 18)", n: 1, hint: ".main-x (2 up)" },
+        { root: "nowPlaying", el: "div.def", colour: "rgba(255, 255, 255, 0.1)", n: 3, hint: "" },
+      ],
+    },
+  });
+  assert.deepEqual(text.split("\n").slice(1), [
+    "audit: 2 surfaces in other colours · Now Playing inside right sidebar: no",
+    "  rightSidebar div.abc::before rgb(18, 18, 18) ← .main-x (2 up)",
+    "  nowPlaying div.def rgba(255, 255, 255, 0.1) ×3",
+  ]);
+});
