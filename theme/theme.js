@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.4.0";
+  const VERSION = "1.4.1";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -714,6 +714,7 @@
         number,
         sync: () => {
           input.value = draft[key];
+          input.style.setProperty("--void-fill", `${((draft[key] - min) / (max - min)) * 100}%`); // the filled part (#58)
           if (document.activeElement !== number) number.value = draft[key];
         },
       });
@@ -1813,6 +1814,13 @@
     // #50: icon tags (data-encore-id="tagIcon") in the accent at 10 %
     const tag = [...document.querySelectorAll('[data-encore-id="tagIcon"]')].find((t) => t.getClientRects().length);
     if (tag && a.hex) check("icon tags in the accent at 10 %", isAccentAt(cs(tag).backgroundColor, a.hex, 0.1), `${describe(tag)} ${cs(tag).backgroundColor}`, tag);
+    // #58: settings sliders drawn by the theme (no browser track), their fill matching the value
+    const range = document.querySelector(".void-settings .void-range");
+    if (range) {
+      const want = ((range.value - range.min) / (range.max - range.min)) * 100;
+      const fill = parseFloat(range.style.getPropertyValue("--void-fill"));
+      check("settings sliders like the volume bar", cs(range).appearance === "none" && Math.abs(fill - want) < 0.5, `${cs(range).appearance} · fill ${fill}% for ${want}%`, range);
+    }
     // #50: the discography title row, once stuck, in the sticky colour
     const disco = document.querySelector(".artist-artistDiscography-topBarScrolled");
     if (disco) check("discography header in the sticky colour", cs(disco).backgroundColor === resolveColour("var(--void-sticky)"), `${describe(disco)} ${cs(disco).backgroundColor}`, disco);
