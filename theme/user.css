@@ -1281,6 +1281,23 @@ body > [role="menu"][id$="-menu"] > :is(button, [role="menuitem"]):is(:hover, :f
   border-color: transparent !important;
 }
 
+/* Hovered: darker, like the search bar (black at 50 %). */
+.main-playlistEditDetailsModal-textElement:hover {
+  background-color: rgba(0, 0, 0, 0.5) !important;
+}
+
+/* The floating label ("Description") cuts the field's ring with a patch in the window colour. */
+.main-playlistEditDetailsModal-textElementLabel::before {
+  background-color: var(--void-elevated) !important;
+}
+
+/* Save: the height of the chip next to it ("Make public"), not a 48 px pill. */
+.main-playlistEditDetailsModal-save [class*="-button-primary__inner"] {
+  min-block-size: 32px !important;
+  padding-block: 4px !important;
+  padding-inline: 20px !important;
+}
+
 .main-playlistEditDetailsModal-textElement:focus {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--spice-button) 50%, transparent) !important;
 }
