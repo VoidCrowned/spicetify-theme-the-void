@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.5.1";
+  const VERSION = "1.5.6";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1681,7 +1681,7 @@
     if (chipRow && settings.panels !== "solid")
       check("home chip row has the sticky colour", cs(chipRow).backgroundColor === "rgba(10, 10, 10, 0.9)", cs(chipRow).backgroundColor, chipRow);
     // #32: Your Library rows hover in the accent at 10 % (read from the row's hover variable)
-    const libRow = document.querySelector('.Root__nav-bar [class*="list-row"]');
+    const libRow = [...document.querySelectorAll('.Root__nav-bar [class*="list-row"]')].find((e) => !e.closest('[aria-selected="true"]'));
     if (libRow && a.hex) {
       const hoverVar = cs(libRow).getPropertyValue("--list-row-hover-bg").trim();
       const probe = document.createElement("div");
@@ -1752,17 +1752,15 @@
       const heights = [...new Set(segButtons.map((b) => Math.round(b.getBoundingClientRect().height)))];
       check("settings options fit on one line", heights.length === 1 && heights[0] <= 34, heights.map((h) => `${h} px`));
     }
-    // #31: filter chips: the accent at 10 % (not selected), the full accent (selected)
+    // #31, #68: filter chips in the soft style: clear (not selected), the accent at 30 % (selected)
     if (a.hex) {
       const chips = [...document.querySelectorAll(SELECTORS.chips)];
       const off = chips.find((c) => c.getAttribute("aria-checked") !== "true" && !c.matches(":hover"));
       const on = chips.find((c) => c.getAttribute("aria-checked") === "true");
-      if (off) check("unselected chip is the accent at 10 %", isAccentAt(cs(off).backgroundColor, a.hex, 0.1), cs(off).backgroundColor, off);
+      if (off) check("unselected chip is clear", (parseCssColour(cs(off).backgroundColor)?.[3] ?? 1) < 0.02, cs(off).backgroundColor, off);
       if (on) {
-        check("selected chip is filled with the accent", isAccentAt(cs(on).backgroundColor, a.hex, 1), cs(on).backgroundColor, on);
-        const text = parseCssColour(cs(on).color);
-        const ratio = text ? contrastRatio(a.hex, rgbToHex(text[0], text[1], text[2])) : 0;
-        check("selected chip text is readable", ratio >= 2.5, `${cs(on).color} ${ratio.toFixed(2)}:1`, on);
+        check("selected chip is the accent at 30 %", isAccentAt(cs(on).backgroundColor, a.hex, 0.3), cs(on).backgroundColor, on);
+        check("selected chip text is white", cs(on).color === "rgb(255, 255, 255)", cs(on).color, on);
       }
       const inner = [...document.querySelectorAll(`${SELECTORS.chips} [class*="chip__inner"]`)].find((e) => cs(e).backgroundColor !== "rgba(0, 0, 0, 0)");
       check("no chip inner layer paints over the chip", !inner, inner ? cs(inner).backgroundColor : undefined, inner);
@@ -1862,28 +1860,118 @@
         const bg = (sel) => cs(q(sel)).backgroundColor;
         const danger = "#ad0041";
         const mp = {
-          "active tab": isAccentAt(bg(".marketplace-tabBar-active"), a.hex, 0.5),
+          "active tab": isAccentAt(bg(".marketplace-tabBar-active"), a.hex, 0.3),
           "search field": bg(".searchbar-bar") === "rgba(0, 0, 0, 0.35)",
-          "sort box open": isAccentAt(bg(".Dropdown-control"), a.hex, 0.1),
+          "sort box open": isAccentAt(bg(".Dropdown-control"), a.hex, 0.3),
           "sort menu": bg(".Dropdown-menu") === resolveColour("var(--void-elevated)"),
           "popup window": bg(".GenericModal") === resolveColour("var(--void-elevated)"),
           "chosen sort option": isAccentAt(bg(".Dropdown-option"), a.hex, 0.3),
           "switch on": isAccentAt(bg('[class*="toggle-indicator-wrapper"]'), a.hex, 1),
-          "tab box shown": isAccentAt(bg('[data-rfd-draggable-id="on"]'), a.hex, 0.1),
-          "tab box hidden": isAccentAt(bg('[data-rfd-draggable-id="off"]'), danger, 0.1),
-          "button": isAccentAt(bg(".settings-block:last-child button"), a.hex, 0.1),
-          "Reset button": isAccentAt(bg(".settings-block-top + .settings-block + .settings-block button"), danger, 0.1),
+          "tab box shown": isAccentAt(bg('[data-rfd-draggable-id="on"]'), a.hex, 0.15),
+          "tab box hidden": isAccentAt(bg('[data-rfd-draggable-id="off"]'), danger, 0.15),
+          "button": isAccentAt(bg(".settings-block:last-child button"), a.hex, 0.15),
+          "Reset button": isAccentAt(bg(".settings-block-top + .settings-block + .settings-block button"), danger, 0.15),
+          "button is a rounded box": parseFloat(cs(q(".settings-block:last-child button")).borderTopLeftRadius) <= 8,
+          "tab box is a rounded box": parseFloat(cs(q('[data-rfd-draggable-id="on"]')).borderTopLeftRadius) <= 8,
         };
         const wrong = Object.keys(mp).filter((k) => !mp[k]);
         check("Marketplace in the theme style", wrong.length === 0, wrong.length ? wrong : undefined);
-        check("armed Reset is red like Delete", isAccentAt(bg(".void-button--danger"), danger, 0.1), bg(".void-button--danger"));
+        check("armed Reset is red like Delete", isAccentAt(bg(".void-button--danger"), danger, 0.15), bg(".void-button--danger"));
       } finally {
         fx.remove();
       }
     }
+    // #68: the Delete dialog, Mix (mixing on) and the opened Your Library item, checked on a
+    // hidden copy of Spotify's markup with its own class names (rarely all on screen at once)
+    if (a.hex) {
+      const pre = (document.querySelector('[class*="-legacy-button"]')?.className.match(/\b(e-\d+)-legacy-button/) || [, "e-101111"])[1];
+      const fx = document.createElement("div");
+      fx.className = "encore-dark-theme";
+      fx.style.cssText = "position:fixed;left:-9999px;top:0;width:420px;visibility:hidden;pointer-events:none";
+      fx.innerHTML = (
+        '<div class="ReactModalPortal"><div class="ws75WpCu1I3VNljz9q92">' +
+        '<button data-encore-id="buttonTertiary" class="P-legacy-button P-legacy-button-tertiary P-overflow-wrap-anywhere P-button-tertiary--condensed-all gPxyKHmjWXsxHY8LmKYb">Cancel</button>' +
+        '<button data-encore-id="buttonPrimary" aria-label="Delete" class="P-legacy-button-primary P-legacy-button gPxyKHmjWXsxHY8LmKYb"><span class="P-overflow-wrap-anywhere P-button-primary__inner encore-negative-set P-legacy-button--medium">Delete</span></button>' +
+        '</div></div>' +
+        '<div class="mcHtqVaH2QNUgU8BnAaK"><div class="Jr8xZPU01ZCoIXHMcyBu Q1xHvTwFIO049L6xwUrF"><div class="JIqCOijixAeXgc0t6i4D"></div><div class="GJ0slYMHZTSDEsW1VHE1"></div></div>' +
+        '<button data-encore-id="buttonSecondary" class="P-legacy-button P-legacy-button-secondary JLOqv2dPTfya55YRGzCu">Mix</button></div>' +
+        '<div class="JLdZjdFwZcZ8FUp0TVBj"><div><button data-encore-id="buttonPrimary" aria-label="Mix" class="P-legacy-button-primary P-legacy-button"><span class="P-overflow-wrap-anywhere P-button-primary__inner encore-over-media-set P-legacy-button--small P-button--leading" id="void-fx-mix">Mix</span></button></div></div>' +
+        '<div class="main-yourLibraryX-listItem" aria-selected="true"><div class="P-list-row P-list-row--interactive P-variant--tinted">2L2</div></div>'
+      ).replaceAll("P-", `${pre}-`);
+      document.body.append(fx);
+      try {
+        const q = (sel) => fx.querySelector(sel);
+        const h = (sel) => Math.round(q(sel).getBoundingClientRect().height);
+        const radius = (sel) => parseFloat(cs(q(sel)).borderTopLeftRadius) || 0;
+        const del = '[class*="-button-primary__inner"]';
+        const row = '[class*="-variant--tinted"]';
+        const flat = ["--encore-container-hover-bg", "--encore-container-active-bg", "--list-row-hover-bg", "--list-row-active-bg", "--background-tinted-highlight"].filter((v) => cs(q(row)).getPropertyValue(v).trim() !== "transparent");
+        const sp = {
+          "Delete is a rounded box": radius(del) <= 8,
+          "Delete at most 36 px tall": h(del) <= 36,
+          "Delete is red at 15 %": isAccentAt(cs(q(del)).backgroundColor, "#ad0041", 0.15),
+          "Cancel at most 36 px tall": h('[data-encore-id="buttonTertiary"]') <= 36,
+          "Mix is a rounded box": radius("#void-fx-mix") <= 8,
+          "Mix at most 36 px tall": h("#void-fx-mix") <= 36,
+          "Mix is the accent at 15 %": isAccentAt(cs(q("#void-fx-mix")).backgroundColor, a.hex, 0.15),
+          "older Mix: no round glow behind it": cs(q(".Jr8xZPU01ZCoIXHMcyBu")).display === "none",
+          "older Mix on is the accent at 30 %": isAccentAt(cs(q(".JLOqv2dPTfya55YRGzCu")).backgroundColor, a.hex, 0.3),
+          "opened library item is the accent at 30 %": isAccentAt(cs(q(".main-yourLibraryX-listItem")).backgroundColor, a.hex, 0.3),
+          [`opened library item has no hover colour (${flat.join(", ")})`]: flat.length === 0 && cs(q(row)).backgroundColor === "rgba(0, 0, 0, 0)",
+        };
+        const wrong = Object.keys(sp).filter((k) => !sp[k]);
+        check("Delete dialog, Mix and opened library item in the theme style", wrong.length === 0, wrong.length ? wrong : undefined);
+      } finally {
+        fx.remove();
+      }
+    }
+    // #68: no pills and no oversized text buttons (icon buttons, with an aria-label, stay round)
+    {
+      const textButtons = [
+        ...document.querySelectorAll(
+          '[data-encore-id="chip"], :not([aria-label]) > [class*="-button-primary__inner"], .ReactModalPortal [data-encore-id="buttonPrimary"]:not([data-is-icon-only]) > [class*="-button-primary__inner"], [class*="-button-primary__inner"].encore-negative-set, [class*="-button-primary__inner"][class*="-button--"], [data-encore-id="buttonSecondary"]:not([aria-label]), .ReactModalPortal [data-encore-id="buttonTertiary"]:not([aria-label]), .void-button, .void-seg button, .marketplace-tabBar-headerItemLink, [class*="button-module__button___"][class*="_marketplace"]:not([class*="circle"])'
+        ),
+      ].filter((b) => b.getClientRects().length && b.textContent.trim());
+      const shape = (b) => {
+        const r = b.getBoundingClientRect();
+        return { b, h: Math.round(r.height), w: Math.round(r.width), radius: parseFloat(cs(b).borderTopLeftRadius) || 0 };
+      };
+      const shapes = textButtons.map(shape);
+      const pills = shapes.filter((x) => x.radius >= x.h / 2 - 1 && x.w > x.h * 1.2);
+      const big = shapes.filter((x) => x.h > 36);
+      if (shapes.length) {
+        check("buttons are rounded boxes, not pills", pills.length === 0, pills.slice(0, 3).map((x) => `${describe(x.b)} ${x.radius}px on ${x.h}px`));
+        check("text buttons at most 36 px tall", big.length === 0, big.slice(0, 3).map((x) => `${describe(x.b)} ${x.h}px`));
+      }
+    }
+    // #68: the Queue / Recently played header, once the list is scrolled, in the sticky colour
+    const panelHead = document.querySelector(".Root__right-sidebar .main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4");
+    if (panelHead) check("sidebar header in the sticky colour once scrolled", cs(panelHead).backgroundColor === resolveColour("var(--void-sticky)"), cs(panelHead).backgroundColor, panelHead);
+    // #68: home button, profile picture and search bar 32 px tall like the other top-bar buttons
+    const tall = [".Root__globalNav .main-globalNav-navLink", ".main-userWidget-box", ".main-globalNav-searchInputContainer .main-topBar-searchBar"]
+      .map((sel) => document.querySelector(sel))
+      .filter((e) => e && e.getClientRects().length)
+      .map((e) => [describe(e), Math.round(e.getBoundingClientRect().height)]);
+    if (tall.length) check("home, profile and search bar 32 px tall", tall.every(([, h]) => h === 32), tall.map(([d, h]) => `${d} ${h}px`));
+    // #68: the opened item in Your Library is the accent at 30 %
+    const libOpen = document.querySelector('.main-yourLibraryX-listItem[aria-selected="true"]');
+    if (libOpen && a.hex) check("opened Your Library item is the accent at 30 %", isAccentAt(cs(libOpen).backgroundColor, a.hex, 0.3), cs(libOpen).backgroundColor, libOpen);
+    // ... and its row has no hover or press colour of its own (Spotify: white at 10 %)
+    const libOpenRow = libOpen?.querySelector('[class*="list-row"]');
+    if (libOpenRow) {
+      const hoverVars = ["--encore-container-hover-bg", "--encore-container-active-bg", "--list-row-hover-bg", "--list-row-active-bg", "--background-tinted-highlight"];
+      const lit = hoverVars.filter((v) => cs(libOpenRow).getPropertyValue(v).trim() !== "transparent");
+      check("opened Your Library item doesn't change on hover", lit.length === 0, lit.map((v) => `${v}: ${cs(libOpenRow).getPropertyValue(v).trim()}`), libOpenRow);
+    }
+    // #68: Spotify's newer buttons (Add, Mix, Name and details) are rounded boxes
+    const newButtons = [...document.querySelectorAll(':is([class*="-button--primary"], [class*="-button--secondary"]):not([class*="-button-icon"])')].filter((b) => b.getClientRects().length);
+    if (newButtons.length) {
+      const round = newButtons.filter((b) => parseFloat(cs(b).borderTopLeftRadius) > 8);
+      check("newer buttons are rounded boxes", round.length === 0, round.slice(0, 3).map((b) => `${describe(b)} ${cs(b).borderTopLeftRadius}`));
+    }
     // #66, on the real Marketplace page when it is open
     const mpTab = document.querySelector(".marketplace-tabBar-active");
-    if (mpTab && a.hex) check("Marketplace: active tab in the accent at 50 %", isAccentAt(cs(mpTab).backgroundColor, a.hex, 0.5), cs(mpTab).backgroundColor, mpTab);
+    if (mpTab && a.hex) check("Marketplace: active tab in the accent at 30 %", isAccentAt(cs(mpTab).backgroundColor, a.hex, 0.3), cs(mpTab).backgroundColor, mpTab);
     const mpSearch = [...document.querySelectorAll(".searchbar-bar")].find((e) => !e.matches(":hover, :focus"));
     if (mpSearch) check("Marketplace: search field is dark see-through", cs(mpSearch).backgroundColor === "rgba(0, 0, 0, 0.35)", cs(mpSearch).backgroundColor, mpSearch);
     const mpHeader = document.querySelector(".marketplace-header");
@@ -1906,8 +1994,8 @@
     if (outlined && a.hex) {
       const st = cs(outlined);
       check(
-        "outlined buttons in the chip style",
-        isAccentAt(st.backgroundColor, a.hex, 0.1) && isAccentAt(st.color, a.hex, 1) && st.borderTopColor === "rgba(0, 0, 0, 0)",
+        "outlined buttons in the soft style",
+        isAccentAt(st.backgroundColor, a.hex, 0.15) && st.color === "rgb(255, 255, 255)" && st.borderTopColor === "rgba(0, 0, 0, 0)",
         `${st.backgroundColor} · text ${st.color} · border ${st.borderTopColor}`,
         outlined,
       );
