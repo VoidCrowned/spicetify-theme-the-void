@@ -978,3 +978,18 @@ body.void-solid {
 .x-filterBox-filterInput:focus {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--spice-button) 50%, transparent) !important;
 }
+
+/* Carousel arrows (overflow-button-start/end, e.g. in Now Playing): the elevated colour,
+   accent on hover (Spotify: black at 54 %). */
+button[data-testid^="overflow-button-"] {
+  background-color: var(--void-elevated) !important;
+}
+
+button[data-testid^="overflow-button-"]:hover {
+  background-color: color-mix(in srgb, var(--spice-button) 30%, var(--void-elevated)) !important;
+}
+
+/* Icon tags (Encore tagIcon): the accent at 10 % like the chips (Spotify: white at 7 %). */
+[data-encore-id="tagIcon"] {
+  background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+}

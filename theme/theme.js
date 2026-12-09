@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.3.7";
+  const VERSION = "1.3.8";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1323,10 +1323,11 @@
   }
   // Not The Void's to colour: content colours Spotify sets inline (category tiles, colour
   // placeholders), the grey behind artwork until it loads, range inputs, resize handles.
+  const ARTWORK = '.x-entityImage-imageContainer, [data-testid="cover-art-button"]';
   function auditSkip(e) {
     if (/background|--/.test(e.getAttribute("style") || "")) return true;
-    if (e.matches('input[type="range"], [class*="LayoutResizer"]')) return true;
-    return Boolean(e.querySelector(":scope > img, :scope > div > img, :scope > picture"));
+    if (e.matches(`input[type="range"], [class*="LayoutResizer"], ${ARTWORK}`)) return true;
+    return Boolean(e.querySelector(`:scope > img, :scope > div > img, :scope > picture, :scope > :is(${ARTWORK})`));
   }
   function resolveColour(value) {
     const probe = document.createElement("div");
@@ -1687,11 +1688,13 @@
     // #49: scrollbars are thin and in the accent at 30 % (not while hovered or dragged)
     const handle = [...document.querySelectorAll(".os-theme-spotify .os-scrollbar-handle")].find((h) => !h.matches(":hover, :active") && h.getClientRects().length);
     if (handle && a.hex) {
-      const bar = handle.closest(".os-scrollbar");
+      // Thickness is the short side: a horizontal handle's width is its length.
+      const hr = handle.getBoundingClientRect();
+      const thick = Math.round(Math.min(hr.width, hr.height));
       check(
         "scrollbars 4 px and in the accent at 30 %",
-        isAccentAt(cs(handle).backgroundColor, a.hex, 0.3) && Math.round(handle.getBoundingClientRect().width) <= 4,
-        `${cs(handle).backgroundColor} · ${Math.round(handle.getBoundingClientRect().width)} px wide`,
+        isAccentAt(cs(handle).backgroundColor, a.hex, 0.3) && thick <= 4,
+        `${cs(handle).backgroundColor} · ${thick} px thick`,
         handle,
       );
     }
