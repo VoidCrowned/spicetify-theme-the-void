@@ -423,6 +423,20 @@ main .xCEkyVpabf3oVGmFQVej::after,
   box-shadow: var(--void-shadow);
 }
 
+/* Light boxes (#48): Encore's light theme paints elevated boxes white (toasts, light dialogs);
+   they take The Void's elevated colour with light text. */
+.encore-light-theme[class*="legacy-box--elevated"],
+.notistack-SnackbarContainer .encore-light-theme {
+  --background-base: var(--void-elevated) !important;
+  --background-elevated-base: var(--void-elevated) !important;
+  --text-base: #ffffff !important;
+  --text-subdued: #b3b3b3 !important;
+  --essential-base: #ffffff !important;
+  --essential-subdued: #b3b3b3 !important;
+  background-color: var(--void-elevated) !important;
+  color: #ffffff !important;
+}
+
 /* Dialogs and Spicetify's popups (track credits): The Void's elevated colour, rounded, with
    the panel shadow. */
 .main-trackCreditsModal-container {
@@ -1020,8 +1034,10 @@ button[data-testid^="overflow-button-"]:hover {
   background-color: color-mix(in srgb, var(--spice-button) 30%, var(--void-elevated)) !important;
 }
 
-/* Icon tags (Encore tagIcon): the accent at 10 % like the chips (Spotify: white at 7 %). */
-[data-encore-id="tagIcon"] {
+/* Tags ("Song", "Album" in search results) and icon tags: the accent at 10 % like the chips
+   (Spotify: white at 7 %). */
+[data-encore-id="tagIcon"],
+[data-encore-id="tag"] {
   background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
 }
 
@@ -1036,4 +1052,20 @@ button[data-testid^="overflow-button-"]:hover {
 
 :hover > [class*="-button-primary__inner"].encore-inverted-light-set {
   background-color: var(--spice-button-active) !important;
+}
+
+/* Settings (#50): toggles dark see-through when off and in the accent when on; the zoom
+   switch's track dark see-through (Spotify: greys). */
+.x-toggle-indicatorWrapper {
+  background-color: rgba(0, 0, 0, 0.35) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+.x-toggle-input:checked ~ .x-toggle-indicatorWrapper {
+  background-color: var(--spice-button) !important;
+  box-shadow: none;
+}
+
+.x-settings-zoomRadioGroup::before {
+  background-color: rgba(0, 0, 0, 0.35) !important;
 }

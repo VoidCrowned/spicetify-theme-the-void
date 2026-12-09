@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.3.13";
+  const VERSION = "1.3.14";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -329,8 +329,13 @@
     if (au) {
       const npv = au.npvInsideRightSidebar === null ? "" : ` · Now Playing inside right sidebar: ${au.npvInsideRightSidebar ? "yes" : "no"}`;
       lines.push(`audit: ${au.count} surfaces in other colours${npv}`);
-      for (const o of au.other.slice(0, 60)) lines.push(`  ${o.root} ${o.el} ${o.colour}${o.n > 1 ? ` ×${o.n}` : ""}${o.hint ? ` ← ${o.hint}` : ""}`);
+      for (const o of au.other.slice(0, 60)) lines.push(`  ${o.root} ${o.el} ${o.colour}${o.opacity ? ` at opacity ${o.opacity}` : ""}${o.n > 1 ? ` ×${o.n}` : ""}${o.hint ? ` ← ${o.hint}` : ""}`);
       if (au.count > 60) lines.push(`  … ${au.count - 60} more: run __void.audit()`);
+      const inl = (au.inline || []).filter((o) => o.root === "mainView" || o.root === "popups");
+      if (inl.length) {
+        lines.push(`inline colours (Spotify sets these; usually artwork colours): ${inl.length}`);
+        for (const o of inl.slice(0, 5)) lines.push(`  ${o.root} ${o.el} ${o.colour}${o.hint ? ` ← ${o.hint}` : ""}`);
+      }
     }
     return lines.join("\n");
   }
@@ -1330,7 +1335,7 @@
     if (e.closest(ARTWORK)) return true;
     // Inline content colours, on the element or the box it fills (category tiles)
     if (/background|--/.test((e.getAttribute("style") || "") + (e.parentElement?.getAttribute("style") || ""))) return true;
-    if (e.matches('input[type="range"], [class*="LayoutResizer"]')) return true;
+    if (e.matches('input[type="range"], [class*="LayoutResizer"], .x-toggle-indicator')) return true;
     return Boolean(e.querySelector(`:scope > img, :scope > div > img, :scope > picture, :scope > :is(${ARTWORK})`));
   }
   function resolveColour(value) {
@@ -1348,6 +1353,14 @@
     own["dark-50"] = "rgba(0, 0, 0, 0.5)";
     const accent = state.accent.hex;
     const groups = new Map();
+    const inline = new Map();
+    // Effective opacity (own times every ancestor's), cached per element
+    const fades = new Map();
+    const fadeOf = (n) => {
+      if (!n || n === document.documentElement) return 1;
+      if (!fades.has(n)) fades.set(n, Number(getComputedStyle(n).opacity) * fadeOf(n.parentElement));
+      return fades.get(n);
+    };
     const ours = {};
     const vars = {};
     const seen = new Set();
@@ -1359,7 +1372,20 @@
           if (seen.has(e) || e.closest("svg, .void-settings") || /^(IMG|VIDEO|CANVAS|svg)$/.test(e.tagName)) continue;
           seen.add(e);
           const r = e.getBoundingClientRect();
-          if (r.width < 2 || r.height < 2 || auditSkip(e)) continue;
+          if (r.width < 2 || r.height < 2) continue;
+          if (auditSkip(e)) {
+            // Colours set inline are listed apart: usually content colours, sometimes a highlight
+            if (/background/.test(e.getAttribute("style") || "") && e.checkVisibility?.({ opacityProperty: true })) {
+              const bg = getComputedStyle(e).backgroundColor;
+              if (classifyPaint(bg, accent, own) === "other") {
+                const k = `${root}|${describe(e)}|${bg}`;
+                if (!inline.has(k)) inline.set(k, { root, el: describe(e), hint: auditHint(e), colour: bg });
+              }
+            }
+            continue;
+          }
+          const fade = fadeOf(e);
+          if (fade < 0.05) continue;
           const parts = [["", getComputedStyle(e)]];
           for (const p of ["::before", "::after"]) {
             const ps = getComputedStyle(e, p);
@@ -1377,7 +1403,7 @@
             const key = `${root}|${describe(e)}|${part}|${st.backgroundColor}`;
             const g = groups.get(key);
             if (g) g.n++;
-            else groups.set(key, { root, el: describe(e) + part, hint: auditHint(e), colour: st.backgroundColor, n: 1 });
+            else groups.set(key, { root, el: describe(e) + part, hint: auditHint(e), colour: st.backgroundColor, ...(fade < 1 ? { opacity: Math.round(fade * 100) / 100 } : {}), n: 1 });
           }
         }
       }
@@ -1390,6 +1416,7 @@
       npvInsideRightSidebar: npv ? Boolean(npv.closest(AUDIT_ROOTS.rightSidebar)) : null,
       count: other.length,
       other: other.slice(0, limit),
+      inline: [...inline.values()].slice(0, 20),
       ours,
       vars,
     };
@@ -1687,8 +1714,9 @@
       );
       const toast = surfaces[0];
       if (toast) {
-        const bg = cs(toast).backgroundColor;
-        check("toasts in the elevated colour", bg === resolveColour("var(--void-elevated)"), surfaces.slice(0, 3).map((e) => `${describe(e)} ${cs(e).backgroundColor}`), toast);
+        const elevated = resolveColour("var(--void-elevated)");
+        const wrong = surfaces.filter((e) => cs(e).backgroundColor !== elevated && classifyPaint(cs(e).backgroundColor, a.hex, {}) !== "accent");
+        check("toasts in the elevated colour", wrong.length === 0, (wrong.length ? wrong : surfaces).slice(0, 3).map((e) => `${describe(e)} ${cs(e).backgroundColor}`), toast);
       } else check("toasts in the elevated colour", false, "no toast surface found", null);
     }
     // #48: announcement popovers (only while one shows) use the elevated colour, not Spotify blue

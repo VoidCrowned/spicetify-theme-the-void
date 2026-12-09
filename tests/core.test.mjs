@@ -188,6 +188,31 @@ test("formatReport: all passed, no bench gives one line; bench error is shown", 
   );
 });
 
+test("formatReport: audit lines show opacity and inline colours in the main view", () => {
+  const text = core.formatReport({
+    summary: "1/1 passed",
+    failed: [],
+    audit: {
+      npvInsideRightSidebar: null,
+      count: 1,
+      other: [{ root: "mainView", el: "section.x", colour: "rgb(255, 255, 255)", opacity: 0.1, n: 1, hint: "" }],
+      inline: [
+        { root: "mainView", el: "div.top", colour: "rgb(40, 40, 40)", hint: "div[data-testid=\"top\"]" },
+        { root: "navBar", el: "div.skip", colour: "rgb(1, 1, 1)", hint: "" },
+      ],
+    },
+  });
+  assert.equal(
+    text.split("\n").slice(1).join("\n"),
+    [
+      "audit: 1 surfaces in other colours",
+      "  mainView section.x rgb(255, 255, 255) at opacity 0.1",
+      "inline colours (Spotify sets these; usually artwork colours): 1",
+      '  mainView div.top rgb(40, 40, 40) ← div[data-testid="top"]',
+    ].join("\n"),
+  );
+});
+
 test("clampInt: number field text → whole number in range, or null", () => {
   assert.equal(core.clampInt("25", 0, 50), 25);
   assert.equal(core.clampInt("99", 0, 50), 50);
