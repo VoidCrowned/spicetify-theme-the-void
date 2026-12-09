@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.3.23";
+  const VERSION = "1.3.24";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -866,6 +866,17 @@
       }, 3000);
     });
 
+    // Outlines, shadows and ::after borders: where a ring around an element comes from
+    const ringOf = (h) => {
+      const out = [];
+      for (const [part, st] of [["", getComputedStyle(h)], ["::after", getComputedStyle(h, "::after")], ["::before", getComputedStyle(h, "::before")]]) {
+        if (part && st.content === "none") continue;
+        if (st.outlineStyle !== "none" && parseFloat(st.outlineWidth)) out.push(`${part}outline ${st.outlineWidth} ${st.outlineColor}`);
+        if (st.boxShadow !== "none") out.push(`${part}shadow ${st.boxShadow}`);
+        if (st.borderStyle !== "none" && parseFloat(st.borderWidth)) out.push(`${part}border ${st.borderWidth} ${st.borderColor}`);
+      }
+      return out.length ? ` [${out.join("; ")}]` : "";
+    };
     // Audit in 5 s: for menus and other popups that close when the settings window opens.
     // Closes the settings window, waits, copies the audit and says so in a toast.
     const auditButton = el("button", { class: "void-button", type: "button", textContent: "Audit in 5 s" });
@@ -878,7 +889,7 @@
         // What the pointer is over: for hover colours the audit can't see otherwise
         const hovered = [...document.querySelectorAll(":hover")].slice(-8).reverse();
         const hoverLines = hovered.length
-          ? ["hovered (innermost first):", ...hovered.map((h) => `  ${describe(h)} ${getComputedStyle(h).backgroundColor}${auditHint(h) ? ` ← ${auditHint(h)}` : ""}`)]
+          ? ["hovered (innermost first):", ...hovered.map((h) => `  ${describe(h)} ${getComputedStyle(h).backgroundColor}${ringOf(h)}${auditHint(h) ? ` ← ${auditHint(h)}` : ""}`)]
           : [];
         const text = [formatReport({ summary: "", failed: [], audit: result }).replace(/self-test: (?=\n|$)/, "audit after 5 s"), ...hoverLines].join("\n");
         const copied = await copyText(text);
