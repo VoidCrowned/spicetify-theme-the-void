@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.3.8";
+  const VERSION = "1.3.9";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1325,8 +1325,12 @@
   // placeholders), the grey behind artwork until it loads, range inputs, resize handles.
   const ARTWORK = '.x-entityImage-imageContainer, [data-testid="cover-art-button"]';
   function auditSkip(e) {
-    if (/background|--/.test(e.getAttribute("style") || "")) return true;
-    if (e.matches(`input[type="range"], [class*="LayoutResizer"], ${ARTWORK}`)) return true;
+    // Hidden by an ancestor (e.g. a card's play button until hover)
+    if (e.checkVisibility && !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return true;
+    if (e.closest(ARTWORK)) return true;
+    // Inline content colours, on the element or the box it fills (category tiles)
+    if (/background|--/.test((e.getAttribute("style") || "") + (e.parentElement?.getAttribute("style") || ""))) return true;
+    if (e.matches('input[type="range"], [class*="LayoutResizer"]')) return true;
     return Boolean(e.querySelector(`:scope > img, :scope > div > img, :scope > picture, :scope > :is(${ARTWORK})`));
   }
   function resolveColour(value) {
@@ -1698,6 +1702,12 @@
         handle,
       );
     }
+    // #44: carousel arrows (round < > buttons at the ends of a row that scrolls sideways) in the elevated colour
+    const arrow = [...document.querySelectorAll('button[data-testid^="overflow-button-"]')].find((b) => !b.matches(":hover") && b.getClientRects().length);
+    if (arrow) check("carousel arrows in the elevated colour", cs(arrow).backgroundColor === resolveColour("var(--void-elevated)"), `${describe(arrow)} ${cs(arrow).backgroundColor}`, arrow);
+    // #50: icon tags (data-encore-id="tagIcon") in the accent at 10 %
+    const tag = [...document.querySelectorAll('[data-encore-id="tagIcon"]')].find((t) => t.getClientRects().length);
+    if (tag && a.hex) check("icon tags in the accent at 10 %", isAccentAt(cs(tag).backgroundColor, a.hex, 0.1), `${describe(tag)} ${cs(tag).backgroundColor}`, tag);
     // #47: outlined buttons (Follow, Start a Jam) in the chip style: accent at 10 %, accent text, no white border
     const outlined = [...document.querySelectorAll(SELECTORS.outlinedButtons)].find((b) => !b.matches(":hover, :disabled") && b.getClientRects().length);
     if (outlined && a.hex) {
