@@ -61,3 +61,4 @@ Tracking: [#4](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/4)
 ## Future
 
 - [ ] Spicetify Marketplace: manifest, preview images, jsDelivr loading
+- [ ] Base colour: tint every black surface, with presets (black, void #0a0514, red, green, yellow, blue, purple, cyan, white) ([#57](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/57))
