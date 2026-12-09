@@ -423,10 +423,13 @@ main .xCEkyVpabf3oVGmFQVej::after,
   box-shadow: var(--void-shadow);
 }
 
-/* Light boxes (#48): Encore's light theme paints elevated boxes white (toasts, light dialogs);
-   they take The Void's elevated colour with light text. */
+/* Light boxes (#48): Encore's light theme paints elevated boxes and some dialogs white
+   (toasts, "Delete from Your Library?"); they take The Void's elevated colour with light text.
+   Sets nested inside define the light text colours again, so the base set gets them too. */
 .encore-light-theme[class*="legacy-box--elevated"],
-.notistack-SnackbarContainer .encore-light-theme {
+.notistack-SnackbarContainer .encore-light-theme,
+.ReactModalPortal .encore-light-theme,
+.ReactModalPortal .encore-light-theme .encore-base-set {
   --background-base: var(--void-elevated) !important;
   --background-elevated-base: var(--void-elevated) !important;
   --text-base: #ffffff !important;
@@ -1125,4 +1128,28 @@ body > [role="menu"][id$="-menu"] > :is(button, [role="menuitem"]):is(:hover, :f
   border-radius: inherit;
   background-color: color-mix(in srgb, var(--spice-button) 10%, transparent);
   pointer-events: none;
+}
+
+/* Search popup (Ctrl+K, #48): its header and field are solid near-black and white in
+   Spotify (hashed names, Spotify 1.3.x). The header takes the elevated colour; the field is
+   dark see-through like the search bar, with light text and an accent ring on focus. */
+.aYrGezWPyZz_XsNgtAtu {
+  background-color: var(--void-elevated) !important;
+}
+
+.LoCG83D_ga0ep6hpAjKw {
+  background-color: rgba(0, 0, 0, 0.35) !important;
+  color: #ffffff !important;
+  --text-base: #ffffff !important;
+  --text-subdued: #b3b3b3 !important;
+  --essential-base: #ffffff !important;
+  --essential-subdued: #b3b3b3 !important;
+}
+
+.LoCG83D_ga0ep6hpAjKw input {
+  color: #ffffff !important;
+}
+
+.LoCG83D_ga0ep6hpAjKw:focus-within {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--spice-button) 50%, transparent) !important;
 }

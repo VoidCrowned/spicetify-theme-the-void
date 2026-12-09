@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.3.21";
+  const VERSION = "1.3.22";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1273,6 +1273,8 @@
     "ZNdHcrLKbf8H6SBKh71v", // context menu (only while one is open)
     "Kxn4m_BkzsLT3UCqj50Y", // context menu surface (only while one is open)
     "ATzSlFakPhgCcp6m2wgQ", // search dropdown (only while open)
+    "aYrGezWPyZz_XsNgtAtu", // search popup header (Ctrl+K, only while open)
+    "LoCG83D_ga0ep6hpAjKw", // search popup field (Ctrl+K, only while open)
     "w3ZKsZqmWIEYbad3RN9N", // context menu container (only while one is open)
     "yp9K_GG6MgsoxKPtPMPE", // right-click menu list, painted in the card grey (only while open)
     "Ngh5g8b9Vc8LR1Ev25gN", // search dropdown row (only while open)
@@ -1359,7 +1361,8 @@
     if (e.closest(ARTWORK)) return true;
     // Inline content colours, on the element or the box it fills (category tiles)
     if (/background|--/.test((e.getAttribute("style") || "") + (e.parentElement?.getAttribute("style") || ""))) return true;
-    if (e.matches('input[type="range"], [class*="LayoutResizer"], .x-toggle-indicator')) return true;
+    // Range inputs, resize handles, toggle knobs, and red buttons for destructive actions (Delete)
+    if (e.matches('input[type="range"], [class*="LayoutResizer"], .x-toggle-indicator, .encore-negative-set')) return true;
     return Boolean(e.querySelector(`:scope > img, :scope > div > img, :scope > picture, :scope > :is(${ARTWORK})`)) || coveredByArt(e);
   }
   // Artwork placeholders: an image inside (or artwork) covers at least 90 % of the element
