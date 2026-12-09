@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.3.17";
+  const VERSION = "1.3.18";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -329,7 +329,7 @@
     if (au) {
       const npv = au.npvInsideRightSidebar === null ? "" : ` · Now Playing inside right sidebar: ${au.npvInsideRightSidebar ? "yes" : "no"}`;
       lines.push(`audit: ${au.count} surfaces in other colours${npv}`);
-      for (const o of au.other.slice(0, 60)) lines.push(`  ${o.root} ${o.el} ${o.colour}${o.opacity ? ` at opacity ${o.opacity}` : ""}${o.n > 1 ? ` ×${o.n}` : ""}${o.hint ? ` ← ${o.hint}` : ""}`);
+      for (const o of au.other.slice(0, 60)) lines.push(`  ${o.root} ${o.el} ${o.colour}${o.opacity ? ` at opacity ${o.opacity}` : ""}${o.cover ? ` under ${o.cover}` : ""}${o.size ? ` ${o.size}` : ""}${o.n > 1 ? ` ×${o.n}` : ""}${o.hint ? ` ← ${o.hint}` : ""}`);
       if (au.count > 60) lines.push(`  … ${au.count - 60} more: run __void.audit()`);
       const inl = (au.inline || []).filter((o) => o.root === "mainView" || o.root === "popups");
       if (inl.length) {
@@ -875,7 +875,7 @@
       await wait(5000);
       try {
         const result = paintAudit();
-        const text = formatReport({ summary: "", failed: [], audit: result }).replace(/self-test: $/, "audit after 5 s");
+        const text = formatReport({ summary: "", failed: [], audit: result }).replace(/self-test: (?=\n|$)/, "audit after 5 s");
         const copied = await copyText(text);
         Spicetify.showNotification?.(copied ? `The Void: audit copied (${result.count} in other colours)` : "The Void: audit copy failed, see console");
         log("audit after 5 s", result);
@@ -1443,7 +1443,12 @@
             const key = `${root}|${describe(e)}|${part}|${st.backgroundColor}`;
             const g = groups.get(key);
             if (g) g.n++;
-            else groups.set(key, { root, el: describe(e) + part, hint: auditHint(e), colour: st.backgroundColor, ...(fade < 1 ? { opacity: Math.round(fade * 100) / 100 } : {}), n: 1 });
+            else {
+              // What is on top at the surface's centre, if it isn't the surface or its content
+              const onTop = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+              const cover = onTop && onTop !== e && !e.contains(onTop) ? describe(onTop) : undefined;
+              groups.set(key, { root, el: describe(e) + part, hint: auditHint(e), colour: st.backgroundColor, ...(fade < 1 ? { opacity: Math.round(fade * 100) / 100 } : {}), ...(cover ? { cover } : {}), size: `${Math.round(r.width)}×${Math.round(r.height)}`, n: 1 });
+            }
           }
         }
       }

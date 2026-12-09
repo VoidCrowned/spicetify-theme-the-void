@@ -1079,3 +1079,13 @@ button[data-testid^="overflow-button-"]:hover {
 .Root__main-view [class*="legacy-box--tinted"]:is(:hover, :focus-within) {
   background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
 }
+
+/* Extension menus fixed to the page (Gradient Bars' top-bar menu, role="menu"): The Void's
+   elevated colour, rows hover in the accent at 10 % like Spotify's menus. */
+body > [role="menu"][id$="-menu"] {
+  background-color: var(--void-elevated) !important;
+}
+
+body > [role="menu"][id$="-menu"] > :is(button, [role="menuitem"]):is(:hover, :focus-visible) {
+  background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+}
