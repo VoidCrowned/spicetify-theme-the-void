@@ -339,11 +339,16 @@ main .xCEkyVpabf3oVGmFQVej::after,
 :is(.Root__nav-bar, .Root__right-sidebar),
 :is(.Root__nav-bar, .Root__right-sidebar) [class*="encore-"][class*="-set"] {
   --background-highlight: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+  /* Pressed rows (while the mouse button is down, e.g. before a right-click menu opens):
+     the accent at 30 %, like selected rows (Spotify: white at 4 %). */
+  --background-press: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
 }
 
 :is(.Root__nav-bar, .Root__right-sidebar) [class*="list-row"] {
   --encore-list-row-hover-bg: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
   --list-row-hover-bg: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+  --encore-list-row-active-bg: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
+  --list-row-active-bg: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
 }
 
 /* Main view (#50): home cards ("New release from", Recents, shelves) hover with Encore's
@@ -1187,8 +1192,8 @@ body > [role="menu"][id$="-menu"] > :is(button, [role="menuitem"]):is(:hover, :f
 }
 
 /* Dialog buttons (#48): a dialog focuses its main button when it opens, and Spotify draws a
-   white and blue focus ring around it. Buttons in dialogs show an accent ring instead, only
-   for keyboard focus. */
+   white and blue focus ring around it. Buttons in dialogs show no extra ring; keyboard focus
+   turns their own outline solid instead. */
 .ReactModalPortal [data-encore-id^="button"]:focus-visible::after,
 .ReactModalPortal [data-encore-id^="button"]:focus::after {
   border-color: transparent !important;
@@ -1199,7 +1204,19 @@ body > [role="menu"][id$="-menu"] > :is(button, [role="menuitem"]):is(:hover, :f
   outline: none !important;
 }
 
-.ReactModalPortal [data-encore-id^="button"]:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--spice-button) 50%, transparent) !important;
-  outline-offset: 2px;
+/* Keyboard focus: the button's own outline turns solid instead of a second ring around it. */
+.ReactModalPortal [data-encore-id="buttonTertiary"]:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--spice-button) !important;
+}
+
+.ReactModalPortal :focus-visible > [class*="-button-primary__inner"].encore-negative-set {
+  box-shadow: inset 0 0 0 2px var(--void-danger) !important;
+}
+
+/* Spotify's text buttons have no padding: in the chip style Cancel would be a small circle.
+   It gets the size of the button next to it (48 px tall, 32 px either side). */
+.ReactModalPortal [data-encore-id="buttonTertiary"] {
+  min-block-size: 48px;
+  padding-inline: 32px !important;
+  border-radius: 9999px !important;
 }
