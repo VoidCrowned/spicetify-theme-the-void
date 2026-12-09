@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.5.5";
+  const VERSION = "1.5.6";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1895,6 +1895,7 @@
         '</div></div>' +
         '<div class="mcHtqVaH2QNUgU8BnAaK"><div class="Jr8xZPU01ZCoIXHMcyBu Q1xHvTwFIO049L6xwUrF"><div class="JIqCOijixAeXgc0t6i4D"></div><div class="GJ0slYMHZTSDEsW1VHE1"></div></div>' +
         '<button data-encore-id="buttonSecondary" class="P-legacy-button P-legacy-button-secondary JLOqv2dPTfya55YRGzCu">Mix</button></div>' +
+        '<div class="JLdZjdFwZcZ8FUp0TVBj"><div><button data-encore-id="buttonPrimary" aria-label="Mix" class="P-legacy-button-primary P-legacy-button"><span class="P-overflow-wrap-anywhere P-button-primary__inner encore-over-media-set P-legacy-button--small P-button--leading" id="void-fx-mix">Mix</span></button></div></div>' +
         '<div class="main-yourLibraryX-listItem" aria-selected="true"><div class="P-list-row P-list-row--interactive P-variant--tinted">2L2</div></div>'
       ).replaceAll("P-", `${pre}-`);
       document.body.append(fx);
@@ -1910,8 +1911,11 @@
           "Delete at most 36 px tall": h(del) <= 36,
           "Delete is red at 15 %": isAccentAt(cs(q(del)).backgroundColor, "#ad0041", 0.15),
           "Cancel at most 36 px tall": h('[data-encore-id="buttonTertiary"]') <= 36,
-          "Mix: no round glow behind it": cs(q(".Jr8xZPU01ZCoIXHMcyBu")).display === "none",
-          "Mix on is the accent at 30 %": isAccentAt(cs(q(".JLOqv2dPTfya55YRGzCu")).backgroundColor, a.hex, 0.3),
+          "Mix is a rounded box": radius("#void-fx-mix") <= 8,
+          "Mix at most 36 px tall": h("#void-fx-mix") <= 36,
+          "Mix is the accent at 15 %": isAccentAt(cs(q("#void-fx-mix")).backgroundColor, a.hex, 0.15),
+          "older Mix: no round glow behind it": cs(q(".Jr8xZPU01ZCoIXHMcyBu")).display === "none",
+          "older Mix on is the accent at 30 %": isAccentAt(cs(q(".JLOqv2dPTfya55YRGzCu")).backgroundColor, a.hex, 0.3),
           "opened library item is the accent at 30 %": isAccentAt(cs(q(".main-yourLibraryX-listItem")).backgroundColor, a.hex, 0.3),
           [`opened library item has no hover colour (${flat.join(", ")})`]: flat.length === 0 && cs(q(row)).backgroundColor === "rgba(0, 0, 0, 0)",
         };
@@ -1925,7 +1929,7 @@
     {
       const textButtons = [
         ...document.querySelectorAll(
-          '[data-encore-id="chip"], :not([aria-label]) > [class*="-button-primary__inner"], .ReactModalPortal [data-encore-id="buttonPrimary"]:not([data-is-icon-only]) > [class*="-button-primary__inner"], [class*="-button-primary__inner"].encore-negative-set, [data-encore-id="buttonSecondary"]:not([aria-label]), .ReactModalPortal [data-encore-id="buttonTertiary"]:not([aria-label]), .void-button, .void-seg button, .marketplace-tabBar-headerItemLink, [class*="button-module__button___"][class*="_marketplace"]:not([class*="circle"])'
+          '[data-encore-id="chip"], :not([aria-label]) > [class*="-button-primary__inner"], .ReactModalPortal [data-encore-id="buttonPrimary"]:not([data-is-icon-only]) > [class*="-button-primary__inner"], [class*="-button-primary__inner"].encore-negative-set, [class*="-button-primary__inner"][class*="-button--"], [data-encore-id="buttonSecondary"]:not([aria-label]), .ReactModalPortal [data-encore-id="buttonTertiary"]:not([aria-label]), .void-button, .void-seg button, .marketplace-tabBar-headerItemLink, [class*="button-module__button___"][class*="_marketplace"]:not([class*="circle"])'
         ),
       ].filter((b) => b.getClientRects().length && b.textContent.trim());
       const shape = (b) => {

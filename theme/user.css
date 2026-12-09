@@ -1538,6 +1538,7 @@ generic-modal .GenericModal {
 :not([aria-label]) > [class*="-button-primary__inner"],
 .ReactModalPortal [data-encore-id="buttonPrimary"]:not([data-is-icon-only]) > [class*="-button-primary__inner"],
 [class*="-button-primary__inner"].encore-negative-set,
+[class*="-button-primary__inner"]:is([class*="-button--leading"], [class*="-button--trailing"], [class*="-button--both"]),
 :not([aria-label]) > [class*="-button-secondary__inner"],
 [class*="-legacy-button-secondary"]:not([aria-label]),
 [class*="button-module__button___"][class*="_marketplace"],
@@ -1553,6 +1554,7 @@ generic-modal .GenericModal {
 :not([aria-label]) > [class*="-button-primary__inner"],
 .ReactModalPortal [data-encore-id="buttonPrimary"]:not([data-is-icon-only]) > [class*="-button-primary__inner"],
 [class*="-button-primary__inner"].encore-negative-set,
+[class*="-button-primary__inner"]:is([class*="-button--leading"], [class*="-button--trailing"], [class*="-button--both"]),
 [data-encore-id="buttonSecondary"]:not([aria-label]),
 [class*="-legacy-button-secondary"]:not([aria-label]),
 .ReactModalPortal [data-encore-id="buttonTertiary"]:not([aria-label]),
@@ -1569,15 +1571,15 @@ generic-modal .GenericModal {
 
 /* Buttons with an icon before or after the text (Start a Jam, Make public): Spotify places
    the icon in the padding; that side keeps room for it (12 + 16 + 8 px). */
-:is(:not([aria-label]) > [class*="-button-primary__inner"], [data-encore-id="buttonSecondary"], [class*="-legacy-button-secondary"])[class*="-button--leading"] {
+:is([class*="-button-primary__inner"], [data-encore-id="buttonSecondary"], [class*="-legacy-button-secondary"])[class*="-button--leading"] {
   padding-inline-start: 36px !important;
 }
 
-:is(:not([aria-label]) > [class*="-button-primary__inner"], [data-encore-id="buttonSecondary"], [class*="-legacy-button-secondary"])[class*="-button--trailing"] {
+:is([class*="-button-primary__inner"], [data-encore-id="buttonSecondary"], [class*="-legacy-button-secondary"])[class*="-button--trailing"] {
   padding-inline-end: 36px !important;
 }
 
-:is(:not([aria-label]) > [class*="-button-primary__inner"], [data-encore-id="buttonSecondary"], [class*="-legacy-button-secondary"])[class*="-button--both"] {
+:is([class*="-button-primary__inner"], [data-encore-id="buttonSecondary"], [class*="-legacy-button-secondary"])[class*="-button--both"] {
   padding-inline: 36px !important;
 }
 
@@ -1682,11 +1684,13 @@ generic-modal .GenericModal {
 
 /* Primary text buttons (Save in Edit details, Start a Jam): the soft style like the others
    (Spotify: filled; was the full accent). In dialogs they carry an aria-label (Save), so they
-   are told apart from icon buttons by Encore's icon-only mark. Play buttons carry an aria-label and keep the
+   are told apart from icon buttons by Encore's icon-only mark. Primary buttons with an icon
+   next to their text (Mix, with an aria-label too) are text buttons wherever they are. Play buttons carry an aria-label and keep the
    accent fill. Destructive ones (Delete) are red, above. */
 :not([aria-label]) > [class*="-button-primary__inner"]:not(.encore-negative-set),
 .ReactModalPortal [data-encore-id="buttonPrimary"]:not([data-is-icon-only]) > [class*="-button-primary__inner"]:not(.encore-negative-set),
-.main-playlistEditDetailsModal-save [class*="-button-primary__inner"] {
+.main-playlistEditDetailsModal-save [class*="-button-primary__inner"],
+[class*="-button-primary__inner"]:is([class*="-button--leading"], [class*="-button--trailing"], [class*="-button--both"]):not(.encore-negative-set) {
   --text-base: var(--spice-text) !important;
   --essential-base: var(--spice-text) !important;
   background-color: var(--void-soft-hover) !important;
@@ -1695,7 +1699,8 @@ generic-modal .GenericModal {
 
 :not([aria-label]):is(:hover, :active, :focus-visible) > [class*="-button-primary__inner"]:not(.encore-negative-set),
 .ReactModalPortal [data-encore-id="buttonPrimary"]:not([data-is-icon-only]):is(:hover, :active, :focus-visible) > [class*="-button-primary__inner"]:not(.encore-negative-set),
-.main-playlistEditDetailsModal-save :is(:hover, :active, :focus-visible) > [class*="-button-primary__inner"] {
+.main-playlistEditDetailsModal-save :is(:hover, :active, :focus-visible) > [class*="-button-primary__inner"],
+:is(:hover, :active, :focus-visible) > [class*="-button-primary__inner"]:is([class*="-button--leading"], [class*="-button--trailing"], [class*="-button--both"]):not(.encore-negative-set) {
   background-color: var(--void-soft-active) !important;
 }
 
@@ -1729,7 +1734,7 @@ generic-modal .GenericModal {
   align-items: center !important;
 }
 
-/* Mix (playlist mixing): when mixing is on, Spotify draws a round glow ring and a dark pill
+/* Mix in the playlist header is a primary button (above). The older Mix button: when mixing is on, Spotify draws a round glow ring and a dark pill
    behind the button. Gone: the button itself shows that it's on, the accent at 30 % like a
    selected chip, without Spotify's grey outline and without growing on hover. */
 .mcHtqVaH2QNUgU8BnAaK > .Jr8xZPU01ZCoIXHMcyBu {
@@ -1760,5 +1765,10 @@ generic-modal .GenericModal {
 }
 
 .main-yourLibraryX-listItem[aria-selected="true"]:is(:hover, :active, [data-hovered], [data-pressed]) {
+  background-color: var(--void-soft-active) !important;
+}
+
+/* Mix in the playlist header, mixing on: the accent at 30 % like a selected chip. */
+.JLdZjdFwZcZ8FUp0TVBj.z87tQPAXub4rXqKWLagD [class*="-button-primary__inner"] {
   background-color: var(--void-soft-active) !important;
 }
