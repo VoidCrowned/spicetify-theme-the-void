@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.5.2";
+  const VERSION = "1.5.3";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1752,17 +1752,15 @@
       const heights = [...new Set(segButtons.map((b) => Math.round(b.getBoundingClientRect().height)))];
       check("settings options fit on one line", heights.length === 1 && heights[0] <= 34, heights.map((h) => `${h} px`));
     }
-    // #31: filter chips: the accent at 10 % (not selected), the full accent (selected)
+    // #31, #68: filter chips in the soft style: clear (not selected), the accent at 30 % (selected)
     if (a.hex) {
       const chips = [...document.querySelectorAll(SELECTORS.chips)];
       const off = chips.find((c) => c.getAttribute("aria-checked") !== "true" && !c.matches(":hover"));
       const on = chips.find((c) => c.getAttribute("aria-checked") === "true");
-      if (off) check("unselected chip is the accent at 10 %", isAccentAt(cs(off).backgroundColor, a.hex, 0.1), cs(off).backgroundColor, off);
+      if (off) check("unselected chip is clear", (parseCssColour(cs(off).backgroundColor)?.[3] ?? 1) < 0.02, cs(off).backgroundColor, off);
       if (on) {
-        check("selected chip is filled with the accent", isAccentAt(cs(on).backgroundColor, a.hex, 1), cs(on).backgroundColor, on);
-        const text = parseCssColour(cs(on).color);
-        const ratio = text ? contrastRatio(a.hex, rgbToHex(text[0], text[1], text[2])) : 0;
-        check("selected chip text is readable", ratio >= 2.5, `${cs(on).color} ${ratio.toFixed(2)}:1`, on);
+        check("selected chip is the accent at 30 %", isAccentAt(cs(on).backgroundColor, a.hex, 0.3), cs(on).backgroundColor, on);
+        check("selected chip text is white", cs(on).color === "rgb(255, 255, 255)", cs(on).color, on);
       }
       const inner = [...document.querySelectorAll(`${SELECTORS.chips} [class*="chip__inner"]`)].find((e) => cs(e).backgroundColor !== "rgba(0, 0, 0, 0)");
       check("no chip inner layer paints over the chip", !inner, inner ? cs(inner).backgroundColor : undefined, inner);
@@ -1862,23 +1860,23 @@
         const bg = (sel) => cs(q(sel)).backgroundColor;
         const danger = "#ad0041";
         const mp = {
-          "active tab": isAccentAt(bg(".marketplace-tabBar-active"), a.hex, 0.5),
+          "active tab": isAccentAt(bg(".marketplace-tabBar-active"), a.hex, 0.3),
           "search field": bg(".searchbar-bar") === "rgba(0, 0, 0, 0.35)",
-          "sort box open": isAccentAt(bg(".Dropdown-control"), a.hex, 0.1),
+          "sort box open": isAccentAt(bg(".Dropdown-control"), a.hex, 0.3),
           "sort menu": bg(".Dropdown-menu") === resolveColour("var(--void-elevated)"),
           "popup window": bg(".GenericModal") === resolveColour("var(--void-elevated)"),
           "chosen sort option": isAccentAt(bg(".Dropdown-option"), a.hex, 0.3),
           "switch on": isAccentAt(bg('[class*="toggle-indicator-wrapper"]'), a.hex, 1),
-          "tab box shown": isAccentAt(bg('[data-rfd-draggable-id="on"]'), a.hex, 0.1),
-          "tab box hidden": isAccentAt(bg('[data-rfd-draggable-id="off"]'), danger, 0.1),
-          "button": isAccentAt(bg(".settings-block:last-child button"), a.hex, 0.1),
-          "Reset button": isAccentAt(bg(".settings-block-top + .settings-block + .settings-block button"), danger, 0.1),
+          "tab box shown": isAccentAt(bg('[data-rfd-draggable-id="on"]'), a.hex, 0.15),
+          "tab box hidden": isAccentAt(bg('[data-rfd-draggable-id="off"]'), danger, 0.15),
+          "button": isAccentAt(bg(".settings-block:last-child button"), a.hex, 0.15),
+          "Reset button": isAccentAt(bg(".settings-block-top + .settings-block + .settings-block button"), danger, 0.15),
           "button is a rounded box": parseFloat(cs(q(".settings-block:last-child button")).borderTopLeftRadius) <= 8,
           "tab box is a rounded box": parseFloat(cs(q('[data-rfd-draggable-id="on"]')).borderTopLeftRadius) <= 8,
         };
         const wrong = Object.keys(mp).filter((k) => !mp[k]);
         check("Marketplace in the theme style", wrong.length === 0, wrong.length ? wrong : undefined);
-        check("armed Reset is red like Delete", isAccentAt(bg(".void-button--danger"), danger, 0.1), bg(".void-button--danger"));
+        check("armed Reset is red like Delete", isAccentAt(bg(".void-button--danger"), danger, 0.15), bg(".void-button--danger"));
       } finally {
         fx.remove();
       }
@@ -1887,7 +1885,7 @@
     {
       const textButtons = [
         ...document.querySelectorAll(
-          '[data-encore-id="chip"], [data-encore-id="buttonPrimary"]:not([aria-label]) > [class*="-button-primary__inner"], [data-encore-id="buttonSecondary"]:not([aria-label]), .void-button, .void-seg button, .marketplace-tabBar-headerItemLink, [class*="button-module__button___"][class*="_marketplace"]:not([class*="circle"])'
+          '[data-encore-id="chip"], :not([aria-label]) > [class*="-button-primary__inner"], [data-encore-id="buttonSecondary"]:not([aria-label]), .ReactModalPortal [data-encore-id="buttonTertiary"]:not([aria-label]), .void-button, .void-seg button, .marketplace-tabBar-headerItemLink, [class*="button-module__button___"][class*="_marketplace"]:not([class*="circle"])'
         ),
       ].filter((b) => b.getClientRects().length && b.textContent.trim());
       const shape = (b) => {
@@ -1902,9 +1900,18 @@
         check("text buttons at most 36 px tall", big.length === 0, big.slice(0, 3).map((x) => `${describe(x.b)} ${x.h}px`));
       }
     }
+    // #68: the Queue / Recently played header, once the list is scrolled, in the sticky colour
+    const panelHead = document.querySelector(".Root__right-sidebar .main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4");
+    if (panelHead) check("sidebar header in the sticky colour once scrolled", cs(panelHead).backgroundColor === resolveColour("var(--void-sticky)"), cs(panelHead).backgroundColor, panelHead);
+    // #68: home button, profile picture and search bar 32 px tall like the other top-bar buttons
+    const tall = [".Root__globalNav .main-globalNav-navLink", ".main-userWidget-box", ".main-globalNav-searchInputContainer .main-topBar-searchBar"]
+      .map((sel) => document.querySelector(sel))
+      .filter((e) => e && e.getClientRects().length)
+      .map((e) => [describe(e), Math.round(e.getBoundingClientRect().height)]);
+    if (tall.length) check("home, profile and search bar 32 px tall", tall.every(([, h]) => h === 32), tall.map(([d, h]) => `${d} ${h}px`));
     // #66, on the real Marketplace page when it is open
     const mpTab = document.querySelector(".marketplace-tabBar-active");
-    if (mpTab && a.hex) check("Marketplace: active tab in the accent at 50 %", isAccentAt(cs(mpTab).backgroundColor, a.hex, 0.5), cs(mpTab).backgroundColor, mpTab);
+    if (mpTab && a.hex) check("Marketplace: active tab in the accent at 30 %", isAccentAt(cs(mpTab).backgroundColor, a.hex, 0.3), cs(mpTab).backgroundColor, mpTab);
     const mpSearch = [...document.querySelectorAll(".searchbar-bar")].find((e) => !e.matches(":hover, :focus"));
     if (mpSearch) check("Marketplace: search field is dark see-through", cs(mpSearch).backgroundColor === "rgba(0, 0, 0, 0.35)", cs(mpSearch).backgroundColor, mpSearch);
     const mpHeader = document.querySelector(".marketplace-header");

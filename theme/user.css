@@ -21,6 +21,15 @@
   /* Buttons, chips, tabs and small fields: rounded boxes, never pills (#68). Round icon
      buttons (play, ×, top-bar icons) stay round. */
   --void-control-radius: 6px;
+  /* The soft style (#68), like Marketplace's tabs: no outline, white text; choices (chips,
+     tabs, segments) are clear at rest, the accent at 15 % on hover and 30 % when selected;
+     buttons are the accent at 15 % at rest and 30 % on hover or press. */
+  --void-soft-hover: color-mix(in srgb, var(--spice-button) 15%, transparent);
+  --void-soft-active: color-mix(in srgb, var(--spice-button) 30%, transparent);
+  /* Destructive buttons in the soft style: red at 15 % with red text, 30 % and white-ish text
+     on hover or press. */
+  --void-danger-rest: color-mix(in srgb, var(--void-danger) 15%, transparent);
+  --void-danger-hover: color-mix(in srgb, var(--void-danger) 30%, transparent);
   /* Destructive buttons (Delete, the armed Reset): void-palette's red (#48, #66). */
   --void-danger: #ad0041;
 }
@@ -497,28 +506,30 @@ main .xCEkyVpabf3oVGmFQVej::after,
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--spice-button) 50%, transparent) !important;
 }
 
-/* ---------- Filter chips (#31) and outlined buttons (#47) ----------
-   Library, home and playlist chips, and outlined buttons (Follow, Start a Jam): accent border
-   at 50 %, accent at 10 % with bold accent text; selected, hovered or pressed: filled with the
-   accent and white-ish text. The border is an inset shadow, so they keep their size. Text
-   colours go through Encore's variables too, because the label is a child with its own colour.
-   Outlined buttons are matched by Encore id and by their versioned class name; text buttons
-   in dialogs (Cancel) get the same style. Icon buttons (the × in a dialog) carry an
-   aria-label instead of text and keep Spotify's round shape. */
+/* ---------- Filter chips (#31) and outlined buttons (#47), soft style (#68) ----------
+   Library, home and playlist chips are choices: clear at rest, the accent at 15 % on hover,
+   30 % when selected, bold white text. Outlined buttons (Follow, Make public), the chip that
+   clears a filter (×) and text buttons in dialogs (Cancel) are buttons: the accent at 15 %
+   at rest, 30 % on hover or press. No outlines. Text colours go through Encore's variables
+   too, because the label is a child with its own colour. Icon buttons (the × in a dialog)
+   carry an aria-label instead of text and keep Spotify's round shape. */
 [data-encore-id="chip"],
 [class*="-chip-clear"],
 [data-encore-id="buttonSecondary"],
 [class*="-legacy-button-secondary"],
 .ReactModalPortal [data-encore-id="buttonTertiary"]:not([aria-label]) {
-  --void-chip-text: var(--spice-button);
-  --text-base: var(--void-chip-text) !important;
-  --text-subdued: var(--void-chip-text) !important;
-  --essential-base: var(--void-chip-text) !important;
-  background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--spice-button) 50%, transparent) !important;
-  color: var(--void-chip-text) !important;
+  --text-base: var(--spice-text) !important;
+  --text-subdued: var(--spice-text) !important;
+  --essential-base: var(--spice-text) !important;
+  background-color: var(--void-soft-hover) !important;
+  box-shadow: none !important;
+  color: var(--spice-text) !important;
   font-weight: 700;
   transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+[data-encore-id="chip"] {
+  background-color: transparent !important;
 }
 
 [data-encore-id="chip"] *,
@@ -530,15 +541,16 @@ main .xCEkyVpabf3oVGmFQVej::after,
   font-weight: inherit !important;
 }
 
+[data-encore-id="chip"]:hover {
+  background-color: var(--void-soft-hover) !important;
+}
+
 [data-encore-id="chip"][aria-checked="true"],
-[data-encore-id="chip"]:hover,
 [data-encore-id="chip"]:active,
 [class*="-chip-clear"]:hover,
 [class*="-chip-clear"]:active,
 :is([data-encore-id="buttonSecondary"], [class*="-legacy-button-secondary"], .ReactModalPortal [data-encore-id="buttonTertiary"]:not([aria-label])):is(:hover, :active):not(:disabled, [aria-disabled="true"]) {
-  --void-chip-text: var(--void-on-accent-text);
-  background-color: var(--spice-button) !important;
-  box-shadow: inset 0 0 0 2px var(--spice-button) !important;
+  background-color: var(--void-soft-active) !important;
 }
 
 /* Outlined buttons draw their outline as a border: the inset shadow replaces it. */
@@ -616,9 +628,8 @@ main .xCEkyVpabf3oVGmFQVej::after,
   align-items: start;
 }
 
-/* Segments and buttons look like the filter chips (#31): accent border at 50 %, the accent
-   at 10 % and bold accent text; selected, hovered or pressed: filled with the accent, border
-   at 100 % and white-ish text. Borders are inset shadows, so nothing changes size. */
+/* Segments and buttons in the soft style, like the filter chips (#68): segments are choices
+   (clear, 15 % on hover, 30 % when selected), buttons the accent at 15 % (30 % on hover). */
 /* Four options must fit beside the label: one line each, a little tighter (#40). The label
    of a segment row gives way first; a short label like "Accent" needs far less than 140 px. */
 .void-seg {
@@ -644,24 +655,29 @@ main .xCEkyVpabf3oVGmFQVej::after,
   font: inherit;
   font-weight: 700;
   cursor: pointer;
-  background: color-mix(in srgb, var(--spice-button) 10%, transparent);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--spice-button) 50%, transparent);
-  color: var(--spice-button);
-  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  background: var(--void-soft-hover);
+  box-shadow: none;
+  color: var(--spice-text);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.void-seg button {
+  background: transparent;
 }
 
 .void-button {
   padding: 6px 16px;
 }
 
+.void-seg button:hover {
+  background: var(--void-soft-hover);
+}
+
 .void-seg button[aria-checked="true"],
-.void-seg button:hover,
 .void-seg button:active,
 .void-button:hover:not(:disabled),
 .void-button:active:not(:disabled) {
-  background: var(--spice-button);
-  box-shadow: inset 0 0 0 2px var(--spice-button);
-  color: var(--void-on-accent-text);
+  background: var(--void-soft-active);
 }
 
 .void-input {
@@ -786,16 +802,14 @@ main .xCEkyVpabf3oVGmFQVej::after,
 }
 
 /* Reset, once clicked ("Click again to reset", #66): the red of Delete in "Delete from Your
-   Library?": red border at 50 %, red at 10 % with red text; hovered: filled red. */
+   Library?" (soft style, #68). */
 .void-button.void-button--danger {
-  background: color-mix(in srgb, var(--void-danger) 10%, transparent);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--void-danger) 50%, transparent);
+  background: var(--void-danger-rest);
   color: var(--void-danger);
 }
 
 .void-button.void-button--danger:is(:hover, :active):not(:disabled) {
-  background: var(--void-danger);
-  box-shadow: inset 0 0 0 2px var(--void-danger);
+  background: var(--void-danger-hover);
   color: #f5f5f5;
 }
 
@@ -1227,14 +1241,14 @@ body > [role="menu"][id$="-menu"] > :is(button, [role="menuitem"]):is(:hover, :f
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--spice-button) 50%, transparent) !important;
 }
 
-/* Red buttons for destructive actions (Delete in "Delete from Your Library?", #48): the chip
-   style in the terminal palette's red (#AD0041) instead of Spotify's filled red: red border
-   at 50 %, red at 10 % with red text; hovered or pressed: filled red with white-ish text. */
+/* Red buttons for destructive actions (Delete in "Delete from Your Library?", #48): the soft
+   style (#68) in the terminal palette's red (#AD0041) instead of Spotify's filled red: red
+   at 15 % with red text; hovered or pressed: red at 30 % with white-ish text. */
 [class*="-button-primary__inner"].encore-negative-set {
   --text-base: var(--void-danger) !important;
   --essential-base: var(--void-danger) !important;
-  background-color: color-mix(in srgb, var(--void-danger) 10%, transparent) !important;
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--void-danger) 50%, transparent) !important;
+  background-color: var(--void-danger-rest) !important;
+  box-shadow: none !important;
   color: var(--void-danger) !important;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
@@ -1242,8 +1256,7 @@ body > [role="menu"][id$="-menu"] > :is(button, [role="menuitem"]):is(:hover, :f
 :is(:hover, :active) > [class*="-button-primary__inner"].encore-negative-set {
   --text-base: #f5f5f5 !important;
   --essential-base: #f5f5f5 !important;
-  background-color: var(--void-danger) !important;
-  box-shadow: inset 0 0 0 2px var(--void-danger) !important;
+  background-color: var(--void-danger-hover) !important;
   color: #f5f5f5 !important;
 }
 
@@ -1345,8 +1358,8 @@ generic-modal .GenericModal {
   background-color: var(--void-sticky) !important;
 }
 
-/* Tabs in the top bar: like the volume bar, the accent at 10 % on hover and at 50 % for the
-   active tab, white text (Marketplace: no hover, active in grey). */
+/* Tabs in the top bar, the model for the soft style (#68): the accent at 15 % on hover and
+   30 % for the active tab, white text (Marketplace: no hover, active in grey). */
 .marketplace-tabBar-headerItemLink {
   border-radius: var(--void-control-radius) !important;
   font-weight: 700;
@@ -1354,17 +1367,16 @@ generic-modal .GenericModal {
 }
 
 .marketplace-tabBar-headerItemLink:hover {
-  background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+  background-color: var(--void-soft-hover) !important;
 }
 
 .marketplace-tabBar-headerItemLink.marketplace-tabBar-active {
-  background-color: color-mix(in srgb, var(--spice-button) 50%, transparent) !important;
+  background-color: var(--void-soft-active) !important;
   color: var(--spice-text) !important;
 }
 
 /* Icon button (theme developer tools) and the sort box ("Base ▾"): no box at rest, the
-   accent at 10 % on hover (Marketplace: grey); the open sort box keeps the tint and gets
-   an accent ring. */
+   accent at 15 % on hover, the open sort box at 30 % (Marketplace: grey). */
 .marketplace-header-icon-button,
 .Dropdown-control {
   background-color: transparent !important;
@@ -1372,14 +1384,14 @@ generic-modal .GenericModal {
 }
 
 .marketplace-header-icon-button:hover,
-.Dropdown-control:hover,
-.Dropdown-root.is-open .Dropdown-control {
-  background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+.Dropdown-control:hover {
+  background-color: var(--void-soft-hover) !important;
   color: var(--spice-text) !important;
 }
 
 .Dropdown-root.is-open .Dropdown-control {
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--spice-button) 50%, transparent);
+  background-color: var(--void-soft-active) !important;
+  color: var(--spice-text) !important;
 }
 
 /* The sort box's menu: the elevated colour, rows like menus: the accent at 10 % on hover,
@@ -1426,33 +1438,29 @@ generic-modal .GenericModal {
   background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
 }
 
-/* Buttons (Install, settings: Reset, Open, Copy): the chip style (Marketplace: white pills
-   that grow on hover). */
+/* Buttons (Install, settings: Reset, Open, Copy): the soft style (#68) (Marketplace: white
+   pills that grow on hover). */
 [class*="button-module__button___"][class*="_marketplace"] {
-  background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--spice-button) 50%, transparent) !important;
-  color: var(--spice-button) !important;
+  background-color: var(--void-soft-hover) !important;
+  box-shadow: none !important;
+  color: var(--spice-text) !important;
   transform: none !important;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 [class*="button-module__button___"][class*="_marketplace"]:is(:hover, :active):not(:disabled) {
-  background-color: var(--spice-button) !important;
-  box-shadow: inset 0 0 0 2px var(--spice-button) !important;
-  color: var(--void-on-accent-text) !important;
+  background-color: var(--void-soft-active) !important;
 }
 
 /* Settings window: Reset (the third block: options, tabs, reset) wipes everything at once,
    so it takes the red of Delete. */
 #marketplace-config-container > .settings-block-top + .settings-block + .settings-block [class*="button-module__button___"] {
-  background-color: color-mix(in srgb, var(--void-danger) 10%, transparent) !important;
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--void-danger) 50%, transparent) !important;
+  background-color: var(--void-danger-rest) !important;
   color: var(--void-danger) !important;
 }
 
 #marketplace-config-container > .settings-block-top + .settings-block + .settings-block [class*="button-module__button___"]:is(:hover, :active) {
-  background-color: var(--void-danger) !important;
-  box-shadow: inset 0 0 0 2px var(--void-danger) !important;
+  background-color: var(--void-danger-hover) !important;
   color: #f5f5f5 !important;
 }
 
@@ -1482,33 +1490,28 @@ generic-modal .GenericModal {
   background: var(--void-on-accent-text) !important;
 }
 
-/* Tab boxes (drag to reorder, click to switch on or off): the chip style when shown, the
-   red style when hidden (Marketplace: grey and red borders, set inline). */
+/* Tab boxes (drag to reorder, click to switch on or off): soft buttons when shown, red ones
+   when hidden (#68) (Marketplace: grey and red borders, set inline). */
 #marketplace-config-container [data-rfd-draggable-id] {
-  background-color: color-mix(in srgb, var(--spice-button) 10%, transparent);
+  background-color: var(--void-soft-hover);
   border: 0 !important;
   border-radius: var(--void-control-radius) !important;
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--spice-button) 50%, transparent);
-  color: var(--spice-button);
+  color: var(--spice-text);
   font-weight: 700;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 #marketplace-config-container [data-rfd-draggable-id]:hover {
-  background-color: var(--spice-button);
-  box-shadow: inset 0 0 0 2px var(--spice-button);
-  color: var(--void-on-accent-text);
+  background-color: var(--void-soft-active);
 }
 
 #marketplace-config-container [data-rfd-draggable-id][style*="line-through"] {
-  background-color: color-mix(in srgb, var(--void-danger) 10%, transparent);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--void-danger) 50%, transparent);
+  background-color: var(--void-danger-rest);
   color: var(--void-danger);
 }
 
 #marketplace-config-container [data-rfd-draggable-id][style*="line-through"]:hover {
-  background-color: var(--void-danger);
-  box-shadow: inset 0 0 0 2px var(--void-danger);
+  background-color: var(--void-danger-hover);
   color: #f5f5f5;
 }
 
@@ -1520,16 +1523,18 @@ generic-modal .GenericModal {
 
 /* ---------- Rounded boxes, compact buttons (#68) ----------
    No pills: chips, text buttons, tabs and fields are rounded boxes (--void-control-radius;
-   the 48 px search bar takes the panel radius). Text buttons are as compact as the buttons in
+   the search bars take the panel radius). Text buttons are as compact as the buttons in
    The Void's settings window: 32 px tall, 16 px either side, 14 px bold text. Buttons with an
-   aria-label are icon buttons (play, ×, "More options") and keep their round shape and size. */
+   aria-label are icon buttons (play, ×, "More options") and keep their round shape and size.
+   Primary buttons draw their pill on an inner layer, whatever their parent is (Delete in a
+   dialog has no Encore id). */
 [data-encore-id="chip"],
 [data-encore-id="chip"] [class*="chip__inner"],
 [class*="-chip-clear"],
 [data-encore-id^="button"]:not([aria-label]),
-[data-encore-id^="button"]:not([aria-label]) > [class*="-button-primary__inner"],
-[data-encore-id^="button"]:not([aria-label]) > [class*="-button-secondary__inner"],
-[class*="-legacy-button-secondary"],
+:not([aria-label]) > [class*="-button-primary__inner"],
+:not([aria-label]) > [class*="-button-secondary__inner"],
+[class*="-legacy-button-secondary"]:not([aria-label]),
 [class*="button-module__button___"][class*="_marketplace"],
 .x-filterBox-filterInput {
   border-radius: var(--void-control-radius) !important;
@@ -1540,9 +1545,14 @@ generic-modal .GenericModal {
   border-radius: var(--void-radius) !important;
 }
 
-[data-encore-id="buttonPrimary"]:not([aria-label]) > [class*="-button-primary__inner"],
+:not([aria-label]) > [class*="-button-primary__inner"],
 [data-encore-id="buttonSecondary"]:not([aria-label]),
+[class*="-legacy-button-secondary"]:not([aria-label]),
+.ReactModalPortal [data-encore-id="buttonTertiary"]:not([aria-label]),
 [class*="button-module__button___"][class*="_marketplace"]:not([class*="button-module__circle"]) {
+  --encore-button-icon-size: 16px !important;
+  --encore-button-icon-padding: 12px !important;
+  --encore-button-icon-offset: 8px !important;
   min-block-size: 32px !important;
   padding-block: 4px !important;
   padding-inline: 16px !important;
@@ -1550,8 +1560,72 @@ generic-modal .GenericModal {
   line-height: 1.5rem !important;
 }
 
+/* Buttons with an icon before or after the text (Start a Jam, Make public): Spotify places
+   the icon in the padding; that side keeps room for it (12 + 16 + 8 px). */
+:is(:not([aria-label]) > [class*="-button-primary__inner"], [data-encore-id="buttonSecondary"], [class*="-legacy-button-secondary"])[class*="-button--leading"] {
+  padding-inline-start: 36px !important;
+}
+
+:is(:not([aria-label]) > [class*="-button-primary__inner"], [data-encore-id="buttonSecondary"], [class*="-legacy-button-secondary"])[class*="-button--trailing"] {
+  padding-inline-end: 36px !important;
+}
+
+:is(:not([aria-label]) > [class*="-button-primary__inner"], [data-encore-id="buttonSecondary"], [class*="-legacy-button-secondary"])[class*="-button--both"] {
+  padding-inline: 36px !important;
+}
+
 /* Marketplace's tab boxes (settings): 32 px tall instead of 48 px. */
 #marketplace-config-container [data-rfd-draggable-id] {
   padding-block: 4px !important;
   font-size: 0.875rem;
+}
+
+/* ---------- Right sidebar header and top bar (#68) ---------- */
+/* Queue and Recently played: the panel header (tabs and ×) is see-through, so rows scrolled
+   under it showed through. Once the list is scrolled (Spotify adds its shadow class), it takes
+   the sticky colour like the main view's headers. */
+.main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4 {
+  background-color: var(--void-sticky) !important;
+}
+
+/* Home button, search bar and profile picture: 32 px like the other top-bar buttons
+   (Spotify: 48 px). The picture keeps its ring, scaled down. */
+.Root__globalNav .main-globalNav-navLink,
+.main-userWidget-box {
+  width: 32px !important;
+  height: 32px !important;
+  min-block-size: 0 !important;
+  padding: 0 !important;
+}
+
+.Root__globalNav .main-globalNav-navLink svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+.main-userWidget-box > * {
+  transform: scale(0.75);
+}
+
+.main-globalNav-searchInputContainer .main-topBar-searchBar {
+  block-size: 32px !important;
+  min-block-size: 0 !important;
+  padding-block: 0 !important;
+  font-size: 0.875rem !important;
+}
+
+/* Top-bar icons take the accent on hover, while pressed and while their view is open
+   (Home on the home page, Friend Activity while shown); the button keeps its dark
+   see-through box. */
+:is(.main-globalNav-historyButtonsContainer button, .custom-navlink, .main-topBar-topbarContentRight > div > button, .main-actionButtons button, .Root__globalNav .main-globalNav-navLink):is(:hover, :active, [aria-pressed="true"], [aria-expanded="true"], [data-active="true"]):not(:disabled),
+.Root__globalNav .main-globalNav-navLinkActive {
+  color: var(--spice-button) !important;
+  --text-base: var(--spice-button) !important;
+  --text-subdued: var(--spice-button) !important;
+  --essential-base: var(--spice-button) !important;
+}
+
+:is(.main-globalNav-historyButtonsContainer button, .custom-navlink, .main-topBar-topbarContentRight > div > button, .main-actionButtons button, .Root__globalNav .main-globalNav-navLink):is(:hover, :active, [aria-pressed="true"], [aria-expanded="true"], [data-active="true"]):not(:disabled) svg,
+.Root__globalNav .main-globalNav-navLinkActive svg {
+  color: var(--spice-button) !important;
 }
