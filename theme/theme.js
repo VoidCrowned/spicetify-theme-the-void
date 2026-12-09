@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.3.1";
+  const VERSION = "1.3.2";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1448,6 +1448,17 @@
       probe.remove();
       check("library rows hover in the accent at 10 %", isAccentAt(resolved, a.hex, 0.1), `${describe(libRow)} ${resolved}`, libRow);
     } else if (!libRow) check("library rows found", false, '.Root__nav-bar [class*="list-row"]');
+    // #44: right-sidebar rows (Queue, Connect) hover like Your Library rows (only while it shows rows)
+    const sideRow = document.querySelector('.Root__right-sidebar [class*="list-row"]');
+    const sidePanel = document.querySelector(".Root__right-sidebar");
+    if (sidePanel && a.hex) {
+      const probe = document.createElement("div");
+      probe.style.backgroundColor = cs(sideRow || sidePanel).getPropertyValue(sideRow ? "--list-row-hover-bg" : "--background-highlight").trim();
+      document.body.append(probe);
+      const resolved = cs(probe).backgroundColor;
+      probe.remove();
+      check("right-sidebar rows hover in the accent at 10 %", isAccentAt(resolved, a.hex, 0.1), `${describe(sideRow || sidePanel)} ${resolved}`, sideRow || sidePanel);
+    }
     // #42: track rows hover like Your Library rows (only on a page with a track list)
     const trackRow = document.querySelector(".main-trackList-trackListRow");
     if (trackRow && a.hex) {

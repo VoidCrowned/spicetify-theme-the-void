@@ -334,14 +334,14 @@ main .xCEkyVpabf3oVGmFQVej::after,
   background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
 }
 
-/* Your Library rows: the same hover colour (rows may hover with Encore's highlight colour,
-   which every colour set defines again). */
-.Root__nav-bar,
-.Root__nav-bar [class*="encore-"][class*="-set"] {
+/* Your Library and right-sidebar rows (Queue, Connect, Friend Activity, #44): the same hover
+   colour (rows may hover with Encore's highlight colour, which every colour set defines again). */
+:is(.Root__nav-bar, .Root__right-sidebar),
+:is(.Root__nav-bar, .Root__right-sidebar) [class*="encore-"][class*="-set"] {
   --background-highlight: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
 }
 
-.Root__nav-bar [class*="list-row"] {
+:is(.Root__nav-bar, .Root__right-sidebar) [class*="list-row"] {
   --encore-list-row-hover-bg: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
   --list-row-hover-bg: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
 }
