@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.3.18";
+  const VERSION = "1.3.19";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -871,11 +871,16 @@
     const auditButton = el("button", { class: "void-button", type: "button", textContent: "Audit in 5 s" });
     auditButton.addEventListener("click", async () => {
       Spicetify.PopupModal.hide();
-      Spicetify.showNotification?.("The Void: open the menu now, audit in 5 s");
+      Spicetify.showNotification?.("The Void: open a menu or point at something now, audit in 5 s");
       await wait(5000);
       try {
         const result = paintAudit();
-        const text = formatReport({ summary: "", failed: [], audit: result }).replace(/self-test: (?=\n|$)/, "audit after 5 s");
+        // What the pointer is over: for hover colours the audit can't see otherwise
+        const hovered = [...document.querySelectorAll(":hover")].slice(-8).reverse();
+        const hoverLines = hovered.length
+          ? ["hovered (innermost first):", ...hovered.map((h) => `  ${describe(h)} ${getComputedStyle(h).backgroundColor}${auditHint(h) ? ` ← ${auditHint(h)}` : ""}`)]
+          : [];
+        const text = [formatReport({ summary: "", failed: [], audit: result }).replace(/self-test: (?=\n|$)/, "audit after 5 s"), ...hoverLines].join("\n");
         const copied = await copyText(text);
         Spicetify.showNotification?.(copied ? `The Void: audit copied (${result.count} in other colours)` : "The Void: audit copy failed, see console");
         log("audit after 5 s", result);

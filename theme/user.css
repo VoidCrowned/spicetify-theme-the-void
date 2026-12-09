@@ -1089,3 +1089,12 @@ body > [role="menu"][id$="-menu"] {
 body > [role="menu"][id$="-menu"] > :is(button, [role="menuitem"]):is(:hover, :focus-visible) {
   background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
 }
+
+/* Artist pick: the comment bubble over the picture is white with light text in Spotify; it
+   takes The Void's elevated colour with white text (#50). */
+[data-testid="artist-pick-with-background-container"] section {
+  background-color: var(--void-elevated) !important;
+  color: #ffffff !important;
+  --text-base: #ffffff !important;
+  --text-subdued: #b3b3b3 !important;
+}
