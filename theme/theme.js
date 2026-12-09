@@ -5,23 +5,23 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.4.5";
+  const VERSION = "1.5.0";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
     version: 1,
-    bgSource: "off", // cover | custom | off
-    bgUrl: "https://i.imgur.com/6ZdOEwl.png", // ready for "Your own image"
+    bgSource: "custom", // cover | custom | off
+    bgUrl: "https://i.imgur.com/6ZdOEwl.png", // The Void's own background
     blur: 0, // px
     brightness: 100, // %
     contrast: 100, // %
     saturation: 100, // %
     panels: "see-through", // see-through | solid
-    panelOpacity: 50, // %
-    accentSource: "off", // off (Spotify green) | cover | background | custom
-    accentColour: "#8c7cff",
-    hideNowPlaying: false, // hide the collapsed now-playing sidebar
-    windowControls: false, // brighten the strip behind Windows' window buttons
+    panelOpacity: 35, // %
+    accentSource: "custom", // off (Spotify green) | cover | background | custom
+    accentColour: "#7a6be8",
+    hideNowPlaying: true, // hide the collapsed now-playing sidebar
+    windowControls: true, // brighten the strip behind Windows' window buttons
   });
 
   const SPOTIFY_GREEN = "#1ed760"; // the accent while accent source is off
