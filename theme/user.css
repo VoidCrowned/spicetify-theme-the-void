@@ -1329,13 +1329,20 @@ body > [role="menu"][id$="-menu"] > :is(button, [role="menuitem"]):is(:hover, :f
    Spicetify Marketplace brings its own CSS in Spotify's greys and white; its parts take the
    theme style here. Hashed class names (CSS modules) are matched by their readable part. */
 
+/* Spicetify's popup window (Marketplace settings): Marketplace paints it solid in the player
+   colour; it takes the elevated colour like the other dialogs. */
+.GenericModal.spicetify-popup,
+generic-modal .GenericModal {
+  background-color: var(--void-elevated) !important;
+}
+
 /* Its sticky header (sort box, search field, settings button): the sticky colour. */
 .marketplace-header {
   background-color: var(--void-sticky) !important;
 }
 
-/* Tabs in the top bar: the accent at 10 % on hover, the active tab filled with the accent
-   (Marketplace: no hover, active in grey). */
+/* Tabs in the top bar: like the volume bar, the accent at 10 % on hover and at 50 % for the
+   active tab, white text (Marketplace: no hover, active in grey). */
 .marketplace-tabBar-headerItemLink {
   border-radius: 9999px !important;
   font-weight: 700;
@@ -1347,8 +1354,8 @@ body > [role="menu"][id$="-menu"] > :is(button, [role="menuitem"]):is(:hover, :f
 }
 
 .marketplace-tabBar-headerItemLink.marketplace-tabBar-active {
-  background-color: var(--spice-button) !important;
-  color: var(--void-on-accent-text) !important;
+  background-color: color-mix(in srgb, var(--spice-button) 50%, transparent) !important;
+  color: var(--spice-text) !important;
 }
 
 /* Icon button (theme developer tools) and the sort box ("Base ▾"): no box at rest, the

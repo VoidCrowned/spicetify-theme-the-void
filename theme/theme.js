@@ -1586,7 +1586,8 @@
     if (settings.accentSource !== "off") check("no Spotify green left", green.length === 0, green.length ? green : undefined);
     const equaliser = document.querySelector('img[src*="equaliser" i], img[src*="equalizer" i]');
     if (!equaliser && state.accent.hex && window.Spicetify?.Player?.isPlaying?.()) {
-      const gifs = [...document.querySelectorAll('img[src*=".gif" i]')].map((i) => i.src);
+      // Only Spotify's own GIFs count: Marketplace cards show snippet previews as GIFs (#66)
+      const gifs = [...document.querySelectorAll('img[src*=".gif" i]')].filter((i) => !i.closest('[class*="marketplace"], #marketplace-readme')).map((i) => i.src);
       if (gifs.length) check("playing indicator found", false, gifs.slice(0, 3));
     }
     if (equaliser) check("playing indicator is drawn in the accent", cs(equaliser).content.includes("data:image/svg+xml"), cs(equaliser).content.slice(0, 60), equaliser);
@@ -1853,17 +1854,19 @@
         '<div class="settings-block"><div data-rfd-draggable-id="on">on</div><div data-rfd-draggable-id="off" style="text-decoration: line-through">off</div></div>' +
         '<div class="settings-block"><button class="button-module__button___t_marketplace">reset</button></div>' +
         '<div class="settings-block"><button class="button-module__button___t_marketplace">open</button></div></div>' +
-        '<button class="void-button void-button--danger">armed</button>';
+        '<button class="void-button void-button--danger">armed</button>' +
+        '<div class="GenericModal spicetify-popup"></div>';
       document.body.append(fx);
       try {
         const q = (sel) => fx.querySelector(sel);
         const bg = (sel) => cs(q(sel)).backgroundColor;
         const danger = "#ad0041";
         const mp = {
-          "active tab": isAccentAt(bg(".marketplace-tabBar-active"), a.hex, 1),
+          "active tab": isAccentAt(bg(".marketplace-tabBar-active"), a.hex, 0.5),
           "search field": bg(".searchbar-bar") === "rgba(0, 0, 0, 0.35)",
           "sort box open": isAccentAt(bg(".Dropdown-control"), a.hex, 0.1),
           "sort menu": bg(".Dropdown-menu") === resolveColour("var(--void-elevated)"),
+          "popup window": bg(".GenericModal") === resolveColour("var(--void-elevated)"),
           "chosen sort option": isAccentAt(bg(".Dropdown-option"), a.hex, 0.3),
           "switch on": isAccentAt(bg('[class*="toggle-indicator-wrapper"]'), a.hex, 1),
           "tab box shown": isAccentAt(bg('[data-rfd-draggable-id="on"]'), a.hex, 0.1),
@@ -1880,7 +1883,7 @@
     }
     // #66, on the real Marketplace page when it is open
     const mpTab = document.querySelector(".marketplace-tabBar-active");
-    if (mpTab && a.hex) check("Marketplace: active tab filled with the accent", isAccentAt(cs(mpTab).backgroundColor, a.hex, 1), cs(mpTab).backgroundColor, mpTab);
+    if (mpTab && a.hex) check("Marketplace: active tab in the accent at 50 %", isAccentAt(cs(mpTab).backgroundColor, a.hex, 0.5), cs(mpTab).backgroundColor, mpTab);
     const mpSearch = [...document.querySelectorAll(".searchbar-bar")].find((e) => !e.matches(":hover, :focus"));
     if (mpSearch) check("Marketplace: search field is dark see-through", cs(mpSearch).backgroundColor === "rgba(0, 0, 0, 0.35)", cs(mpSearch).backgroundColor, mpSearch);
     const mpHeader = document.querySelector(".marketplace-header");
