@@ -1281,13 +1281,14 @@ body > [role="menu"][id$="-menu"] > :is(button, [role="menuitem"]):is(:hover, :f
   outline: none !important;
 }
 
-/* Keyboard focus: the button's own outline turns solid instead of a second ring around it. */
+/* Keyboard focus (Tab): the button looks hovered, no ring (#68). */
 .ReactModalPortal [data-encore-id="buttonTertiary"]:not([aria-label]):focus-visible {
-  box-shadow: inset 0 0 0 2px var(--spice-button) !important;
+  background-color: var(--void-soft-active) !important;
 }
 
 .ReactModalPortal :focus-visible > [class*="-button-primary__inner"].encore-negative-set {
-  box-shadow: inset 0 0 0 2px var(--void-danger) !important;
+  background-color: var(--void-danger-hover) !important;
+  color: #f5f5f5 !important;
 }
 
 /* Spotify's text buttons have no padding: in the chip style Cancel would be a small circle.
@@ -1628,4 +1629,84 @@ generic-modal .GenericModal {
 :is(.main-globalNav-historyButtonsContainer button, .custom-navlink, .main-topBar-topbarContentRight > div > button, .main-actionButtons button, .Root__globalNav .main-globalNav-navLink):is(:hover, :active, [aria-pressed="true"], [aria-expanded="true"], [data-active="true"]):not(:disabled) svg,
 .Root__globalNav .main-globalNav-navLinkActive svg {
   color: var(--spice-button) !important;
+}
+
+/* ---------- Spotify's newer buttons, primary buttons, Your Library (#68) ----------
+   Spotify 1.3 has a second button family (class -button--primary, --secondary, --tertiary:
+   Delete and Cancel in "Delete from Your Library?", Add, Mix and Name and details on a
+   playlist). It takes its size and corners from Encore variables: they get the compact
+   rounded box, and the soft style like every other button. Icon-only buttons are a separate
+   family (-button-icon) and stay round. */
+:is([class*="-button--primary"], [class*="-button--secondary"], [class*="-button--tertiary"]):not([class*="-button-icon"]) {
+  --encore-button-corner-radius: var(--void-control-radius) !important;
+  --encore-button-min-block-size: 32px !important;
+  --encore-button-block-padding: 4px !important;
+  --encore-button-inline-padding: 16px !important;
+  border-radius: var(--void-control-radius) !important;
+  font-size: 0.875rem !important;
+}
+
+:is([class*="-button--primary"], [class*="-button--secondary"]):not([class*="-button-icon"], .encore-negative-set),
+.ReactModalPortal [class*="-button--tertiary"]:not([class*="-button-icon"]) {
+  --text-base: var(--spice-text) !important;
+  --encore-button-tertiary-color: var(--spice-text) !important;
+  background-color: var(--void-soft-hover) !important;
+  color: var(--spice-text) !important;
+  outline: none !important;
+  transform: none !important;
+}
+
+:is([class*="-button--primary"], [class*="-button--secondary"], [class*="-button--tertiary"]):not([class*="-button-icon"], .encore-negative-set):is(:hover, :active, :focus-visible) {
+  background-color: var(--void-soft-active) !important;
+}
+
+[class*="-button--primary"].encore-negative-set {
+  --text-base: var(--void-danger) !important;
+  background-color: var(--void-danger-rest) !important;
+  color: var(--void-danger) !important;
+  outline: none !important;
+  transform: none !important;
+}
+
+[class*="-button--primary"].encore-negative-set:is(:hover, :active, :focus-visible) {
+  --text-base: #f5f5f5 !important;
+  background-color: var(--void-danger-hover) !important;
+  color: #f5f5f5 !important;
+}
+
+/* Primary text buttons (Save in Edit details, Start a Jam): the soft style like the others
+   (Spotify: filled; was the full accent). Play buttons carry an aria-label and keep the
+   accent fill. Destructive ones (Delete) are red, above. */
+:not([aria-label]) > [class*="-button-primary__inner"]:not(.encore-negative-set) {
+  --text-base: var(--spice-text) !important;
+  --essential-base: var(--spice-text) !important;
+  background-color: var(--void-soft-hover) !important;
+  color: var(--spice-text) !important;
+}
+
+:not([aria-label]):is(:hover, :active, :focus-visible) > [class*="-button-primary__inner"]:not(.encore-negative-set) {
+  background-color: var(--void-soft-active) !important;
+}
+
+:not([aria-label]):is([class*="-legacy-button"], [data-encore-id^="button"]) {
+  transform: none !important;
+}
+
+/* Your Library: the opened item is the accent at 30 % like selected rows, hovered or not
+   (Spotify: grey, brighter on hover). The row inside paints nothing of its own. */
+.main-yourLibraryX-listItem[aria-selected="true"] {
+  --encore-list-row-bg: transparent !important;
+  --list-row-hover-bg: transparent !important;
+  --list-row-active-bg: transparent !important;
+  background-color: var(--void-soft-active) !important;
+  border-radius: var(--void-radius);
+}
+
+.main-yourLibraryX-listItem[aria-selected="true"] [class*="list-row"] {
+  background-color: transparent !important;
+}
+
+/* Marketplace's tabs: 32 px tall like the other compact buttons (Marketplace: 38 px). */
+.marketplace-tabBar-headerItemLink {
+  padding: 4px 14px !important;
 }

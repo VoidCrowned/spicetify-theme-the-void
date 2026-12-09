@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.5.3";
+  const VERSION = "1.5.4";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1909,6 +1909,15 @@
       .filter((e) => e && e.getClientRects().length)
       .map((e) => [describe(e), Math.round(e.getBoundingClientRect().height)]);
     if (tall.length) check("home, profile and search bar 32 px tall", tall.every(([, h]) => h === 32), tall.map(([d, h]) => `${d} ${h}px`));
+    // #68: the opened item in Your Library is the accent at 30 %
+    const libOpen = document.querySelector('.main-yourLibraryX-listItem[aria-selected="true"]');
+    if (libOpen && a.hex) check("opened Your Library item is the accent at 30 %", isAccentAt(cs(libOpen).backgroundColor, a.hex, 0.3), cs(libOpen).backgroundColor, libOpen);
+    // #68: Spotify's newer buttons (Add, Mix, Name and details) are rounded boxes
+    const newButtons = [...document.querySelectorAll(':is([class*="-button--primary"], [class*="-button--secondary"]):not([class*="-button-icon"])')].filter((b) => b.getClientRects().length);
+    if (newButtons.length) {
+      const round = newButtons.filter((b) => parseFloat(cs(b).borderTopLeftRadius) > 8);
+      check("newer buttons are rounded boxes", round.length === 0, round.slice(0, 3).map((b) => `${describe(b)} ${cs(b).borderTopLeftRadius}`));
+    }
     // #66, on the real Marketplace page when it is open
     const mpTab = document.querySelector(".marketplace-tabBar-active");
     if (mpTab && a.hex) check("Marketplace: active tab in the accent at 30 %", isAccentAt(cs(mpTab).backgroundColor, a.hex, 0.3), cs(mpTab).backgroundColor, mpTab);
@@ -1934,8 +1943,8 @@
     if (outlined && a.hex) {
       const st = cs(outlined);
       check(
-        "outlined buttons in the chip style",
-        isAccentAt(st.backgroundColor, a.hex, 0.1) && isAccentAt(st.color, a.hex, 1) && st.borderTopColor === "rgba(0, 0, 0, 0)",
+        "outlined buttons in the soft style",
+        isAccentAt(st.backgroundColor, a.hex, 0.15) && st.color === "rgb(255, 255, 255)" && st.borderTopColor === "rgba(0, 0, 0, 0)",
         `${st.backgroundColor} · text ${st.color} · border ${st.borderTopColor}`,
         outlined,
       );
