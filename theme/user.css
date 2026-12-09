@@ -892,3 +892,13 @@ body.void-solid {
 .main-userWidget-box:focus-visible {
   background-color: rgba(0, 0, 0, 0.5) !important;
 }
+
+/* ---------- Scrollbars (#49) ----------
+   Thin and in the accent: 30 % at rest, 50 % hovered, 70 % while dragged (Spotify: white at
+   30/50/70 %, 8 px). Spotify's scrollbars are OverlayScrollbars, styled through its variables. */
+.os-theme-spotify.os-scrollbar {
+  --os-size: 6px !important;
+  --os-handle-bg: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
+  --os-handle-bg-hover: color-mix(in srgb, var(--spice-button) 50%, transparent) !important;
+  --os-handle-bg-active: color-mix(in srgb, var(--spice-button) 70%, transparent) !important;
+}
