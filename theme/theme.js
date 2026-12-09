@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.3.3";
+  const VERSION = "1.3.4";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1647,6 +1647,17 @@
       }
       const inner = [...document.querySelectorAll(`${SELECTORS.chips} [class*="chip__inner"]`)].find((e) => cs(e).backgroundColor !== "rgba(0, 0, 0, 0)");
       check("no chip inner layer paints over the chip", !inner, inner ? cs(inner).backgroundColor : undefined, inner);
+    }
+    // #49: scrollbars are thin and in the accent at 30 % (not while hovered or dragged)
+    const handle = [...document.querySelectorAll(".os-theme-spotify .os-scrollbar-handle")].find((h) => !h.matches(":hover, :active") && h.getClientRects().length);
+    if (handle && a.hex) {
+      const bar = handle.closest(".os-scrollbar");
+      check(
+        "scrollbars thin and in the accent at 30 %",
+        isAccentAt(cs(handle).backgroundColor, a.hex, 0.3) && cs(bar).getPropertyValue("--os-size").trim() === "6px",
+        `${cs(handle).backgroundColor} · size ${cs(bar).getPropertyValue("--os-size").trim()}`,
+        handle,
+      );
     }
     // #47: outlined buttons (Follow, Start a Jam) in the chip style: accent at 10 %, accent text, no white border
     const outlined = [...document.querySelectorAll(SELECTORS.outlinedButtons)].find((b) => !b.matches(":hover, :disabled") && b.getClientRects().length);
