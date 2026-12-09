@@ -105,10 +105,10 @@ test("frameStats", () => {
 });
 
 test("validateSettings: switches only accept booleans", () => {
-  assert.equal(core.validateSettings({ hideNowPlaying: true }).hideNowPlaying, true);
-  assert.equal(core.validateSettings({ hideNowPlaying: "yes" }).hideNowPlaying, false);
-  assert.equal(core.validateSettings({ windowControls: 1 }).windowControls, false);
-  assert.equal(core.validateSettings({ windowControls: true }).windowControls, true);
+  assert.equal(core.validateSettings({ hideNowPlaying: false }).hideNowPlaying, false);
+  assert.equal(core.validateSettings({ hideNowPlaying: "no" }).hideNowPlaying, core.DEFAULTS.hideNowPlaying);
+  assert.equal(core.validateSettings({ windowControls: 0 }).windowControls, core.DEFAULTS.windowControls);
+  assert.equal(core.validateSettings({ windowControls: false }).windowControls, false);
 });
 
 function store(obj) {
@@ -136,16 +136,16 @@ test("fromHazy without Hazy gives the defaults", () => {
   assert.equal(core.validateSettings(core.fromHazy(store({ UseCustomBackground: "true", "hazy:startupBg": "data:image/png;base64,x" }))).bgSource, "cover");
 });
 
-test("defaults: background and accent off, image URL ready, neutral filters", () => {
+test("defaults: custom image and accent, panels at 35 %, sidebar strip hidden, window controls on", () => {
   const d = core.DEFAULTS;
-  assert.equal(d.bgSource, "off");
+  assert.equal(d.bgSource, "custom");
   assert.equal(d.bgUrl, "https://i.imgur.com/6ZdOEwl.png");
-  assert.deepEqual([d.blur, d.brightness, d.contrast, d.saturation, d.panelOpacity], [0, 100, 100, 100, 50]);
+  assert.deepEqual([d.blur, d.brightness, d.contrast, d.saturation, d.panelOpacity], [0, 100, 100, 100, 35]);
   assert.equal(d.panels, "see-through");
-  assert.equal(d.accentSource, "off");
-  assert.equal(d.accentColour, "#8c7cff");
-  assert.equal(d.hideNowPlaying, false);
-  assert.equal(d.windowControls, false);
+  assert.equal(d.accentSource, "custom");
+  assert.equal(d.accentColour, "#7a6be8");
+  assert.equal(d.hideNowPlaying, true);
+  assert.equal(d.windowControls, true);
   assert.ok(core.CHOICES.accentSource.includes("off"));
 });
 
