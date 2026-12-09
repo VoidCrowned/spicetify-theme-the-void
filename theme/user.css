@@ -336,14 +336,48 @@ main .xCEkyVpabf3oVGmFQVej::after,
 
 /* Your Library and right-sidebar rows (Queue, Connect, Friend Activity, #44): the same hover
    colour (rows may hover with Encore's highlight colour, which every colour set defines again). */
-:is(.Root__nav-bar, .Root__right-sidebar),
-:is(.Root__nav-bar, .Root__right-sidebar) [class*="encore-"][class*="-set"] {
+:is(.Root__nav-bar, .Root__right-sidebar, aside.NowPlayingView),
+:is(.Root__nav-bar, .Root__right-sidebar, aside.NowPlayingView) [class*="encore-"][class*="-set"] {
   --background-highlight: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
 }
 
-:is(.Root__nav-bar, .Root__right-sidebar) [class*="list-row"] {
+:is(.Root__nav-bar, .Root__right-sidebar, aside.NowPlayingView) [class*="list-row"] {
   --encore-list-row-hover-bg: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
   --list-row-hover-bg: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+}
+
+/* Right sidebar and Now Playing (#44): rows that hover with Encore's tinted or elevated
+   highlight (Credits) take the accent at 10 %, pressed 30 %. */
+:is(.Root__right-sidebar, aside.NowPlayingView),
+:is(.Root__right-sidebar, aside.NowPlayingView) [class*="encore-"][class*="-set"] {
+  --background-tinted-highlight: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+  --background-tinted-press: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
+  --background-elevated-highlight: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+  --background-elevated-press: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
+}
+
+/* Selected rows (Queue): the accent at 30 %, like selected track rows. */
+:is(.Root__right-sidebar, aside.NowPlayingView) [class*="list-row--selected"] {
+  --encore-list-row-bg: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
+  --list-row-hover-bg: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
+}
+
+:is(.Root__right-sidebar, aside.NowPlayingView) [role="row"][aria-selected="true"] {
+  background-color: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
+}
+
+/* Now Playing cards (About the artist, Credits, Lyrics): Spotify paints them with the elevated
+   colour (near-black here); they take The Void's card colour instead. The variable is set
+   on an inner container, so it is set on every element inside. */
+aside.NowPlayingView,
+aside.NowPlayingView [class] {
+  --section-background-base: var(--void-card) !important;
+}
+
+/* The panel container behind the Queue and Connect paints its colour a second time on a
+   ::before layer. */
+#Desktop_PanelContainer_Id::before {
+  background: transparent !important;
 }
 
 .main-contextMenu-menuItemButton:hover,
