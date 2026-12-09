@@ -2,18 +2,18 @@
 
 Mirrors the [milestones](https://github.com/VoidCrowned/spicetify-theme-the-void/milestones). Issues are the source of truth; this file follows them.
 
-## In progress: v1.4
+## Done: v1.4 (9 Dec 2026)
 
 Tracking: [#51](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/51).
 
-- [ ] Track rows hover in the accent like Your Library ([#42](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/42))
-- [ ] Right sidebar and Now Playing in the theme style ([#44](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/44))
-- [ ] Self-test: paint audit lists surfaces still in Spotify's colours ([#46](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/46))
-- [ ] Outlined buttons in the chip style ([#47](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/47))
-- [ ] Popups, toasts and dialogs in the elevated colour ([#48](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/48))
-- [ ] Thin accent scrollbars ([#49](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/49))
-- [ ] Pages: artist, search and settings in the theme style ([#50](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/50))
-- [ ] Test build checked
+- [x] Track rows hover in the accent like Your Library ([#42](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/42))
+- [x] Right sidebar and Now Playing in the theme style ([#44](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/44))
+- [x] Self-test: paint audit lists surfaces still in Spotify's colours ([#46](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/46))
+- [x] Outlined buttons in the chip style ([#47](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/47))
+- [x] Popups, toasts and dialogs in the elevated colour ([#48](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/48))
+- [x] Thin accent scrollbars ([#49](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/49))
+- [x] Pages: artist, search and settings in the theme style ([#50](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/50))
+- [x] Test build checked
 
 ## Done: v1.3 (8 Dec 2026)
 
