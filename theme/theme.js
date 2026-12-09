@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.3.14";
+  const VERSION = "1.3.15";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1336,7 +1336,21 @@
     // Inline content colours, on the element or the box it fills (category tiles)
     if (/background|--/.test((e.getAttribute("style") || "") + (e.parentElement?.getAttribute("style") || ""))) return true;
     if (e.matches('input[type="range"], [class*="LayoutResizer"], .x-toggle-indicator')) return true;
-    return Boolean(e.querySelector(`:scope > img, :scope > div > img, :scope > picture, :scope > :is(${ARTWORK})`));
+    return Boolean(e.querySelector(`:scope > img, :scope > div > img, :scope > picture, :scope > :is(${ARTWORK})`)) || coveredByArt(e);
+  }
+  // Artwork placeholders: an image inside (or artwork) covers at least 90 % of the element
+  function coveredByArt(e) {
+    if (e.closest(ARTWORK)) return true;
+    const r = e.getBoundingClientRect();
+    const area = r.width * r.height;
+    if (!area) return false;
+    const imgs = e.querySelectorAll("img, picture, video");
+    if (imgs.length > 3) return false; // a placeholder wraps one picture, not a whole shelf
+    for (const img of imgs) {
+      const i = img.getBoundingClientRect();
+      if (i.width * i.height >= area * 0.9) return true;
+    }
+    return false;
   }
   function resolveColour(value) {
     const probe = document.createElement("div");
@@ -1375,7 +1389,7 @@
           if (r.width < 2 || r.height < 2) continue;
           if (auditSkip(e)) {
             // Colours set inline are listed apart: usually content colours, sometimes a highlight
-            if (/background/.test(e.getAttribute("style") || "") && e.checkVisibility?.({ opacityProperty: true })) {
+            if (/background|--/.test(e.getAttribute("style") || "") && !coveredByArt(e) && e.checkVisibility?.({ opacityProperty: true })) {
               const bg = getComputedStyle(e).backgroundColor;
               if (classifyPaint(bg, accent, own) === "other") {
                 const k = `${root}|${describe(e)}|${bg}`;
