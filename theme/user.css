@@ -346,6 +346,17 @@ main .xCEkyVpabf3oVGmFQVej::after,
   --list-row-hover-bg: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
 }
 
+/* Main view (#50): home cards ("New release from", Recents, shelves) hover with Encore's
+   highlight, tinted or elevated colours (Spotify: white at 8–12 %); they hover in the accent
+   at 10 %, like Your Library. */
+.Root__main-view,
+.Root__main-view [class*="encore-"][class*="-set"] {
+  --background-highlight: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+  --background-tinted-highlight: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+  --background-elevated-highlight: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+  --background-press: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
+}
+
 /* Right sidebar: Queue, Connect and Now Playing (#44). Now Playing isn't an
    aside.NowPlayingView in Spotify 1.3: it lives inside .Root__right-sidebar.
    - Cards (Now Playing sections, Connect's "This computer"): Spotify fills them with the
@@ -826,13 +837,14 @@ html:not(.fullscreen) body.void-wc:not(.video-full-window)::after {
 /* ---------- Polish (#9): cleaner home, cards, panels, top bar ---------- */
 :root {
   --void-card: rgba(0, 0, 0, 0.3);
-  --void-card-hover: rgba(0, 0, 0, 0.45);
+  /* Hovered cards: the card colour tinted with the accent, like hovered Library rows (#50) */
+  --void-card-hover: color-mix(in srgb, var(--spice-button) 12%, var(--void-card));
   --void-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
 }
 
 body.void-solid {
   --void-card: rgba(255, 255, 255, 0.05);
-  --void-card-hover: rgba(255, 255, 255, 0.09);
+  --void-card-hover: color-mix(in srgb, var(--spice-button) 12%, var(--void-card));
 }
 
 /* Panels stand apart from the background with a soft shadow (static: painted once). */
