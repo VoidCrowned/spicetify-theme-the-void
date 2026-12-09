@@ -6,7 +6,7 @@ Mirrors the [milestones](https://github.com/VoidCrowned/spicetify-theme-the-void
 
 Tracking: [#51](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/51).
 
-- [ ] Track rows hover in the accent like Your Library ([#42](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/42))
+- [x] Track rows hover in the accent like Your Library ([#42](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/42))
 - [ ] Right sidebar and Now Playing in the theme style ([#44](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/44))
 - [ ] Self-test: paint audit lists surfaces still in Spotify's colours ([#46](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/46))
 - [ ] Outlined buttons in the chip style ([#47](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/47))
