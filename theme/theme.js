@@ -1878,6 +1878,13 @@
         fx.remove();
       }
     }
+    // #66, on the real Marketplace page when it is open
+    const mpTab = document.querySelector(".marketplace-tabBar-active");
+    if (mpTab && a.hex) check("Marketplace: active tab filled with the accent", isAccentAt(cs(mpTab).backgroundColor, a.hex, 1), cs(mpTab).backgroundColor, mpTab);
+    const mpSearch = [...document.querySelectorAll(".searchbar-bar")].find((e) => !e.matches(":hover, :focus"));
+    if (mpSearch) check("Marketplace: search field is dark see-through", cs(mpSearch).backgroundColor === "rgba(0, 0, 0, 0.35)", cs(mpSearch).backgroundColor, mpSearch);
+    const mpHeader = document.querySelector(".marketplace-header");
+    if (mpHeader) check("Marketplace: header in the sticky colour", cs(mpHeader).backgroundColor === resolveColour("var(--void-sticky)"), cs(mpHeader).backgroundColor, mpHeader);
     // #50: the discography title row, once stuck, in the sticky colour
     const disco = document.querySelector(".artist-artistDiscography-topBarScrolled");
     if (disco) check("discography header in the sticky colour", cs(disco).backgroundColor === resolveColour("var(--void-sticky)"), `${describe(disco)} ${cs(disco).backgroundColor}`, disco);
