@@ -116,6 +116,20 @@
     return null;
   }
 
+  // Paint audit (#46): what a computed background colour is, from The Void's point of view.
+  // "clear" (alpha < 0.02), "accent" (the accent at any opacity), the name of one of The
+  // Void's own colours from `own` ({ name: computed colour }), or "other": a colour The Void
+  // didn't choose, usually Spotify's grey.
+  function classifyPaint(text, accentHex, own = {}) {
+    const c = parseCssColour(text);
+    if (!c || c[3] < 0.02) return "clear";
+    const near = (x, y) => x && y && x.slice(0, 3).every((v, i) => Math.abs(v - y[i]) <= 2) && Math.abs(x[3] - y[3]) <= 0.02;
+    const rgb = hexToRgb(accentHex || "");
+    if (rgb && rgb.every((v, i) => Math.abs(v - c[i]) <= 2)) return "accent";
+    for (const [name, colour] of Object.entries(own)) if (near(c, parseCssColour(colour))) return name;
+    return "other";
+  }
+
   // Spotify's playing indicator is a green GIF, which CSS can't recolour (#24). This draws the
   // same four bouncing bars as an animated SVG in the accent; user.css swaps it in with content: url().
   function equaliserSvg(hex) {
@@ -310,6 +324,14 @@
       const one = (k) => (b[k].error ? `${k} ${b[k].error}` : `${k} ${b[k].fps}/${b[k].p95}`);
       lines.push(`bench (fps/p95 ms): ${setups.map(one).join(" · ")}`);
     }
+    // Paint audit (#46): one line per surface in a colour The Void didn't choose
+    const au = report.audit;
+    if (au) {
+      const npv = au.npvInsideRightSidebar === null ? "" : ` · Now Playing inside right sidebar: ${au.npvInsideRightSidebar ? "yes" : "no"}`;
+      lines.push(`audit: ${au.count} surfaces in other colours${npv}`);
+      for (const o of au.other.slice(0, 60)) lines.push(`  ${o.root} ${o.el} ${o.colour}${o.n > 1 ? ` ×${o.n}` : ""}${o.hint ? ` ← ${o.hint}` : ""}`);
+      if (au.count > 60) lines.push(`  … ${au.count - 60} more: run __void.audit()`);
+    }
     return lines.join("\n");
   }
 
@@ -324,6 +346,7 @@
     clampInt,
     isSettingsRule,
     parseCssColour,
+    classifyPaint,
     isAccentAt,
     equaliserSvg,
     normaliseHex,
@@ -1264,6 +1287,106 @@
     return text;
   }
 
+  // Paint audit (#46): every element (and ::before/::after) in the panels and open popups that
+  // paints a background The Void didn't choose. Run __void.audit() in DevTools: it copies the
+  // JSON. Entries are grouped by element, part and colour; `hint` is the nearest ancestor with
+  // a stable name (data-testid, data-encore-id or a readable class), to write a selector from.
+  const AUDIT_ROOTS = {
+    rightSidebar: ".Root__right-sidebar",
+    nowPlaying: "aside.NowPlayingView",
+    navBar: ".Root__nav-bar",
+    mainView: ".Root__main-view",
+    playerBar: ".Root__now-playing-bar",
+    popups: '[role="dialog"], .main-popper-container, [data-tippy-root], .encore-announcement-set, .notistack-SnackbarContainer, #context-menu',
+  };
+  const AUDIT_VARS = [
+    "--background-base",
+    "--background-highlight",
+    "--background-press",
+    "--background-elevated-base",
+    "--background-elevated-highlight",
+    "--background-tinted-base",
+    "--background-tinted-highlight",
+    "--list-row-hover-bg",
+  ];
+  const readable = (c) => /^(main|view|x|artist|search|playlist|queue|encore|e-\d+|Root)[-_]/.test(c);
+  function auditHint(e) {
+    for (let n = e, i = 0; n && i < 8; n = n.parentElement, i++) {
+      const id = n.getAttribute("data-testid") || n.getAttribute("data-encore-id");
+      if (id) return `${n.tagName.toLowerCase()}[${n.hasAttribute("data-testid") ? "data-testid" : "data-encore-id"}="${id}"]${n === e ? "" : ` (${i} up)`}`;
+      const c = [...n.classList].find(readable);
+      if (c) return `.${c}${n === e ? "" : ` (${i} up)`}`;
+    }
+    return "";
+  }
+  function resolveColour(value) {
+    const probe = document.createElement("div");
+    probe.style.backgroundColor = value;
+    document.body.append(probe);
+    const out = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return out;
+  }
+  function paintAudit(limit = 120) {
+    const own = {};
+    for (const name of ["panel", "sticky", "elevated", "card", "card-hover"]) own[name] = resolveColour(`var(--void-${name})`);
+    own["dark-35"] = "rgba(0, 0, 0, 0.35)";
+    own["dark-50"] = "rgba(0, 0, 0, 0.5)";
+    const accent = state.accent.hex;
+    const groups = new Map();
+    const ours = {};
+    const vars = {};
+    const seen = new Set();
+    for (const [root, sel] of Object.entries(AUDIT_ROOTS)) {
+      for (const top of document.querySelectorAll(sel)) {
+        const rs = getComputedStyle(top);
+        vars[root] ||= Object.fromEntries(AUDIT_VARS.map((v) => [v, rs.getPropertyValue(v).trim()]));
+        for (const e of [top, ...top.querySelectorAll("*")]) {
+          if (seen.has(e) || e.closest("svg, .void-settings") || /^(IMG|VIDEO|CANVAS|svg)$/.test(e.tagName)) continue;
+          seen.add(e);
+          const r = e.getBoundingClientRect();
+          if (r.width < 2 || r.height < 2) continue;
+          const parts = [["", getComputedStyle(e)]];
+          for (const p of ["::before", "::after"]) {
+            const ps = getComputedStyle(e, p);
+            if (ps.content !== "none") parts.push([p, ps]);
+          }
+          for (const [part, st] of parts) {
+            const kind = classifyPaint(st.backgroundColor, accent, own);
+            if (kind === "clear" || kind === "accent") continue;
+            if (kind !== "other") {
+              ours[root] ||= {};
+              ours[root][kind] = (ours[root][kind] || 0) + 1;
+              continue;
+            }
+            const key = `${root}|${describe(e)}|${part}|${st.backgroundColor}`;
+            const g = groups.get(key);
+            if (g) g.n++;
+            else groups.set(key, { root, el: describe(e) + part, hint: auditHint(e), colour: st.backgroundColor, n: 1 });
+          }
+        }
+      }
+    }
+    const other = [...groups.values()];
+    const npv = document.querySelector(AUDIT_ROOTS.nowPlaying);
+    return {
+      void: VERSION,
+      accent,
+      npvInsideRightSidebar: npv ? Boolean(npv.closest(AUDIT_ROOTS.rightSidebar)) : null,
+      count: other.length,
+      other: other.slice(0, limit),
+      ours,
+      vars,
+    };
+  }
+  async function audit() {
+    const result = paintAudit();
+    const text = JSON.stringify(result, null, 1);
+    await copyText(text);
+    log(`audit: ${result.count} surfaces in other colours (copied)`, result);
+    return result;
+  }
+
   async function selfTest({ bench = true, full = false } = {}) {
     const report = await runSelfTest({ bench });
     return full ? report : formatReport(report);
@@ -1586,6 +1709,7 @@
       summary: `${passed}/${results.length} passed`,
       failed: results.filter((r) => !r.ok),
       bench: bench ? await benchVariants(2000, step) : undefined,
+      audit: paintAudit(),
       environment,
       results,
     };
@@ -1614,6 +1738,7 @@
       status: () => JSON.parse(JSON.stringify(state)),
       selfTest,
       paintAt,
+      audit,
       refresh,
     };
     refresh();
