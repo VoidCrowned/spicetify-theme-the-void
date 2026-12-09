@@ -1281,9 +1281,11 @@ body > [role="menu"][id$="-menu"] > :is(button, [role="menuitem"]):is(:hover, :f
   border-color: transparent !important;
 }
 
-/* Hovered: darker, like the search bar (black at 50 %). */
+/* Hovered: like the search bar, darker (black at 50 %) with a faint ring (the text colour at
+   10 %, Spotify's own search bar hover). Focus (below) replaces the ring with the accent. */
 .main-playlistEditDetailsModal-textElement:hover {
   background-color: rgba(0, 0, 0, 0.5) !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--spice-rgb-text), 0.1) !important;
 }
 
 /* The floating label ("Description") cuts the field's ring with a patch in the window colour. */
