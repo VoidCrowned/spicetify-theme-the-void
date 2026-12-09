@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.3.16";
+  const VERSION = "1.3.17";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -847,7 +847,7 @@
       },
     });
 
-    // Buttons: Run self-test (left), Reset (middle), Apply (right)
+    // Buttons: Run self-test, Audit in 5 s (left), Reset (middle), Apply (right)
     const testButton = el("button", { class: "void-button", type: "button", textContent: "Run self-test" });
     testButton.addEventListener("click", async () => {
       testButton.disabled = true;
@@ -864,6 +864,25 @@
         testButton.disabled = false;
         testButton.textContent = "Run self-test";
       }, 3000);
+    });
+
+    // Audit in 5 s: for menus and other popups that close when the settings window opens.
+    // Closes the settings window, waits, copies the audit and says so in a toast.
+    const auditButton = el("button", { class: "void-button", type: "button", textContent: "Audit in 5 s" });
+    auditButton.addEventListener("click", async () => {
+      Spicetify.PopupModal.hide();
+      Spicetify.showNotification?.("The Void: open the menu now, audit in 5 s");
+      await wait(5000);
+      try {
+        const result = paintAudit();
+        const text = formatReport({ summary: "", failed: [], audit: result }).replace(/self-test: $/, "audit after 5 s");
+        const copied = await copyText(text);
+        Spicetify.showNotification?.(copied ? `The Void: audit copied (${result.count} in other colours)` : "The Void: audit copy failed, see console");
+        log("audit after 5 s", result);
+      } catch (e) {
+        noteError("audit", e);
+        Spicetify.showNotification?.("The Void: audit failed, see console");
+      }
     });
 
     let resetArmed = 0;
@@ -949,7 +968,7 @@
           ),
         ),
       ),
-      el("div", { class: "void-buttons" }, testButton, resetButton, applyButton),
+      el("div", { class: "void-buttons" }, testButton, auditButton, resetButton, applyButton),
     );
 
     function syncAll() {
@@ -1299,7 +1318,7 @@
   // a stable name (data-testid, data-encore-id or a readable class), to write a selector from.
   // Most specific first: an element counts for the first root that contains it.
   const AUDIT_ROOTS = {
-    popups: '[role="dialog"], .main-popper-container, [data-tippy-root], .encore-announcement-set, .notistack-SnackbarContainer, #context-menu',
+    popups: '[role="dialog"], [role="menu"], .main-popper-container, [data-tippy-root], .encore-announcement-set, .notistack-SnackbarContainer, #context-menu',
     nowPlaying: "[data-npv-root], aside.NowPlayingView",
     rightSidebar: ".Root__right-sidebar",
     navBar: ".Root__nav-bar",
@@ -1349,6 +1368,12 @@
     if (imgs.length > 3) return false; // a placeholder wraps one picture, not a whole shelf
     for (const img of imgs) {
       const i = img.getBoundingClientRect();
+      if (i.width * i.height >= area * 0.9) return true;
+    }
+    // A layer just inside with a background picture (the artist pick)
+    for (const c of [...e.querySelectorAll(":scope > *, :scope > * > *")].slice(0, 20)) {
+      if (!getComputedStyle(c).backgroundImage.includes("url(")) continue;
+      const i = c.getBoundingClientRect();
       if (i.width * i.height >= area * 0.9) return true;
     }
     return false;

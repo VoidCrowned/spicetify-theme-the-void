@@ -723,7 +723,7 @@ main .xCEkyVpabf3oVGmFQVej::after,
   display: none;
 }
 
-/* Run self-test (left), Reset (middle), Apply (right) */
+/* Run self-test and Audit in 5 s (left), Reset (middle), Apply (right) */
 .void-buttons {
   display: flex;
   gap: 10px;
