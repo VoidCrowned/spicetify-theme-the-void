@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.3.22";
+  const VERSION = "1.3.23";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1802,6 +1802,9 @@
     // #50: icon tags (data-encore-id="tagIcon") in the accent at 10 %
     const tag = [...document.querySelectorAll('[data-encore-id="tagIcon"]')].find((t) => t.getClientRects().length);
     if (tag && a.hex) check("icon tags in the accent at 10 %", isAccentAt(cs(tag).backgroundColor, a.hex, 0.1), `${describe(tag)} ${cs(tag).backgroundColor}`, tag);
+    // #50: the discography title row, once stuck, in the sticky colour
+    const disco = document.querySelector(".artist-artistDiscography-topBarScrolled");
+    if (disco) check("discography header in the sticky colour", cs(disco).backgroundColor === resolveColour("var(--void-sticky)"), `${describe(disco)} ${cs(disco).backgroundColor}`, disco);
     // #50: tinted boxes in the main view (the top search result) in the card colour, not Spotify grey
     const tinted = [...document.querySelectorAll('.Root__main-view [class*="legacy-box--tinted"]')].find((b) => !b.matches(":hover") && b.getClientRects().length);
     if (tinted) check("tinted boxes in the card colour", cs(tinted).backgroundColor === resolveColour("var(--void-card)"), `${describe(tinted)} ${cs(tinted).backgroundColor}`, tinted);
