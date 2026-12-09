@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.3.0";
+  const VERSION = "1.3.1";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1447,6 +1447,16 @@
       probe.remove();
       check("library rows hover in the accent at 10 %", isAccentAt(resolved, a.hex, 0.1), `${describe(libRow)} ${resolved}`, libRow);
     } else if (!libRow) check("library rows found", false, '.Root__nav-bar [class*="list-row"]');
+    // #42: track rows hover like Your Library rows (only on a page with a track list)
+    const trackRow = document.querySelector(".main-trackList-trackListRow");
+    if (trackRow && a.hex) {
+      const probe = document.createElement("div");
+      probe.style.backgroundColor = cs(trackRow).getPropertyValue("--void-row-hover").trim();
+      document.body.append(probe);
+      const resolved = cs(probe).backgroundColor;
+      probe.remove();
+      check("track rows hover in the accent at 10 %", isAccentAt(resolved, a.hex, 0.1), `${describe(trackRow)} ${resolved}`, trackRow);
+    }
     // #32: the search dropdown is near-black: focus the search bar, then read the first painted
     // box (at least 150 × 80 px) in #search-dropdown or inside it. Spotify mounts the dropdown
     // inside the main view, so its ancestors are page elements and don't count.
