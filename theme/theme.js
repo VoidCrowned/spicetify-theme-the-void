@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.3.5";
+  const VERSION = "1.4.0";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -329,8 +329,13 @@
     if (au) {
       const npv = au.npvInsideRightSidebar === null ? "" : ` · Now Playing inside right sidebar: ${au.npvInsideRightSidebar ? "yes" : "no"}`;
       lines.push(`audit: ${au.count} surfaces in other colours${npv}`);
-      for (const o of au.other.slice(0, 60)) lines.push(`  ${o.root} ${o.el} ${o.colour}${o.n > 1 ? ` ×${o.n}` : ""}${o.hint ? ` ← ${o.hint}` : ""}`);
+      for (const o of au.other.slice(0, 60)) lines.push(`  ${o.root} ${o.el} ${o.colour}${o.opacity ? ` at opacity ${o.opacity}` : ""}${o.cover ? ` under ${o.cover}` : ""}${o.size ? ` ${o.size}` : ""}${o.n > 1 ? ` ×${o.n}` : ""}${o.hint ? ` ← ${o.hint}` : ""}`);
       if (au.count > 60) lines.push(`  … ${au.count - 60} more: run __void.audit()`);
+      const inl = (au.inline || []).filter((o) => o.root === "mainView" || o.root === "popups");
+      if (inl.length) {
+        lines.push(`inline colours (Spotify sets these; usually artwork colours): ${inl.length}`);
+        for (const o of inl.slice(0, 5)) lines.push(`  ${o.root} ${o.el} ${o.colour}${o.hint ? ` ← ${o.hint}` : ""}`);
+      }
     }
     return lines.join("\n");
   }
@@ -842,7 +847,7 @@
       },
     });
 
-    // Buttons: Run self-test (left), Reset (middle), Apply (right)
+    // Buttons: Run self-test, Audit in 5 s (left), Reset (middle), Apply (right)
     const testButton = el("button", { class: "void-button", type: "button", textContent: "Run self-test" });
     testButton.addEventListener("click", async () => {
       testButton.disabled = true;
@@ -859,6 +864,41 @@
         testButton.disabled = false;
         testButton.textContent = "Run self-test";
       }, 3000);
+    });
+
+    // Outlines, shadows and ::after borders: where a ring around an element comes from
+    const ringOf = (h) => {
+      const out = [];
+      for (const [part, st] of [["", getComputedStyle(h)], ["::after", getComputedStyle(h, "::after")], ["::before", getComputedStyle(h, "::before")]]) {
+        if (part && st.content === "none") continue;
+        if (st.outlineStyle !== "none" && parseFloat(st.outlineWidth)) out.push(`${part}outline ${st.outlineWidth} ${st.outlineColor}`);
+        if (st.boxShadow !== "none") out.push(`${part}shadow ${st.boxShadow}`);
+        if (st.borderStyle !== "none" && parseFloat(st.borderWidth)) out.push(`${part}border ${st.borderWidth} ${st.borderColor}`);
+      }
+      return out.length ? ` [${out.join("; ")}]` : "";
+    };
+    // Audit in 5 s: for menus and other popups that close when the settings window opens.
+    // Closes the settings window, waits, copies the audit and says so in a toast.
+    const auditButton = el("button", { class: "void-button", type: "button", textContent: "Audit in 5 s" });
+    auditButton.addEventListener("click", async () => {
+      Spicetify.PopupModal.hide();
+      Spicetify.showNotification?.("The Void: open a menu or point at something now, audit in 5 s");
+      await wait(5000);
+      try {
+        const result = paintAudit();
+        // What the pointer is over: for hover colours the audit can't see otherwise
+        const hovered = [...document.querySelectorAll(":hover")].slice(-8).reverse();
+        const hoverLines = hovered.length
+          ? ["hovered (innermost first):", ...hovered.map((h) => `  ${describe(h)} ${getComputedStyle(h).backgroundColor}${ringOf(h)}${auditHint(h) ? ` ← ${auditHint(h)}` : ""}`)]
+          : [];
+        const text = [formatReport({ summary: "", failed: [], audit: result }).replace(/self-test: (?=\n|$)/, "audit after 5 s"), ...hoverLines].join("\n");
+        const copied = await copyText(text);
+        Spicetify.showNotification?.(copied ? `The Void: audit copied (${result.count} in other colours)` : "The Void: audit copy failed, see console");
+        log("audit after 5 s", result);
+      } catch (e) {
+        noteError("audit", e);
+        Spicetify.showNotification?.("The Void: audit failed, see console");
+      }
     });
 
     let resetArmed = 0;
@@ -944,7 +984,7 @@
           ),
         ),
       ),
-      el("div", { class: "void-buttons" }, testButton, resetButton, applyButton),
+      el("div", { class: "void-buttons" }, testButton, auditButton, resetButton, applyButton),
     );
 
     function syncAll() {
@@ -1244,6 +1284,8 @@
     "ZNdHcrLKbf8H6SBKh71v", // context menu (only while one is open)
     "Kxn4m_BkzsLT3UCqj50Y", // context menu surface (only while one is open)
     "ATzSlFakPhgCcp6m2wgQ", // search dropdown (only while open)
+    "aYrGezWPyZz_XsNgtAtu", // search popup header (Ctrl+K, only while open)
+    "LoCG83D_ga0ep6hpAjKw", // search popup field (Ctrl+K, only while open)
     "w3ZKsZqmWIEYbad3RN9N", // context menu container (only while one is open)
     "yp9K_GG6MgsoxKPtPMPE", // right-click menu list, painted in the card grey (only while open)
     "Ngh5g8b9Vc8LR1Ev25gN", // search dropdown row (only while open)
@@ -1294,8 +1336,8 @@
   // a stable name (data-testid, data-encore-id or a readable class), to write a selector from.
   // Most specific first: an element counts for the first root that contains it.
   const AUDIT_ROOTS = {
-    popups: '[role="dialog"], .main-popper-container, [data-tippy-root], .encore-announcement-set, .notistack-SnackbarContainer, #context-menu',
-    nowPlaying: "aside.NowPlayingView",
+    popups: '[role="dialog"], [role="menu"], .main-popper-container, [data-tippy-root], .encore-announcement-set, .notistack-SnackbarContainer, #context-menu',
+    nowPlaying: "[data-npv-root], aside.NowPlayingView",
     rightSidebar: ".Root__right-sidebar",
     navBar: ".Root__nav-bar",
     mainView: ".Root__main-view",
@@ -1321,6 +1363,40 @@
     }
     return "";
   }
+  // Not The Void's to colour: content colours Spotify sets inline (category tiles, colour
+  // placeholders), the grey behind artwork until it loads, range inputs, resize handles.
+  const ARTWORK = '.x-entityImage-imageContainer, [data-testid="cover-art-button"]';
+  function auditSkip(e) {
+    // Hidden by an ancestor (e.g. a card's play button until hover)
+    if (e.checkVisibility && !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return true;
+    if (e.closest(ARTWORK)) return true;
+    // Inline content colours, on the element or the box it fills (category tiles)
+    if (/background|--/.test((e.getAttribute("style") || "") + (e.parentElement?.getAttribute("style") || ""))) return true;
+    // Range inputs, resize handles, toggle knobs, and red buttons for destructive actions (Delete)
+    if (e.matches('input[type="range"], [class*="LayoutResizer"], .x-toggle-indicator, .encore-negative-set')) return true;
+    return Boolean(e.querySelector(`:scope > img, :scope > div > img, :scope > picture, :scope > :is(${ARTWORK})`)) || coveredByArt(e);
+  }
+  // Artwork placeholders: an image inside (or artwork) covers at least 90 % of the element
+  function coveredByArt(e) {
+    if (e.closest(ARTWORK)) return true;
+    if (getComputedStyle(e).backgroundImage.includes("url(")) return true; // colour only shows until the picture loads
+    const r = e.getBoundingClientRect();
+    const area = r.width * r.height;
+    if (!area) return false;
+    const imgs = e.querySelectorAll("img, picture, video");
+    if (imgs.length > 3) return false; // a placeholder wraps one picture, not a whole shelf
+    for (const img of imgs) {
+      const i = img.getBoundingClientRect();
+      if (i.width * i.height >= area * 0.9) return true;
+    }
+    // A layer just inside with a background picture (the artist pick)
+    for (const c of [...e.querySelectorAll(":scope > *, :scope > * > *")].slice(0, 20)) {
+      if (!getComputedStyle(c).backgroundImage.includes("url(")) continue;
+      const i = c.getBoundingClientRect();
+      if (i.width * i.height >= area * 0.9) return true;
+    }
+    return false;
+  }
   function resolveColour(value) {
     const probe = document.createElement("div");
     probe.style.backgroundColor = value;
@@ -1336,6 +1412,14 @@
     own["dark-50"] = "rgba(0, 0, 0, 0.5)";
     const accent = state.accent.hex;
     const groups = new Map();
+    const inline = new Map();
+    // Effective opacity (own times every ancestor's), cached per element
+    const fades = new Map();
+    const fadeOf = (n) => {
+      if (!n || n === document.documentElement) return 1;
+      if (!fades.has(n)) fades.set(n, Number(getComputedStyle(n).opacity) * fadeOf(n.parentElement));
+      return fades.get(n);
+    };
     const ours = {};
     const vars = {};
     const seen = new Set();
@@ -1348,12 +1432,26 @@
           seen.add(e);
           const r = e.getBoundingClientRect();
           if (r.width < 2 || r.height < 2) continue;
+          if (auditSkip(e)) {
+            // Colours set inline are listed apart: usually content colours, sometimes a highlight
+            if (/background|--/.test(e.getAttribute("style") || "") && !coveredByArt(e) && e.checkVisibility?.({ opacityProperty: true })) {
+              const bg = getComputedStyle(e).backgroundColor;
+              if (classifyPaint(bg, accent, own) === "other") {
+                const k = `${root}|${describe(e)}|${bg}`;
+                if (!inline.has(k)) inline.set(k, { root, el: describe(e), hint: auditHint(e), colour: bg });
+              }
+            }
+            continue;
+          }
+          const fade = fadeOf(e);
+          if (fade < 0.05) continue;
           const parts = [["", getComputedStyle(e)]];
           for (const p of ["::before", "::after"]) {
             const ps = getComputedStyle(e, p);
             if (ps.content !== "none") parts.push([p, ps]);
           }
           for (const [part, st] of parts) {
+            if (st.visibility === "hidden" || st.opacity === "0") continue;
             const kind = classifyPaint(st.backgroundColor, accent, own);
             if (kind === "clear" || kind === "accent") continue;
             if (kind !== "other") {
@@ -1364,7 +1462,12 @@
             const key = `${root}|${describe(e)}|${part}|${st.backgroundColor}`;
             const g = groups.get(key);
             if (g) g.n++;
-            else groups.set(key, { root, el: describe(e) + part, hint: auditHint(e), colour: st.backgroundColor, n: 1 });
+            else {
+              // What is on top at the surface's centre, if it isn't the surface or its content
+              const onTop = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+              const cover = onTop && onTop !== e && !e.contains(onTop) ? describe(onTop) : undefined;
+              groups.set(key, { root, el: describe(e) + part, hint: auditHint(e), colour: st.backgroundColor, ...(fade < 1 ? { opacity: Math.round(fade * 100) / 100 } : {}), ...(cover ? { cover } : {}), size: `${Math.round(r.width)}×${Math.round(r.height)}`, n: 1 });
+            }
           }
         }
       }
@@ -1377,6 +1480,7 @@
       npvInsideRightSidebar: npv ? Boolean(npv.closest(AUDIT_ROOTS.rightSidebar)) : null,
       count: other.length,
       other: other.slice(0, limit),
+      inline: [...inline.values()].slice(0, 20),
       ours,
       vars,
     };
@@ -1650,7 +1754,7 @@
       check("no chip inner layer paints over the chip", !inner, inner ? cs(inner).backgroundColor : undefined, inner);
     }
     // #44: Now Playing cards take The Void's card colour, not the near-black elevated colour
-    const npvCard = document.querySelector("aside.NowPlayingView .main-nowPlayingView-section");
+    const npvCard = document.querySelector(".Root__right-sidebar .main-nowPlayingView-section");
     if (npvCard)
       check("Now Playing cards in the card colour", cs(npvCard).backgroundColor === resolveColour("var(--void-card)"), cs(npvCard).backgroundColor, npvCard);
     // #44: the panel container behind the Queue and Connect paints no second layer
@@ -1660,21 +1764,67 @@
       check("Queue panel container paints no ::before layer", classifyPaint(before, a.hex) === "clear", before, panelBox);
     }
     // #44: rows in the sidebar and Now Playing that hover with the tinted highlight take the accent
-    const sideSet = document.querySelector(':is(.Root__right-sidebar, aside.NowPlayingView) [class*="encore-"][class*="-set"]') || document.querySelector(".Root__right-sidebar, aside.NowPlayingView");
+    const sideSet = document.querySelector('.Root__right-sidebar [class*="encore-"][class*="-set"]') || document.querySelector(".Root__right-sidebar");
     if (sideSet && a.hex) {
       const tinted = resolveColour(cs(sideSet).getPropertyValue("--background-tinted-highlight").trim());
       check("sidebar tinted highlight is the accent at 10 %", isAccentAt(tinted, a.hex, 0.1), `${describe(sideSet)} ${tinted}`, sideSet);
     }
+    // #48: toasts in the elevated colour: the self-test shows one and measures its surface
+    if (Spicetify.showNotification) {
+      Spicetify.showNotification("The Void self-test");
+      await wait(500);
+      const surfaces = [...document.querySelectorAll(".notistack-SnackbarContainer *")].filter(
+        (e) => e.getClientRects().length && classifyPaint(cs(e).backgroundColor, a.hex, {}) !== "clear",
+      );
+      const toast = surfaces[0];
+      if (toast) {
+        const elevated = resolveColour("var(--void-elevated)");
+        const wrong = surfaces.filter((e) => cs(e).backgroundColor !== elevated && classifyPaint(cs(e).backgroundColor, a.hex, {}) !== "accent");
+        check("toasts in the elevated colour", wrong.length === 0, (wrong.length ? wrong : surfaces).slice(0, 3).map((e) => `${describe(e)} ${cs(e).backgroundColor}`), toast);
+      } else check("toasts in the elevated colour", false, "no toast surface found", null);
+    }
+    // #48: announcement popovers (only while one shows) use the elevated colour, not Spotify blue
+    const announce = document.querySelector(".encore-announcement-set");
+    if (announce) {
+      const base = resolveColour(cs(announce).getPropertyValue("--background-base").trim());
+      check("announcement popovers in the elevated colour", base === resolveColour("var(--void-elevated)"), base, announce);
+    }
+    // #44: cards in the right sidebar (Connect's "This computer") take the card colour too
+    if (sideSet) {
+      const elevated = resolveColour(cs(sideSet).getPropertyValue("--background-elevated-base").trim());
+      check("sidebar cards in the card colour", elevated === resolveColour("var(--void-card)"), `${describe(sideSet)} ${elevated}`, sideSet);
+    }
     // #49: scrollbars are thin and in the accent at 30 % (not while hovered or dragged)
     const handle = [...document.querySelectorAll(".os-theme-spotify .os-scrollbar-handle")].find((h) => !h.matches(":hover, :active") && h.getClientRects().length);
     if (handle && a.hex) {
-      const bar = handle.closest(".os-scrollbar");
+      // Thickness is the short side: a horizontal handle's width is its length.
+      const hr = handle.getBoundingClientRect();
+      const thick = Math.round(Math.min(hr.width, hr.height));
       check(
-        "scrollbars thin and in the accent at 30 %",
-        isAccentAt(cs(handle).backgroundColor, a.hex, 0.3) && cs(bar).getPropertyValue("--os-size").trim() === "6px",
-        `${cs(handle).backgroundColor} · size ${cs(bar).getPropertyValue("--os-size").trim()}`,
+        "scrollbars 4 px and in the accent at 30 %",
+        isAccentAt(cs(handle).backgroundColor, a.hex, 0.3) && thick <= 4,
+        `${cs(handle).backgroundColor} · ${thick} px thick`,
         handle,
       );
+    }
+    // #44: carousel arrows (round < > buttons at the ends of a row that scrolls sideways) in the elevated colour
+    const arrow = [...document.querySelectorAll('button[data-testid^="overflow-button-"]')].find((b) => !b.matches(":hover") && b.getClientRects().length);
+    if (arrow) check("carousel arrows in the elevated colour", cs(arrow).backgroundColor === resolveColour("var(--void-elevated)"), `${describe(arrow)} ${cs(arrow).backgroundColor}`, arrow);
+    // #50: icon tags (data-encore-id="tagIcon") in the accent at 10 %
+    const tag = [...document.querySelectorAll('[data-encore-id="tagIcon"]')].find((t) => t.getClientRects().length);
+    if (tag && a.hex) check("icon tags in the accent at 10 %", isAccentAt(cs(tag).backgroundColor, a.hex, 0.1), `${describe(tag)} ${cs(tag).backgroundColor}`, tag);
+    // #50: the discography title row, once stuck, in the sticky colour
+    const disco = document.querySelector(".artist-artistDiscography-topBarScrolled");
+    if (disco) check("discography header in the sticky colour", cs(disco).backgroundColor === resolveColour("var(--void-sticky)"), `${describe(disco)} ${cs(disco).backgroundColor}`, disco);
+    // #50: tinted boxes in the main view (the top search result) in the card colour, not Spotify grey
+    const tinted = [...document.querySelectorAll('.Root__main-view [class*="legacy-box--tinted"]')].find((b) => !b.matches(":hover") && b.getClientRects().length);
+    if (tinted) check("tinted boxes in the card colour", cs(tinted).backgroundColor === resolveColour("var(--void-card)"), `${describe(tinted)} ${cs(tinted).backgroundColor}`, tinted);
+    // #50: the main view hovers in the accent at 10 % (home cards: "New release from", Recents)
+    const mv = document.querySelector(".Root__main-view");
+    if (mv && a.hex) {
+      const hv = ["--background-highlight", "--background-tinted-highlight", "--background-elevated-highlight"].map((v) => resolveColour(cs(mv).getPropertyValue(v).trim()));
+      hv.push(resolveColour("var(--void-card-hover)"));
+      check("main view and cards hover in the accent at 10 %", hv.every((c) => isAccentAt(c, a.hex, 0.1)), hv, mv);
     }
     // #47: outlined buttons (Follow, Start a Jam) in the chip style: accent at 10 %, accent text, no white border
     const outlined = [...document.querySelectorAll(SELECTORS.outlinedButtons)].find((b) => !b.matches(":hover, :disabled") && b.getClientRects().length);
@@ -1743,13 +1893,18 @@
       hashed: Object.fromEntries(HASHED.map((c) => [c, document.getElementsByClassName(c).length])),
       errors: state.errors,
     };
+    // #44/#46: the right sidebar (Queue, Connect, Now Playing) shows nothing in other colours
+    const audit = paintAudit();
+    const sideOther = audit.other.filter((o) => o.root === "rightSidebar" || o.root === "nowPlaying");
+    if (document.querySelector(".Root__right-sidebar"))
+      check("right sidebar: no surfaces in other colours", sideOther.length === 0, sideOther.map((o) => `${o.el} ${o.colour}`));
     const passed = results.filter((r) => r.ok).length;
     step();
     const report = {
       summary: `${passed}/${results.length} passed`,
       failed: results.filter((r) => !r.ok),
       bench: bench ? await benchVariants(2000, step) : undefined,
-      audit: paintAudit(),
+      audit,
       environment,
       results,
     };

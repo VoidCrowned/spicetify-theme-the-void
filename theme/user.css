@@ -336,42 +336,125 @@ main .xCEkyVpabf3oVGmFQVej::after,
 
 /* Your Library and right-sidebar rows (Queue, Connect, Friend Activity, #44): the same hover
    colour (rows may hover with Encore's highlight colour, which every colour set defines again). */
-:is(.Root__nav-bar, .Root__right-sidebar, aside.NowPlayingView),
-:is(.Root__nav-bar, .Root__right-sidebar, aside.NowPlayingView) [class*="encore-"][class*="-set"] {
+:is(.Root__nav-bar, .Root__right-sidebar),
+:is(.Root__nav-bar, .Root__right-sidebar) [class*="encore-"][class*="-set"] {
   --background-highlight: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+  /* Pressed rows (while the mouse button is down, e.g. before a right-click menu opens):
+     the accent at 30 %, like selected rows (Spotify: white at 4 %). */
+  --background-press: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
 }
 
-:is(.Root__nav-bar, .Root__right-sidebar, aside.NowPlayingView) [class*="list-row"] {
+:is(.Root__nav-bar, .Root__right-sidebar) [class*="list-row"] {
   --encore-list-row-hover-bg: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
   --list-row-hover-bg: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+  --encore-list-row-active-bg: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
+  --list-row-active-bg: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
 }
 
-/* Right sidebar and Now Playing (#44): rows that hover with Encore's tinted or elevated
-   highlight (Credits) take the accent at 10 %, pressed 30 %. */
-:is(.Root__right-sidebar, aside.NowPlayingView),
-:is(.Root__right-sidebar, aside.NowPlayingView) [class*="encore-"][class*="-set"] {
+/* Main view (#50): home cards ("New release from", Recents, shelves) hover with Encore's
+   highlight, tinted or elevated colours (Spotify: white at 8–12 %); they hover in the accent
+   at 10 %, like Your Library. */
+.Root__main-view,
+.Root__main-view [class*="encore-"][class*="-set"] {
+  --background-highlight: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+  --background-tinted-highlight: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+  --background-elevated-highlight: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+  --background-press: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
+}
+
+/* Right sidebar: Queue, Connect and Now Playing (#44). Now Playing isn't an
+   aside.NowPlayingView in Spotify 1.3: it lives inside .Root__right-sidebar.
+   - Cards (Now Playing sections, Connect's "This computer"): Spotify fills them with the
+     elevated colour, near-black here; they take The Void's card colour.
+   - Rows that hover with Encore's tinted, elevated or press colours (Credits, devices): the
+     accent at 10 %, pressed or selected 30 %. */
+.Root__right-sidebar,
+.Root__right-sidebar [class*="encore-"][class*="-set"] {
+  --background-elevated-base: var(--void-card) !important;
+  --background-elevated-highlight: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+  --background-elevated-press: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
+  --background-tinted-base: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
   --background-tinted-highlight: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
   --background-tinted-press: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
+  --background-press: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
+}
+
+/* Selected rows (Queue, Connect): the accent at 30 %, like selected track rows. */
+.Root__right-sidebar :is([class*="list-row--selected"], [class*="list-row"][aria-selected="true"]) {
+  --encore-list-row-bg: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
+  --list-row-hover-bg: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
+  --list-row-active-bg: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
+}
+
+.Root__right-sidebar [role="row"][aria-selected="true"] {
+  background-color: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
+}
+
+/* Now Playing's title bar: the sticky colour, like the main view's sticky headers. */
+.main-nowPlayingView-headerContainerV2 {
+  background-color: var(--void-sticky) !important;
+}
+
+/* Announcement popovers (#48, "new feature" hints and similar): Spotify paints them blue
+   (#0d72ea); they take The Void's elevated colour, and their rows hover in the accent. */
+.encore-dark-theme .encore-announcement-set,
+.encore-light-theme .encore-announcement-set,
+.encore-announcement-set {
+  --background-base: var(--void-elevated) !important;
+  --background-highlight: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+  --background-press: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
+  --background-elevated-base: var(--void-elevated) !important;
   --background-elevated-highlight: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
   --background-elevated-press: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
 }
 
-/* Selected rows (Queue): the accent at 30 %, like selected track rows. */
-:is(.Root__right-sidebar, aside.NowPlayingView) [class*="list-row--selected"] {
-  --encore-list-row-bg: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
-  --list-row-hover-bg: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
+/* Toasts (#48, "Added to Liked Songs" and Spicetify notifications): Spotify paints them in
+   Encore's inverted (white) set; they take The Void's elevated colour with light text. */
+.notistack-SnackbarContainer,
+.notistack-SnackbarContainer [class*="encore-"][class*="-set"] {
+  --background-base: var(--void-elevated) !important;
+  --background-highlight: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+  --background-press: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
+  --text-base: #ffffff !important;
+  --text-subdued: #b3b3b3 !important;
+  --essential-base: #ffffff !important;
 }
 
-:is(.Root__right-sidebar, aside.NowPlayingView) [role="row"][aria-selected="true"] {
-  background-color: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
+.notistack-SnackbarContainer [class*="encore-inverted"],
+.notistack-SnackbarContainer [class*="snackbar" i] {
+  background-color: var(--void-elevated) !important;
+  color: #ffffff !important;
+  border-radius: 8px;
+  box-shadow: var(--void-shadow);
 }
 
-/* Now Playing cards (About the artist, Credits, Lyrics): Spotify paints them with the elevated
-   colour (near-black here); they take The Void's card colour instead. The variable is set
-   on an inner container, so it is set on every element inside. */
-aside.NowPlayingView,
-aside.NowPlayingView [class] {
-  --section-background-base: var(--void-card) !important;
+/* Light boxes (#48): Encore's light theme paints elevated boxes and some dialogs white
+   (toasts, "Delete from Your Library?"); they take The Void's elevated colour with light text.
+   Sets nested inside define the light text colours again, so the base set gets them too. */
+.encore-light-theme[class*="legacy-box--elevated"],
+.notistack-SnackbarContainer .encore-light-theme,
+.ReactModalPortal .encore-light-theme,
+.ReactModalPortal .encore-light-theme .encore-base-set {
+  --background-base: var(--void-elevated) !important;
+  --background-elevated-base: var(--void-elevated) !important;
+  --text-base: #ffffff !important;
+  --text-subdued: #b3b3b3 !important;
+  --essential-base: #ffffff !important;
+  --essential-subdued: #b3b3b3 !important;
+  background-color: var(--void-elevated) !important;
+  color: #ffffff !important;
+}
+
+/* Dialogs and Spicetify's popups (track credits): The Void's elevated colour, rounded, with
+   the panel shadow. */
+.main-trackCreditsModal-container {
+  background-color: var(--void-elevated) !important;
+}
+
+.GenericModal__overlay > [role="dialog"],
+.main-trackCreditsModal-container {
+  border-radius: 8px;
+  box-shadow: var(--void-shadow);
 }
 
 /* The panel container behind the Queue and Connect paints its colour a second time on a
@@ -414,11 +497,13 @@ aside.NowPlayingView [class] {
    at 50 %, accent at 10 % with bold accent text; selected, hovered or pressed: filled with the
    accent and white-ish text. The border is an inset shadow, so they keep their size. Text
    colours go through Encore's variables too, because the label is a child with its own colour.
-   Outlined buttons are matched by Encore id and by their versioned class name. */
+   Outlined buttons are matched by Encore id and by their versioned class name; text buttons
+   in dialogs (Cancel) get the same style. */
 [data-encore-id="chip"],
 [class*="-chip-clear"],
 [data-encore-id="buttonSecondary"],
-[class*="-legacy-button-secondary"] {
+[class*="-legacy-button-secondary"],
+.ReactModalPortal [data-encore-id="buttonTertiary"] {
   --void-chip-text: var(--spice-button);
   --text-base: var(--void-chip-text) !important;
   --text-subdued: var(--void-chip-text) !important;
@@ -433,7 +518,8 @@ aside.NowPlayingView [class] {
 [data-encore-id="chip"] *,
 [class*="-chip-clear"] *,
 [data-encore-id="buttonSecondary"] *,
-[class*="-legacy-button-secondary"] * {
+[class*="-legacy-button-secondary"] *,
+.ReactModalPortal [data-encore-id="buttonTertiary"] * {
   color: inherit !important;
   font-weight: inherit !important;
 }
@@ -443,14 +529,14 @@ aside.NowPlayingView [class] {
 [data-encore-id="chip"]:active,
 [class*="-chip-clear"]:hover,
 [class*="-chip-clear"]:active,
-:is([data-encore-id="buttonSecondary"], [class*="-legacy-button-secondary"]):is(:hover, :active):not(:disabled, [aria-disabled="true"]) {
+:is([data-encore-id="buttonSecondary"], [class*="-legacy-button-secondary"], .ReactModalPortal [data-encore-id="buttonTertiary"]):is(:hover, :active):not(:disabled, [aria-disabled="true"]) {
   --void-chip-text: var(--void-on-accent-text);
   background-color: var(--spice-button) !important;
   box-shadow: inset 0 0 0 2px var(--spice-button) !important;
 }
 
 /* Outlined buttons draw their outline as a border: the inset shadow replaces it. */
-:is([data-encore-id="buttonSecondary"], [class*="-legacy-button-secondary"]) {
+:is([data-encore-id="buttonSecondary"], [class*="-legacy-button-secondary"], .ReactModalPortal [data-encore-id="buttonTertiary"]) {
   border-color: transparent !important;
 }
 
@@ -648,7 +734,7 @@ aside.NowPlayingView [class] {
   display: none;
 }
 
-/* Run self-test (left), Reset (middle), Apply (right) */
+/* Run self-test and Audit in 5 s (left), Reset (middle), Apply (right) */
 .void-buttons {
   display: flex;
   gap: 10px;
@@ -796,13 +882,13 @@ html:not(.fullscreen) body.void-wc:not(.video-full-window)::after {
 /* ---------- Polish (#9): cleaner home, cards, panels, top bar ---------- */
 :root {
   --void-card: rgba(0, 0, 0, 0.3);
-  --void-card-hover: rgba(0, 0, 0, 0.45);
+  /* Hovered cards: the accent at 10 %, exactly like hovered Library rows and Encore cards (#50) */
+  --void-card-hover: color-mix(in srgb, var(--spice-button) 10%, transparent);
   --void-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
 }
 
 body.void-solid {
   --void-card: rgba(255, 255, 255, 0.05);
-  --void-card-hover: rgba(255, 255, 255, 0.09);
 }
 
 /* Panels stand apart from the background with a soft shadow (static: painted once). */
@@ -928,11 +1014,209 @@ body.void-solid {
 }
 
 /* ---------- Scrollbars (#49) ----------
-   Thin and in the accent: 30 % at rest, 50 % hovered, 70 % while dragged (Spotify: white at
-   30/50/70 %, 8 px). Spotify's scrollbars are OverlayScrollbars, styled through its variables. */
+   Thin and in the accent: 4 px and 30 % at rest, 8 px and 50 % hovered, 70 % while dragged
+   (Spotify: white at 30/50/70 %, always 8 px). Spotify's scrollbars are OverlayScrollbars, styled through its variables. */
 .os-theme-spotify.os-scrollbar {
-  --os-size: 6px !important;
+  --os-size: 10px !important;
+  --os-handle-perpendicular-size: 40% !important;
+  --os-handle-perpendicular-size-hover: 80% !important;
+  --os-handle-perpendicular-size-active: 80% !important;
   --os-handle-bg: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
   --os-handle-bg-hover: color-mix(in srgb, var(--spice-button) 50%, transparent) !important;
   --os-handle-bg-active: color-mix(in srgb, var(--spice-button) 70%, transparent) !important;
+}
+
+/* Your Library's filter field: dark see-through like the search bar (#50), accent ring on focus. */
+.x-filterBox-filterInput {
+  background-color: rgba(0, 0, 0, 0.35) !important;
+}
+
+.x-filterBox-filterInput:focus {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--spice-button) 50%, transparent) !important;
+}
+
+/* Carousel arrows (overflow-button-start/end, e.g. in Now Playing): the elevated colour,
+   accent on hover (Spotify: black at 54 %). */
+button[data-testid^="overflow-button-"] {
+  background-color: var(--void-elevated) !important;
+}
+
+button[data-testid^="overflow-button-"]:hover {
+  background-color: color-mix(in srgb, var(--spice-button) 30%, var(--void-elevated)) !important;
+}
+
+/* Tags ("Song", "Album" in search results) and icon tags: the accent at 10 % like the chips
+   (Spotify: white at 7 %). */
+[data-encore-id="tagIcon"],
+[data-encore-id="tag"] {
+  background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+}
+
+/* White primary buttons (Encore's inverted light set, e.g. on the home page): filled with
+   the accent like the other primary buttons (Spotify: white with black text). */
+[class*="-button-primary__inner"].encore-inverted-light-set {
+  background-color: var(--spice-button) !important;
+  color: var(--void-on-accent-text) !important;
+  --text-base: var(--void-on-accent-text) !important;
+  --essential-base: var(--void-on-accent-text) !important;
+}
+
+:hover > [class*="-button-primary__inner"].encore-inverted-light-set {
+  background-color: var(--spice-button-active) !important;
+}
+
+/* Settings (#50): toggles dark see-through when off and in the accent when on; the zoom
+   switch's track dark see-through (Spotify: greys). */
+.x-toggle-indicatorWrapper {
+  background-color: rgba(0, 0, 0, 0.35) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+.x-toggle-input:checked ~ .x-toggle-indicatorWrapper {
+  background-color: var(--spice-button) !important;
+  box-shadow: none;
+}
+
+.x-settings-zoomRadioGroup::before {
+  background-color: rgba(0, 0, 0, 0.35) !important;
+}
+
+/* Tinted boxes in the main view (#50: the top search result card): The Void's card colour,
+   the accent at 10 % on hover (Spotify: white at 7 %, set inline through a variable). */
+.Root__main-view [class*="legacy-box--tinted"] {
+  background-color: var(--void-card) !important;
+}
+
+.Root__main-view [class*="legacy-box--tinted"]:is(:hover, :focus-within) {
+  background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+}
+
+/* Extension menus fixed to the page (Gradient Bars' top-bar menu, role="menu"): The Void's
+   elevated colour, rows hover in the accent at 10 % like Spotify's menus. */
+body > [role="menu"][id$="-menu"] {
+  background-color: var(--void-elevated) !important;
+}
+
+body > [role="menu"][id$="-menu"] > :is(button, [role="menuitem"]):is(:hover, :focus-visible) {
+  background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+}
+
+/* Artist pick: the comment bubble over the picture is white with light text in Spotify; it
+   takes The Void's elevated colour with white text (#50). */
+[data-testid="artist-pick-with-background-container"] section {
+  background-color: var(--void-elevated) !important;
+  color: #ffffff !important;
+  --text-base: #ffffff !important;
+  --text-subdued: #b3b3b3 !important;
+}
+
+/* Artist page (#50): Release countdown, You Liked and the Artist pick have no hover in
+   Spotify; they hover in the accent at 10 % like cards. All three share one grid item, so
+   the tint goes on its columns; columns holding regular cards keep the cards' own hover.
+   The Artist pick is a picture, so its tint is a layer on top. */
+/* has: the columns are hashed divs; only those without cards or the Artist pick get a hover */
+[data-testid="artist-page"] .main-gridContainer-gridContainer > * > :not(:has(.main-card-card, [data-testid="artist-pick-with-background-container"])) {
+  border-radius: 8px;
+  transition: background-color 0.15s ease;
+}
+
+/* has: same columns as above, hovered */
+[data-testid="artist-page"] .main-gridContainer-gridContainer > * > :not(:has(.main-card-card, [data-testid="artist-pick-with-background-container"])):hover {
+  background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+}
+
+[data-testid="artist-pick-with-background-container"] {
+  position: relative;
+}
+
+[data-testid="artist-pick-with-background-container"]:hover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: color-mix(in srgb, var(--spice-button) 10%, transparent);
+  pointer-events: none;
+}
+
+/* Search popup (Ctrl+K, #48): its header and field are solid near-black and white in
+   Spotify (hashed names, Spotify 1.3.x). The header takes the elevated colour; the field is
+   dark see-through like the search bar, with light text and an accent ring on focus. */
+.aYrGezWPyZz_XsNgtAtu {
+  background-color: var(--void-elevated) !important;
+}
+
+.LoCG83D_ga0ep6hpAjKw {
+  background-color: rgba(0, 0, 0, 0.35) !important;
+  color: #ffffff !important;
+  --text-base: #ffffff !important;
+  --text-subdued: #b3b3b3 !important;
+  --essential-base: #ffffff !important;
+  --essential-subdued: #b3b3b3 !important;
+}
+
+.LoCG83D_ga0ep6hpAjKw input {
+  color: #ffffff !important;
+}
+
+.LoCG83D_ga0ep6hpAjKw:focus-within {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--spice-button) 50%, transparent) !important;
+}
+
+/* Red buttons for destructive actions (Delete in "Delete from Your Library?", #48): the chip
+   style in the terminal palette's red (#AD0041) instead of Spotify's filled red: red border
+   at 50 %, red at 10 % with red text; hovered or pressed: filled red with white-ish text. */
+[class*="-button-primary__inner"].encore-negative-set {
+  --void-danger: #ad0041;
+  --text-base: var(--void-danger) !important;
+  --essential-base: var(--void-danger) !important;
+  background-color: color-mix(in srgb, var(--void-danger) 10%, transparent) !important;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--void-danger) 50%, transparent) !important;
+  color: var(--void-danger) !important;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+:is(:hover, :active) > [class*="-button-primary__inner"].encore-negative-set {
+  --text-base: #f5f5f5 !important;
+  --essential-base: #f5f5f5 !important;
+  background-color: var(--void-danger) !important;
+  box-shadow: inset 0 0 0 2px var(--void-danger) !important;
+  color: #f5f5f5 !important;
+}
+
+/* Discography (#50): the title row that sticks under the top bar ("Die drei ???", filter and
+   sort) has no background in Spotify; it takes the sticky colour, like the top bar strip
+   above it, which Spotify darkens with black at 60 % on this page. */
+.artist-artistDiscography-topBar.artist-artistDiscography-topBarScrolled,
+.main-topBar-overlay {
+  background-color: var(--void-sticky) !important;
+}
+
+/* Dialog buttons (#48): a dialog focuses its main button when it opens, and Spotify draws a
+   white and blue focus ring around it. Buttons in dialogs show no extra ring; keyboard focus
+   turns their own outline solid instead. */
+.ReactModalPortal [data-encore-id^="button"]:focus-visible::after,
+.ReactModalPortal [data-encore-id^="button"]:focus::after {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.ReactModalPortal [data-encore-id^="button"]:focus {
+  outline: none !important;
+}
+
+/* Keyboard focus: the button's own outline turns solid instead of a second ring around it. */
+.ReactModalPortal [data-encore-id="buttonTertiary"]:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--spice-button) !important;
+}
+
+.ReactModalPortal :focus-visible > [class*="-button-primary__inner"].encore-negative-set {
+  box-shadow: inset 0 0 0 2px var(--void-danger) !important;
+}
+
+/* Spotify's text buttons have no padding: in the chip style Cancel would be a small circle.
+   It gets the size of the button next to it (48 px tall, 32 px either side). */
+.ReactModalPortal [data-encore-id="buttonTertiary"] {
+  min-block-size: 48px;
+  padding-inline: 32px !important;
+  border-radius: 9999px !important;
 }
