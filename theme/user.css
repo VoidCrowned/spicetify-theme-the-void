@@ -1772,3 +1772,15 @@ generic-modal .GenericModal {
 .JLdZjdFwZcZ8FUp0TVBj.z87tQPAXub4rXqKWLagD [class*="-button-primary__inner"] {
   background-color: var(--void-soft-active) !important;
 }
+
+/* Invite collaborators (the round person-with-a-plus button beside the profile picture in a
+   playlist header, #70): the soft style like the other buttons, still round (Spotify: white
+   at 7 %, brighter on hover). */
+.YB45tI2t66dk7MSw49K0 {
+  background-color: var(--void-soft-hover) !important;
+  border-radius: 50%;
+}
+
+.YB45tI2t66dk7MSw49K0:is(:hover, :active, :focus-visible) {
+  background-color: var(--void-soft-active) !important;
+}

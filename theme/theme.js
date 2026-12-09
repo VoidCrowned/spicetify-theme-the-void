@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.5.6";
+  const VERSION = "1.5.7";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1923,6 +1923,23 @@
         check("Delete dialog, Mix and opened library item in the theme style", wrong.length === 0, wrong.length ? wrong : undefined);
       } finally {
         fx.remove();
+      }
+    }
+    // #70: Invite collaborators in a playlist header in the soft style (a hidden copy when none is on screen)
+    if (a.hex) {
+      let invite = document.querySelector(".YB45tI2t66dk7MSw49K0");
+      const copy = !invite && document.createElement("button");
+      if (copy) {
+        copy.className = "YB45tI2t66dk7MSw49K0 encore-base-set";
+        copy.style.cssText = "position:fixed;left:-9999px;top:0;width:24px;height:24px;visibility:hidden;pointer-events:none";
+        document.body.append(copy);
+        invite = copy;
+      }
+      try {
+        const st = cs(invite);
+        check("Invite collaborators button in the accent at 15 %, round", isAccentAt(st.backgroundColor, a.hex, 0.15) && parseFloat(st.borderTopLeftRadius) >= 12, `${st.backgroundColor} ${st.borderTopLeftRadius}`);
+      } finally {
+        if (copy) copy.remove();
       }
     }
     // #68: no pills and no oversized text buttons (icon buttons, with an aria-label, stay round)
