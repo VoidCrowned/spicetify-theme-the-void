@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.4.1";
+  const VERSION = "1.4.2";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -990,6 +990,16 @@
 
     function syncAll() {
       controls.forEach((c) => c.sync());
+      // #60: a custom or Off accent previews in this window straight away; Apply makes it stick
+      const previewHex = draft.accentSource === "custom" ? normaliseHex(draft.accentColour) : draft.accentSource === "off" ? SPOTIFY_GREEN : null;
+      for (const [name, value] of Object.entries({
+        "--spice-button": previewHex,
+        "--spice-button-active": previewHex,
+        "--void-on-accent-text": previewHex && textOnAccent(previewHex),
+      })) {
+        if (value) content.style.setProperty(name, value);
+        else content.style.removeProperty(name);
+      }
       panelOpacityControl.input.disabled = panelOpacityControl.number.disabled = draft.panels === "solid";
       applyButton.disabled = JSON.stringify(validateSettings(draft)) === JSON.stringify(settings);
     }
@@ -1814,6 +1824,12 @@
     // #50: icon tags (data-encore-id="tagIcon") in the accent at 10 %
     const tag = [...document.querySelectorAll('[data-encore-id="tagIcon"]')].find((t) => t.getClientRects().length);
     if (tag && a.hex) check("icon tags in the accent at 10 %", isAccentAt(cs(tag).backgroundColor, a.hex, 0.1), `${describe(tag)} ${cs(tag).backgroundColor}`, tag);
+    // #60: the settings window previews its draft accent (custom or Off), or uses the live one
+    const win = document.querySelector(".void-settings");
+    if (win) {
+      const own = win.style.getPropertyValue("--spice-button");
+      check("settings window previews the draft accent", !own || normaliseHex(own) !== null, own || "live accent", win);
+    }
     // #58: settings sliders drawn by the theme (no browser track), their fill matching the value
     const range = document.querySelector(".void-settings .void-range");
     if (range) {
