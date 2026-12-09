@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.5.0";
+  const VERSION = "1.5.1";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -905,17 +905,19 @@
     let resetArmed = 0;
     const resetButton = el("button", { class: "void-button", type: "button", textContent: "Reset" });
     resetButton.addEventListener("click", () => {
+      const disarm = () => {
+        resetArmed = 0;
+        resetButton.textContent = "Reset";
+        resetButton.classList.remove("void-button--danger");
+      };
       if (!resetArmed) {
         resetButton.textContent = "Click again to reset";
-        resetArmed = setTimeout(() => {
-          resetArmed = 0;
-          resetButton.textContent = "Reset";
-        }, 3000);
+        resetButton.classList.add("void-button--danger"); // red like Delete (#66)
+        resetArmed = setTimeout(disarm, 3000);
         return;
       }
       clearTimeout(resetArmed);
-      resetArmed = 0;
-      resetButton.textContent = "Reset";
+      disarm();
       urlError("");
       setDraft({ ...DEFAULTS }); // still needs Apply
     });
@@ -1584,7 +1586,8 @@
     if (settings.accentSource !== "off") check("no Spotify green left", green.length === 0, green.length ? green : undefined);
     const equaliser = document.querySelector('img[src*="equaliser" i], img[src*="equalizer" i]');
     if (!equaliser && state.accent.hex && window.Spicetify?.Player?.isPlaying?.()) {
-      const gifs = [...document.querySelectorAll('img[src*=".gif" i]')].map((i) => i.src);
+      // Only Spotify's own GIFs count: Marketplace cards show snippet previews as GIFs (#66)
+      const gifs = [...document.querySelectorAll('img[src*=".gif" i]')].filter((i) => !i.closest('[class*="marketplace"], #marketplace-readme')).map((i) => i.src);
       if (gifs.length) check("playing indicator found", false, gifs.slice(0, 3));
     }
     if (equaliser) check("playing indicator is drawn in the accent", cs(equaliser).content.includes("data:image/svg+xml"), cs(equaliser).content.slice(0, 60), equaliser);
@@ -1837,6 +1840,54 @@
       const fill = parseFloat(range.style.getPropertyValue("--void-fill"));
       check("settings sliders like the volume bar", cs(range).appearance === "none" && Math.abs(fill - want) < 0.5, `${cs(range).appearance} · fill ${fill}% for ${want}%`, range);
     }
+    // #66: Spicetify Marketplace and the armed Reset in the theme style, checked on a hidden
+    // copy of their markup (Marketplace's page and settings window are rarely open during a test)
+    if (a.hex) {
+      const fx = document.createElement("div");
+      fx.style.cssText = "position:fixed;left:-9999px;top:0;visibility:hidden;pointer-events:none";
+      fx.innerHTML =
+        '<div class="marketplace-header"><a class="marketplace-tabBar-headerItemLink marketplace-tabBar-active">t</a>' +
+        '<div class="searchbar--bar__wrapper"><input class="searchbar-bar"></div>' +
+        '<div class="Dropdown-root is-open"><div class="Dropdown-control">b</div><div class="Dropdown-menu"><div class="Dropdown-option is-selected">b</div></div></div></div>' +
+        '<div id="marketplace-config-container"><div class="settings-block-top"><label><input type="checkbox" checked class="toggle-module__toggle-input___t_marketplace">' +
+        '<span class="toggle-module__toggle-indicator-wrapper___t_marketplace"><span class="toggle-module__toggle-indicator___t_marketplace"></span></span></label></div>' +
+        '<div class="settings-block"><div data-rfd-draggable-id="on">on</div><div data-rfd-draggable-id="off" style="text-decoration: line-through">off</div></div>' +
+        '<div class="settings-block"><button class="button-module__button___t_marketplace">reset</button></div>' +
+        '<div class="settings-block"><button class="button-module__button___t_marketplace">open</button></div></div>' +
+        '<button class="void-button void-button--danger">armed</button>' +
+        '<div class="GenericModal spicetify-popup"></div>';
+      document.body.append(fx);
+      try {
+        const q = (sel) => fx.querySelector(sel);
+        const bg = (sel) => cs(q(sel)).backgroundColor;
+        const danger = "#ad0041";
+        const mp = {
+          "active tab": isAccentAt(bg(".marketplace-tabBar-active"), a.hex, 0.5),
+          "search field": bg(".searchbar-bar") === "rgba(0, 0, 0, 0.35)",
+          "sort box open": isAccentAt(bg(".Dropdown-control"), a.hex, 0.1),
+          "sort menu": bg(".Dropdown-menu") === resolveColour("var(--void-elevated)"),
+          "popup window": bg(".GenericModal") === resolveColour("var(--void-elevated)"),
+          "chosen sort option": isAccentAt(bg(".Dropdown-option"), a.hex, 0.3),
+          "switch on": isAccentAt(bg('[class*="toggle-indicator-wrapper"]'), a.hex, 1),
+          "tab box shown": isAccentAt(bg('[data-rfd-draggable-id="on"]'), a.hex, 0.1),
+          "tab box hidden": isAccentAt(bg('[data-rfd-draggable-id="off"]'), danger, 0.1),
+          "button": isAccentAt(bg(".settings-block:last-child button"), a.hex, 0.1),
+          "Reset button": isAccentAt(bg(".settings-block-top + .settings-block + .settings-block button"), danger, 0.1),
+        };
+        const wrong = Object.keys(mp).filter((k) => !mp[k]);
+        check("Marketplace in the theme style", wrong.length === 0, wrong.length ? wrong : undefined);
+        check("armed Reset is red like Delete", isAccentAt(bg(".void-button--danger"), danger, 0.1), bg(".void-button--danger"));
+      } finally {
+        fx.remove();
+      }
+    }
+    // #66, on the real Marketplace page when it is open
+    const mpTab = document.querySelector(".marketplace-tabBar-active");
+    if (mpTab && a.hex) check("Marketplace: active tab in the accent at 50 %", isAccentAt(cs(mpTab).backgroundColor, a.hex, 0.5), cs(mpTab).backgroundColor, mpTab);
+    const mpSearch = [...document.querySelectorAll(".searchbar-bar")].find((e) => !e.matches(":hover, :focus"));
+    if (mpSearch) check("Marketplace: search field is dark see-through", cs(mpSearch).backgroundColor === "rgba(0, 0, 0, 0.35)", cs(mpSearch).backgroundColor, mpSearch);
+    const mpHeader = document.querySelector(".marketplace-header");
+    if (mpHeader) check("Marketplace: header in the sticky colour", cs(mpHeader).backgroundColor === resolveColour("var(--void-sticky)"), cs(mpHeader).backgroundColor, mpHeader);
     // #50: the discography title row, once stuck, in the sticky colour
     const disco = document.querySelector(".artist-artistDiscography-topBarScrolled");
     if (disco) check("discography header in the sticky colour", cs(disco).backgroundColor === resolveColour("var(--void-sticky)"), `${describe(disco)} ${cs(disco).backgroundColor}`, disco);
