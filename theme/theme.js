@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.3.4";
+  const VERSION = "1.3.5";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1292,13 +1292,14 @@
   // paints a background The Void didn't choose. Run __void.audit() in DevTools: it copies the
   // JSON. Entries are grouped by element, part and colour; `hint` is the nearest ancestor with
   // a stable name (data-testid, data-encore-id or a readable class), to write a selector from.
+  // Most specific first: an element counts for the first root that contains it.
   const AUDIT_ROOTS = {
-    rightSidebar: ".Root__right-sidebar",
+    popups: '[role="dialog"], .main-popper-container, [data-tippy-root], .encore-announcement-set, .notistack-SnackbarContainer, #context-menu',
     nowPlaying: "aside.NowPlayingView",
+    rightSidebar: ".Root__right-sidebar",
     navBar: ".Root__nav-bar",
     mainView: ".Root__main-view",
     playerBar: ".Root__now-playing-bar",
-    popups: '[role="dialog"], .main-popper-container, [data-tippy-root], .encore-announcement-set, .notistack-SnackbarContainer, #context-menu',
   };
   const AUDIT_VARS = [
     "--background-base",
@@ -1647,6 +1648,22 @@
       }
       const inner = [...document.querySelectorAll(`${SELECTORS.chips} [class*="chip__inner"]`)].find((e) => cs(e).backgroundColor !== "rgba(0, 0, 0, 0)");
       check("no chip inner layer paints over the chip", !inner, inner ? cs(inner).backgroundColor : undefined, inner);
+    }
+    // #44: Now Playing cards take The Void's card colour, not the near-black elevated colour
+    const npvCard = document.querySelector("aside.NowPlayingView .main-nowPlayingView-section");
+    if (npvCard)
+      check("Now Playing cards in the card colour", cs(npvCard).backgroundColor === resolveColour("var(--void-card)"), cs(npvCard).backgroundColor, npvCard);
+    // #44: the panel container behind the Queue and Connect paints no second layer
+    const panelBox = document.getElementById("Desktop_PanelContainer_Id");
+    if (panelBox) {
+      const before = getComputedStyle(panelBox, "::before").backgroundColor;
+      check("Queue panel container paints no ::before layer", classifyPaint(before, a.hex) === "clear", before, panelBox);
+    }
+    // #44: rows in the sidebar and Now Playing that hover with the tinted highlight take the accent
+    const sideSet = document.querySelector(':is(.Root__right-sidebar, aside.NowPlayingView) [class*="encore-"][class*="-set"]') || document.querySelector(".Root__right-sidebar, aside.NowPlayingView");
+    if (sideSet && a.hex) {
+      const tinted = resolveColour(cs(sideSet).getPropertyValue("--background-tinted-highlight").trim());
+      check("sidebar tinted highlight is the accent at 10 %", isAccentAt(tinted, a.hex, 0.1), `${describe(sideSet)} ${tinted}`, sideSet);
     }
     // #49: scrollbars are thin and in the accent at 30 % (not while hovered or dragged)
     const handle = [...document.querySelectorAll(".os-theme-spotify .os-scrollbar-handle")].find((h) => !h.matches(":hover, :active") && h.getClientRects().length);

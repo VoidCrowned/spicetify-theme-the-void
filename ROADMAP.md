@@ -11,7 +11,7 @@ Tracking: [#51](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/5
 - [x] Self-test: paint audit lists surfaces still in Spotify's colours ([#46](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/46))
 - [x] Outlined buttons in the chip style ([#47](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/47))
 - [ ] Popups, toasts and dialogs in the elevated colour ([#48](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/48))
-- [ ] Thin accent scrollbars ([#49](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/49))
+- [x] Thin accent scrollbars ([#49](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/49))
 - [ ] Pages: artist, search and settings in the theme style ([#50](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/50))
 - [ ] Test build checked
 
