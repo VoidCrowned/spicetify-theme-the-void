@@ -993,3 +993,16 @@ button[data-testid^="overflow-button-"]:hover {
 [data-encore-id="tagIcon"] {
   background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
 }
+
+/* White primary buttons (Encore's inverted light set, e.g. on the home page): filled with
+   the accent like the other primary buttons (Spotify: white with black text). */
+[class*="-button-primary__inner"].encore-inverted-light-set {
+  background-color: var(--spice-button) !important;
+  color: var(--void-on-accent-text) !important;
+  --text-base: var(--void-on-accent-text) !important;
+  --essential-base: var(--void-on-accent-text) !important;
+}
+
+:hover > [class*="-button-primary__inner"].encore-inverted-light-set {
+  background-color: var(--spice-button-active) !important;
+}
