@@ -4,7 +4,8 @@ Mirrors the [milestones](https://github.com/VoidCrowned/spicetify-theme-the-void
 
 ## In progress: v1.4
 
-- [ ] Track rows hover in the accent like Your Library ([#42](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/42))
+- [x] Track rows hover in the accent like Your Library ([#42](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/42))
+- [ ] Right sidebar: Queue and Connect rows hover in the accent ([#44](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/44))
 
 ## Done: v1.3 (8 Dec 2026)
 
