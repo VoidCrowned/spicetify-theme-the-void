@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.3.5";
+  const VERSION = "1.3.6";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1664,6 +1664,12 @@
     if (sideSet && a.hex) {
       const tinted = resolveColour(cs(sideSet).getPropertyValue("--background-tinted-highlight").trim());
       check("sidebar tinted highlight is the accent at 10 %", isAccentAt(tinted, a.hex, 0.1), `${describe(sideSet)} ${tinted}`, sideSet);
+    }
+    // #48: announcement popovers (only while one shows) use the elevated colour, not Spotify blue
+    const announce = document.querySelector(".encore-announcement-set");
+    if (announce) {
+      const base = resolveColour(cs(announce).getPropertyValue("--background-base").trim());
+      check("announcement popovers in the elevated colour", base === resolveColour("var(--void-elevated)"), base, announce);
     }
     // #49: scrollbars are thin and in the accent at 30 % (not while hovered or dragged)
     const handle = [...document.querySelectorAll(".os-theme-spotify .os-scrollbar-handle")].find((h) => !h.matches(":hover, :active") && h.getClientRects().length);

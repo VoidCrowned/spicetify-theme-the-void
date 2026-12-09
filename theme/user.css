@@ -374,6 +374,25 @@ aside.NowPlayingView [class] {
   --section-background-base: var(--void-card) !important;
 }
 
+/* Announcement popovers (#48, "new feature" hints and similar): Spotify paints them blue
+   (#0d72ea); they take The Void's elevated colour, and their rows hover in the accent. */
+.encore-dark-theme .encore-announcement-set,
+.encore-light-theme .encore-announcement-set,
+.encore-announcement-set {
+  --background-base: var(--void-elevated) !important;
+  --background-highlight: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+  --background-press: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
+  --background-elevated-base: var(--void-elevated) !important;
+  --background-elevated-highlight: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+  --background-elevated-press: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
+}
+
+/* Dialogs: The Void's elevated colour, rounded, with the panel shadow. */
+.GenericModal__overlay > [role="dialog"] {
+  border-radius: 8px;
+  box-shadow: var(--void-shadow);
+}
+
 /* The panel container behind the Queue and Connect paints its colour a second time on a
    ::before layer. */
 #Desktop_PanelContainer_Id::before {
