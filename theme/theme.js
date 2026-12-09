@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.5.4";
+  const VERSION = "1.5.5";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1681,7 +1681,7 @@
     if (chipRow && settings.panels !== "solid")
       check("home chip row has the sticky colour", cs(chipRow).backgroundColor === "rgba(10, 10, 10, 0.9)", cs(chipRow).backgroundColor, chipRow);
     // #32: Your Library rows hover in the accent at 10 % (read from the row's hover variable)
-    const libRow = document.querySelector('.Root__nav-bar [class*="list-row"]');
+    const libRow = [...document.querySelectorAll('.Root__nav-bar [class*="list-row"]')].find((e) => !e.closest('[aria-selected="true"]'));
     if (libRow && a.hex) {
       const hoverVar = cs(libRow).getPropertyValue("--list-row-hover-bg").trim();
       const probe = document.createElement("div");
@@ -1881,11 +1881,51 @@
         fx.remove();
       }
     }
+    // #68: the Delete dialog, Mix (mixing on) and the opened Your Library item, checked on a
+    // hidden copy of Spotify's markup with its own class names (rarely all on screen at once)
+    if (a.hex) {
+      const pre = (document.querySelector('[class*="-legacy-button"]')?.className.match(/\b(e-\d+)-legacy-button/) || [, "e-101111"])[1];
+      const fx = document.createElement("div");
+      fx.className = "encore-dark-theme";
+      fx.style.cssText = "position:fixed;left:-9999px;top:0;width:420px;visibility:hidden;pointer-events:none";
+      fx.innerHTML = (
+        '<div class="ReactModalPortal"><div class="ws75WpCu1I3VNljz9q92">' +
+        '<button data-encore-id="buttonTertiary" class="P-legacy-button P-legacy-button-tertiary P-overflow-wrap-anywhere P-button-tertiary--condensed-all gPxyKHmjWXsxHY8LmKYb">Cancel</button>' +
+        '<button data-encore-id="buttonPrimary" aria-label="Delete" class="P-legacy-button-primary P-legacy-button gPxyKHmjWXsxHY8LmKYb"><span class="P-overflow-wrap-anywhere P-button-primary__inner encore-negative-set P-legacy-button--medium">Delete</span></button>' +
+        '</div></div>' +
+        '<div class="mcHtqVaH2QNUgU8BnAaK"><div class="Jr8xZPU01ZCoIXHMcyBu Q1xHvTwFIO049L6xwUrF"><div class="JIqCOijixAeXgc0t6i4D"></div><div class="GJ0slYMHZTSDEsW1VHE1"></div></div>' +
+        '<button data-encore-id="buttonSecondary" class="P-legacy-button P-legacy-button-secondary JLOqv2dPTfya55YRGzCu">Mix</button></div>' +
+        '<div class="main-yourLibraryX-listItem" aria-selected="true"><div class="P-list-row P-list-row--interactive P-variant--tinted">2L2</div></div>'
+      ).replaceAll("P-", `${pre}-`);
+      document.body.append(fx);
+      try {
+        const q = (sel) => fx.querySelector(sel);
+        const h = (sel) => Math.round(q(sel).getBoundingClientRect().height);
+        const radius = (sel) => parseFloat(cs(q(sel)).borderTopLeftRadius) || 0;
+        const del = '[class*="-button-primary__inner"]';
+        const row = '[class*="-variant--tinted"]';
+        const flat = ["--encore-container-hover-bg", "--encore-container-active-bg", "--list-row-hover-bg", "--list-row-active-bg", "--background-tinted-highlight"].filter((v) => cs(q(row)).getPropertyValue(v).trim() !== "transparent");
+        const sp = {
+          "Delete is a rounded box": radius(del) <= 8,
+          "Delete at most 36 px tall": h(del) <= 36,
+          "Delete is red at 15 %": isAccentAt(cs(q(del)).backgroundColor, "#ad0041", 0.15),
+          "Cancel at most 36 px tall": h('[data-encore-id="buttonTertiary"]') <= 36,
+          "Mix: no round glow behind it": cs(q(".Jr8xZPU01ZCoIXHMcyBu")).display === "none",
+          "Mix on is the accent at 30 %": isAccentAt(cs(q(".JLOqv2dPTfya55YRGzCu")).backgroundColor, a.hex, 0.3),
+          "opened library item is the accent at 30 %": isAccentAt(cs(q(".main-yourLibraryX-listItem")).backgroundColor, a.hex, 0.3),
+          [`opened library item has no hover colour (${flat.join(", ")})`]: flat.length === 0 && cs(q(row)).backgroundColor === "rgba(0, 0, 0, 0)",
+        };
+        const wrong = Object.keys(sp).filter((k) => !sp[k]);
+        check("Delete dialog, Mix and opened library item in the theme style", wrong.length === 0, wrong.length ? wrong : undefined);
+      } finally {
+        fx.remove();
+      }
+    }
     // #68: no pills and no oversized text buttons (icon buttons, with an aria-label, stay round)
     {
       const textButtons = [
         ...document.querySelectorAll(
-          '[data-encore-id="chip"], :not([aria-label]) > [class*="-button-primary__inner"], [data-encore-id="buttonSecondary"]:not([aria-label]), .ReactModalPortal [data-encore-id="buttonTertiary"]:not([aria-label]), .void-button, .void-seg button, .marketplace-tabBar-headerItemLink, [class*="button-module__button___"][class*="_marketplace"]:not([class*="circle"])'
+          '[data-encore-id="chip"], :not([aria-label]) > [class*="-button-primary__inner"], .ReactModalPortal [data-encore-id="buttonPrimary"]:not([data-is-icon-only]) > [class*="-button-primary__inner"], [class*="-button-primary__inner"].encore-negative-set, [data-encore-id="buttonSecondary"]:not([aria-label]), .ReactModalPortal [data-encore-id="buttonTertiary"]:not([aria-label]), .void-button, .void-seg button, .marketplace-tabBar-headerItemLink, [class*="button-module__button___"][class*="_marketplace"]:not([class*="circle"])'
         ),
       ].filter((b) => b.getClientRects().length && b.textContent.trim());
       const shape = (b) => {
@@ -1912,6 +1952,13 @@
     // #68: the opened item in Your Library is the accent at 30 %
     const libOpen = document.querySelector('.main-yourLibraryX-listItem[aria-selected="true"]');
     if (libOpen && a.hex) check("opened Your Library item is the accent at 30 %", isAccentAt(cs(libOpen).backgroundColor, a.hex, 0.3), cs(libOpen).backgroundColor, libOpen);
+    // ... and its row has no hover or press colour of its own (Spotify: white at 10 %)
+    const libOpenRow = libOpen?.querySelector('[class*="list-row"]');
+    if (libOpenRow) {
+      const hoverVars = ["--encore-container-hover-bg", "--encore-container-active-bg", "--list-row-hover-bg", "--list-row-active-bg", "--background-tinted-highlight"];
+      const lit = hoverVars.filter((v) => cs(libOpenRow).getPropertyValue(v).trim() !== "transparent");
+      check("opened Your Library item doesn't change on hover", lit.length === 0, lit.map((v) => `${v}: ${cs(libOpenRow).getPropertyValue(v).trim()}`), libOpenRow);
+    }
     // #68: Spotify's newer buttons (Add, Mix, Name and details) are rounded boxes
     const newButtons = [...document.querySelectorAll(':is([class*="-button--primary"], [class*="-button--secondary"]):not([class*="-button-icon"])')].filter((b) => b.getClientRects().length);
     if (newButtons.length) {

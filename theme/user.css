@@ -1525,15 +1525,19 @@ generic-modal .GenericModal {
 /* ---------- Rounded boxes, compact buttons (#68) ----------
    No pills: chips, text buttons, tabs and fields are rounded boxes (--void-control-radius;
    the search bars take the panel radius). Text buttons are as compact as the buttons in
-   The Void's settings window: 32 px tall, 16 px either side, 14 px bold text. Buttons with an
-   aria-label are icon buttons (play, ×, "More options") and keep their round shape and size.
-   Primary buttons draw their pill on an inner layer, whatever their parent is (Delete in a
-   dialog has no Encore id). */
+   The Void's settings window: 32 px tall, 16 px either side, 14 px bold text. Outside dialogs,
+   buttons with an aria-label are icon buttons (play, ×, "More options") and keep their round
+   shape and size.
+   Primary buttons draw their pill on an inner layer. A dialog's confirm button (Delete) has
+   an aria-label too, so text buttons in dialogs are told apart by Encore's icon-only mark
+   (data-is-icon-only), and red ones are always text buttons. */
 [data-encore-id="chip"],
 [data-encore-id="chip"] [class*="chip__inner"],
 [class*="-chip-clear"],
 [data-encore-id^="button"]:not([aria-label]),
 :not([aria-label]) > [class*="-button-primary__inner"],
+.ReactModalPortal [data-encore-id="buttonPrimary"]:not([data-is-icon-only]) > [class*="-button-primary__inner"],
+[class*="-button-primary__inner"].encore-negative-set,
 :not([aria-label]) > [class*="-button-secondary__inner"],
 [class*="-legacy-button-secondary"]:not([aria-label]),
 [class*="button-module__button___"][class*="_marketplace"],
@@ -1547,6 +1551,8 @@ generic-modal .GenericModal {
 }
 
 :not([aria-label]) > [class*="-button-primary__inner"],
+.ReactModalPortal [data-encore-id="buttonPrimary"]:not([data-is-icon-only]) > [class*="-button-primary__inner"],
+[class*="-button-primary__inner"].encore-negative-set,
 [data-encore-id="buttonSecondary"]:not([aria-label]),
 [class*="-legacy-button-secondary"]:not([aria-label]),
 .ReactModalPortal [data-encore-id="buttonTertiary"]:not([aria-label]),
@@ -1675,16 +1681,21 @@ generic-modal .GenericModal {
 }
 
 /* Primary text buttons (Save in Edit details, Start a Jam): the soft style like the others
-   (Spotify: filled; was the full accent). Play buttons carry an aria-label and keep the
+   (Spotify: filled; was the full accent). In dialogs they carry an aria-label (Save), so they
+   are told apart from icon buttons by Encore's icon-only mark. Play buttons carry an aria-label and keep the
    accent fill. Destructive ones (Delete) are red, above. */
-:not([aria-label]) > [class*="-button-primary__inner"]:not(.encore-negative-set) {
+:not([aria-label]) > [class*="-button-primary__inner"]:not(.encore-negative-set),
+.ReactModalPortal [data-encore-id="buttonPrimary"]:not([data-is-icon-only]) > [class*="-button-primary__inner"]:not(.encore-negative-set),
+.main-playlistEditDetailsModal-save [class*="-button-primary__inner"] {
   --text-base: var(--spice-text) !important;
   --essential-base: var(--spice-text) !important;
   background-color: var(--void-soft-hover) !important;
   color: var(--spice-text) !important;
 }
 
-:not([aria-label]):is(:hover, :active, :focus-visible) > [class*="-button-primary__inner"]:not(.encore-negative-set) {
+:not([aria-label]):is(:hover, :active, :focus-visible) > [class*="-button-primary__inner"]:not(.encore-negative-set),
+.ReactModalPortal [data-encore-id="buttonPrimary"]:not([data-is-icon-only]):is(:hover, :active, :focus-visible) > [class*="-button-primary__inner"]:not(.encore-negative-set),
+.main-playlistEditDetailsModal-save :is(:hover, :active, :focus-visible) > [class*="-button-primary__inner"] {
   background-color: var(--void-soft-active) !important;
 }
 
@@ -1709,4 +1720,45 @@ generic-modal .GenericModal {
 /* Marketplace's tabs: 32 px tall like the other compact buttons (Marketplace: 38 px). */
 .marketplace-tabBar-headerItemLink {
   padding: 4px 14px !important;
+}
+
+/* ---------- Delete dialog, Mix, opened Your Library item (#68) ---------- */
+/* "Delete from Your Library?" and other confirm dialogs: Delete was a 48 px pill, and the
+   button row stretched Cancel to the same height. Both keep their own compact height. */
+.ws75WpCu1I3VNljz9q92 {
+  align-items: center !important;
+}
+
+/* Mix (playlist mixing): when mixing is on, Spotify draws a round glow ring and a dark pill
+   behind the button. Gone: the button itself shows that it's on, the accent at 30 % like a
+   selected chip, without Spotify's grey outline and without growing on hover. */
+.mcHtqVaH2QNUgU8BnAaK > .Jr8xZPU01ZCoIXHMcyBu {
+  display: none !important;
+}
+
+.mcHtqVaH2QNUgU8BnAaK {
+  transform: none !important;
+}
+
+.mcHtqVaH2QNUgU8BnAaK > .JLOqv2dPTfya55YRGzCu {
+  background-color: var(--void-soft-active) !important;
+  border-color: transparent !important;
+}
+
+/* The opened item doesn't change on hover or press: Spotify draws it in its "tinted" variant,
+   which hovers in white at 10 % (Encore's tinted colours, which The Void leaves alone in Your
+   Library). The cover still darkens and shows its play button. */
+.main-yourLibraryX-listItem[aria-selected="true"] * {
+  --background-tinted-highlight: transparent !important;
+  --background-tinted-press: transparent !important;
+  --encore-container-hover-bg: transparent !important;
+  --encore-container-active-bg: transparent !important;
+  --encore-list-row-hover-bg: transparent !important;
+  --encore-list-row-active-bg: transparent !important;
+  --list-row-hover-bg: transparent !important;
+  --list-row-active-bg: transparent !important;
+}
+
+.main-yourLibraryX-listItem[aria-selected="true"]:is(:hover, :active, [data-hovered], [data-pressed]) {
+  background-color: var(--void-soft-active) !important;
 }
