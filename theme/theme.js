@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.5.11";
+  const VERSION = "1.5.12";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1545,7 +1545,11 @@
 
   async function selfTest({ bench = true, full = false } = {}) {
     const report = await runSelfTest({ bench });
-    return full ? report : formatReport(report);
+    const result = full ? report : formatReport(report);
+    // Copied like the Self-test button's report (#79); the full report as JSON
+    const copied = await copyText(full ? JSON.stringify(report, null, 2) : result);
+    log(copied ? `self-test: ${full ? "full report" : "report"} copied` : "self-test: copying failed, the report is returned instead");
+    return result;
   }
 
   // onProgress(done, total): checks are one step, the benchmark's warm-up and five setups six more.
