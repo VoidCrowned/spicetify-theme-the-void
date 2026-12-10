@@ -2530,6 +2530,8 @@
       .filter(([, r, at]) => at !== `${-r.left}px ${-r.top}px`)
       .map(([h, r, at]) => `${describe(h)} at "${at}", sits at ${r.left},${r.top}`);
     if (backdropHeaders.length) check("header pictures line up with the background", misplaced.length === 0, misplaced.length ? misplaced : `${backdropHeaders.length} headers`);
+    const bleed = [...document.querySelectorAll(".main-nowPlayingView-coverArtContainer")].flatMap((e) => ["::before", "::after"].filter((p) => getComputedStyle(e, p).display !== "none" && getComputedStyle(e, p).filter.includes("blur")));
+    check("Now Playing cover has no blurred bleed", bleed.length === 0, bleed);
     const npvHead = document.querySelector(".Root__right-sidebar .main-nowPlayingView-headerContainerV2");
     if (npvHead) check("Now Playing header has rounded top corners", cs(npvHead).borderTopLeftRadius === "8px" && cs(npvHead).borderTopRightRadius === "8px", cs(npvHead).borderRadius, npvHead);
     // Any outer shadow in Your Library and the right sidebar, except The Void's own soft card shadow

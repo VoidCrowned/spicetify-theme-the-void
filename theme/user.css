@@ -1918,8 +1918,15 @@ body:not(.void-solid) .main-topBar-container:has(.marketplace-tabBar) .main-topB
 
 .main-nowPlayingView-headerContainer,
 .main-nowPlayingView-headerContainerV2,
-.main-yourLibraryX-libraryRootlist > div > div > div {
+.main-yourLibraryX-library .ArpdzWdgRW_8lwpikPGW {
   box-shadow: none !important;
+}
+
+/* Now Playing's cover: no blurred copies of it bleeding out above and below (#89) (Spotify:
+   two cover images at blur(40px) behind it; the self-test reports them if they come back). */
+.main-nowPlayingView-coverArtContainer::before,
+.main-nowPlayingView-coverArtContainer::after {
+  display: none !important;
 }
 
 /* Home button, search bar and profile picture: 32 px like the other top-bar buttons
