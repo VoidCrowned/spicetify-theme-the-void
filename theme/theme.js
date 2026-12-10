@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.7.4";
+  const VERSION = "1.7.5";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -715,7 +715,7 @@
   // The headers don't move while scrolling (stuck or fixed); they are placed again when the
   // layout changes: refresh (window size, settings), page change, panel size, the right
   // sidebar's content.
-  const BACKDROP_HEADERS = ".marketplace-header, .main-topBar-background, .main-nowPlayingView-headerContainerV2, .main-nowPlayingView-headerContainer";
+  const BACKDROP_HEADERS = ".marketplace-header"; // placed one by one; the others by their panel (user.css)
   // Where a header sits on screen; a sticky one where it sticks (its scroll area's top plus its
   // `top`), even while the page is still at the top and it hasn't stuck yet.
   function backdropPlace(e) {
@@ -730,6 +730,14 @@
     return { left: Math.round(r.left), top: Math.round(top), width: r.width };
   }
   function placeBackdrops() {
+    const corner = (sel) => {
+      const e = document.querySelector(sel);
+      if (!e) return "0px 0px";
+      const r = e.getBoundingClientRect();
+      return `${-Math.round(r.left)}px ${-Math.round(r.top)}px`;
+    };
+    setRootVars({ "--void-main-at": corner(".Root__main-view"), "--void-right-at": corner(".Root__right-sidebar") });
+    document.body.classList.toggle("void-marketplace", !!document.querySelector(".main-topBar-container .marketplace-tabBar"));
     for (const e of document.querySelectorAll(BACKDROP_HEADERS)) {
       const r = backdropPlace(e);
       if (!r.width) continue;
@@ -2555,7 +2563,7 @@
     }
     // #89: each header's copy of the picture is shifted by its place on screen (lines up with the canvas)
     const misplaced = backdropHeaders
-      .map((h) => [h, backdropPlace(h), h.style.getPropertyValue("--void-backdrop-at")])
+      .map((h) => [h, backdropPlace(h), cs(h).getPropertyValue("--void-backdrop-at").trim()])
       .filter(([, r, at]) => at !== `${-r.left}px ${-r.top}px`)
       .map(([h, r, at]) => `${describe(h)} at "${at}", sits at ${r.left},${r.top}`);
     if (backdropHeaders.length) check("header pictures line up with the background", misplaced.length === 0, misplaced.length ? misplaced : `${backdropHeaders.length} headers`);
