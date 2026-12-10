@@ -1903,7 +1903,7 @@ generic-modal .GenericModal {
    can't do that, Spotify's panels are its frame instead of the window. They look like the panel around them and
    still hide what scrolls beneath. --void-backdrop-under: the base colour while the
    background is off, the sticky colour when the picture can't be copied. */
-body:not(.void-solid) :is(.marketplace-header, .main-nowPlayingView-headerContainerV2, .main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4),
+body:not(.void-solid) :is(.marketplace-header, .main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4),
 body.void-marketplace:not(.void-solid) .main-topBar-background {
   background: linear-gradient(var(--void-panel), var(--void-panel)), var(--void-backdrop, none) var(--void-backdrop-at, 0 0) / 100vw 100vh no-repeat, var(--void-backdrop-under, var(--void-sticky)) !important;
 }
@@ -1916,9 +1916,14 @@ body.void-marketplace:not(.void-solid) .main-topBar-background {
   --void-backdrop-at: var(--void-main-at, 0 0);
 }
 
-.main-nowPlayingView-headerContainerV2,
 .main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4 {
   --void-backdrop-at: var(--void-right-at, 0 0);
+}
+
+/* Now Playing's title bar sits above its scroll area, like Your Library's header: nothing
+   scrolls under it, so it is just the see-through panel (#89). */
+body:not(.void-solid) .main-nowPlayingView-headerContainerV2 {
+  background: transparent !important;
 }
 
 body.void-marketplace:not(.void-solid) .main-topBar-overlay {

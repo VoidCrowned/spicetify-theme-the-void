@@ -2550,7 +2550,7 @@
     const backdropHeaders = [
       mpHeader,
       document.querySelector(".main-topBar-container .marketplace-tabBar") && document.querySelector(".main-topBar-background"),
-      document.querySelector(".Root__right-sidebar .main-nowPlayingView-headerContainerV2"),
+      document.querySelector(".Root__right-sidebar .main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4"),
     ].filter(Boolean);
     if (backdropHeaders.length && settings.panels !== "solid") {
       const panel = resolveColour("var(--void-panel)");
@@ -2570,7 +2570,8 @@
     const bleed = [...document.querySelectorAll(".main-nowPlayingView-coverArtContainer")].flatMap((e) => ["::before", "::after"].filter((p) => getComputedStyle(e, p).display !== "none" && getComputedStyle(e, p).filter.includes("blur")));
     check("Now Playing cover has no blurred bleed", bleed.length === 0, bleed);
     const npvHead = document.querySelector(".Root__right-sidebar .main-nowPlayingView-headerContainerV2");
-    if (npvHead) check("Now Playing header has rounded top corners", cs(npvHead).borderTopLeftRadius === "8px" && cs(npvHead).borderTopRightRadius === "8px", cs(npvHead).borderRadius, npvHead);
+    if (npvHead && settings.panels !== "solid")
+      check("Now Playing header is the see-through panel", cs(npvHead).backgroundColor === "rgba(0, 0, 0, 0)" && cs(npvHead).backgroundImage === "none", `${cs(npvHead).backgroundColor} ${cs(npvHead).backgroundImage.slice(0, 60)}`, npvHead);
     // Any outer shadow in Your Library and the right sidebar, except The Void's own soft card shadow
     const probe = document.createElement("div");
     probe.style.boxShadow = "var(--void-shadow)";
