@@ -1923,12 +1923,14 @@ body:not(.void-solid) .Root__main-view:has(> .main-topBar-container) {
   --void-topbar-h: 64px;
 }
 
-.Root__main-view [data-overlayscrollbars-viewport] {
+/* Only the main scroll area: the playlist's action bar has a scroll area of its own, and the
+   clip would hide its top 64 px (#89). */
+.main-view-container__scroll-node > [data-overlayscrollbars-viewport] {
   clip-path: inset(var(--void-topbar-h, 0px) 0 0 0);
 }
 
 /* The scrollbar starts below the top bar too, instead of running up behind it. */
-.Root__main-view .os-scrollbar-vertical {
+.main-view-container__scroll-node > .os-scrollbar-vertical {
   top: var(--void-topbar-h, 0px) !important;
 }
 

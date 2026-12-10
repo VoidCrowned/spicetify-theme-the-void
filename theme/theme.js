@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.7.8";
+  const VERSION = "1.7.9";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -2093,16 +2093,20 @@
     const topBg = document.querySelector(SELECTORS.topBarBackground);
     // #89: the top bar is the see-through panel; the main scroll area paints nothing under it
     if (topBg && settings.panels !== "solid") {
-      const node = document.querySelector(".Root__main-view [data-overlayscrollbars-viewport]");
+      const node = document.querySelector(".main-view-container__scroll-node > [data-overlayscrollbars-viewport]");
       const clip = node ? cs(node).clipPath : "no scroll area";
-      const bar = document.querySelector(".Root__main-view .os-scrollbar-vertical");
+      const bar = document.querySelector(".main-view-container__scroll-node > .os-scrollbar-vertical");
       check(
         "top bar is see-through, nothing scrolls under it",
-        cs(topBg).backgroundColor === "rgba(0, 0, 0, 0)" && cs(topBg).backgroundImage === "none" && /^inset\(64px/.test(clip) && (!bar || cs(bar).top === "64px"),
+        cs(topBg).backgroundColor === "rgba(0, 0, 0, 0)" && cs(topBg).backgroundImage === "none" && /^inset\(64px/.test(clip) && !!bar && cs(bar).top === "64px",
         `${cs(topBg).backgroundColor} ${cs(topBg).backgroundImage.slice(0, 40)}, scroll area clip ${clip}, scrollbar top ${bar ? cs(bar).top : "none"}`,
         topBg,
       );
     }
+    // #89: scroll areas inside the page (the playlist's action bar) keep their top: only the
+    // main scroll area is cut off under the top bar
+    const inner = [...document.querySelectorAll(".Root__main-view [data-overlayscrollbars-viewport]")].filter((v) => !v.parentElement?.matches(".main-view-container__scroll-node") && cs(v).clipPath !== "none");
+    check("scroll areas inside a page are not cut off", inner.length === 0, inner.slice(0, 3).map((v) => `${describe(v.parentElement)} ${cs(v).clipPath}`));
     // #32: search bar is dark see-through (not while hovered or focused)
     const search = document.querySelector(SELECTORS.searchBar);
     if (search && !search.matches(":hover, :focus"))
@@ -2771,22 +2775,17 @@
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => scheduleRefresh(0), 250);
     });
-    // Header backdrops (#89): placed again when a page opens (twice: pages render in steps) or
-    // a panel changes size (never on scroll)
-    // A long playlist can take seconds to draw its header: measure until each header that
-    // belongs on the page has been found, up to 10 s.
-    let placeRun = 0;
-    const placeUntilFound = () => {
-      const run = ++placeRun;
-      [300, 1200, 3000, 6000, 10000].forEach((ms) => setTimeout(() => run === placeRun && placeBackdrops(), ms));
-    };
-    S.Platform.History?.listen?.(placeUntilFound);
-    placeUntilFound();
+    // Header backdrops (#89): placed again when a page opens or a panel changes size (never on
+    // scroll). Spotify swaps pages and panels for new elements without a page change the theme
+    // hears of, and a long playlist draws its header seconds late: a check every second catches
+    // those (a few measurements; :root only changes when a place does).
+    S.Platform.History?.listen?.(() => schedulePlaceBackdrops(300));
     const panelsResized = new ResizeObserver(() => schedulePlaceBackdrops());
     for (const sel of [".Root__main-view", ".Root__right-sidebar", ".Root__nav-bar"]) {
       const e = document.querySelector(sel);
       if (e) panelsResized.observe(e);
     }
+    setInterval(() => document.hidden || placeBackdrops(), 1000);
     new S.Topbar.Button("The Void settings", "brightness", openSettings);
     if (S.Menu?.Item) new S.Menu.Item("The Void settings", false, openSettings, "brightness").register();
     window.__void = {
