@@ -62,5 +62,5 @@ Tracking: [#4](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/4)
 
 - [ ] Spicetify Marketplace: manifest, preview images, jsDelivr loading
 - [ ] Theme presets on one base colour: Base (default), The Void, Greyscale, Red, Green, Yellow, Blue, Purple, Cyan, White ([#57](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/57))
-- [ ] Now Playing card in the cover's colour ([#81](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/81))
+- [ ] Now Playing section background not the card colour (self-test) ([#81](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/81))
 - [ ] Close The Void settings with Escape ([#82](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/82))
