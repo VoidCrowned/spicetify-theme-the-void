@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.7.13";
+  const VERSION = "1.7.14";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,

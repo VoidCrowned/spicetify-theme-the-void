@@ -147,9 +147,10 @@ aside.NowPlayingView,
   border-radius: var(--void-radius) 0 0 var(--void-radius);
 }
 
-/* Inner layers that would paint an opaque colour over the panel. */
+/* Inner layers that would paint an opaque colour over the panel (the right sidebar's inner
+   box carries its colour, above). */
 .Root__nav-bar > *,
-.Root__right-sidebar > div:not(.LayoutResizer__resize-bar),
+.Root__right-sidebar > div:not(.LayoutResizer__resize-bar, .Root__right-sidebar-peek),
 aside.NowPlayingView::before,
 #Desktop_PanelContainer_Id,
 .Root__now-playing-bar,
