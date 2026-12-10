@@ -1894,40 +1894,52 @@ generic-modal .GenericModal {
   background-color: var(--void-sticky) !important;
 }
 
-/* ---------- Headers over scrolling content, like Your Library's (#89) ----------
+/* ---------- The top bar and headers over scrolling content, like Your Library's (#89) ----------
    Your Library's list stops below its header, so the header is just the see-through panel.
-   These headers sit on top of content that scrolls under them: they paint their own copy of
-   the background picture (theme.js, --void-backdrop) and the panel colour over it. The copy
-   is shifted by the header's place on screen (--void-backdrop-at, set by theme.js when the
-   layout changes), so it lines up with the canvas behind; background-attachment: fixed
-   can't do that, Spotify's panels are its frame instead of the window. They look like the panel around them and
-   still hide what scrolls beneath. --void-backdrop-under: the base colour while the
-   background is off, the sticky colour when the picture can't be copied. */
-body:not(.void-solid) :is(.marketplace-header, .main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4),
-body.void-marketplace:not(.void-solid) .main-topBar-background {
+   Top bar: Spotify's main scroll area runs up under it. On pages with a top bar (Home has
+   none) the scroll area paints nothing in its top 64 px (a clip, no layout change, so sticky
+   headers keep their place), and the top bar is the see-through panel. Banners start below it. */
+/* has: only pages with a top bar (a direct child of the main view) */
+body:not(.void-solid) .Root__main-view:has(> .main-topBar-container) .main-view-container__scroll-node {
+  clip-path: inset(64px 0 0 0);
+}
+
+body:not(.void-solid) .main-topBar-background,
+body:not(.void-solid) .main-topBar-overlay {
+  background: transparent !important;
+}
+
+/* Headers that stick over content scrolling under them (Marketplace's "Sort by:" row, Home's
+   chip row, the Queue's tabs) paint their own copy of the background picture (theme.js,
+   --void-backdrop) and the panel colour over it: they look like the panel around them and
+   still hide what scrolls beneath. The copy is shifted by the header's place on screen,
+   worked out from its panel's corner (--void-main-x/-y, --void-right-x/-y on :root, set by
+   theme.js when the layout changes), so it survives Spotify rebuilding the header.
+   --void-backdrop-under: the base colour while the background is off, the sticky colour when
+   the picture can't be copied. The self-test checks that each copy lines up. */
+body:not(.void-solid) :is(.marketplace-header, .main-home-filterChipsSection, .main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4) {
   background: linear-gradient(var(--void-panel), var(--void-panel)), var(--void-backdrop, none) var(--void-backdrop-at, 0 0) / 100vw 100vh no-repeat, var(--void-backdrop-under, var(--void-sticky)) !important;
 }
 
-/* Spotify rebuilds the top bar and Now Playing's header, which drops anything theme.js sets on
-   them: they sit in their panel's top-left corner, so they take the panel's place instead
-   (--void-main-at, --void-right-at on :root). Marketplace's tab row (body.void-marketplace,
-   set by theme.js) has no dark overlay over its picture. */
-.main-topBar-background {
-  --void-backdrop-at: var(--void-main-at, 0 0);
+/* Marketplace's header sticks 64 px below the main view's top, 8 px in from its left edge
+   (its -16 px margin inside the 24 px page padding). */
+.marketplace-header {
+  --void-backdrop-at: calc(-1 * var(--void-main-x, 0px) - 8px) calc(-1 * var(--void-main-y, 0px) - 64px);
+}
+
+/* Home's chip row sticks at the main view's top-left corner. */
+.main-home-filterChipsSection {
+  --void-backdrop-at: calc(-1 * var(--void-main-x, 0px)) calc(-1 * var(--void-main-y, 0px));
 }
 
 .main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4 {
-  --void-backdrop-at: var(--void-right-at, 0 0);
+  --void-backdrop-at: calc(-1 * var(--void-right-x, 0px)) calc(-1 * var(--void-right-y, 0px));
 }
 
 /* Now Playing's title bar sits above its scroll area, like Your Library's header: nothing
    scrolls under it, so it is just the see-through panel (#89). */
 body:not(.void-solid) .main-nowPlayingView-headerContainerV2 {
   background: transparent !important;
-}
-
-body.void-marketplace:not(.void-solid) .main-topBar-overlay {
-  background-color: transparent !important;
 }
 
 /* Their top corners follow the panel's rounded corners, and none casts Spotify's black shadow;

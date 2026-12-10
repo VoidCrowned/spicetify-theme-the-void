@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.7.5";
+  const VERSION = "1.7.6";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -715,7 +715,7 @@
   // The headers don't move while scrolling (stuck or fixed); they are placed again when the
   // layout changes: refresh (window size, settings), page change, panel size, the right
   // sidebar's content.
-  const BACKDROP_HEADERS = ".marketplace-header"; // placed one by one; the others by their panel (user.css)
+  const BACKDROP_HEADERS = ".marketplace-header, .main-home-filterChipsSection, .main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4";
   // Where a header sits on screen; a sticky one where it sticks (its scroll area's top plus its
   // `top`), even while the page is still at the top and it hasn't stuck yet.
   function backdropPlace(e) {
@@ -729,21 +729,15 @@
     }
     return { left: Math.round(r.left), top: Math.round(top), width: r.width };
   }
+  // The headers' places come from their panels' corners (user.css works out the rest)
   function placeBackdrops() {
-    const corner = (sel) => {
-      const e = document.querySelector(sel);
-      if (!e) return "0px 0px";
-      const r = e.getBoundingClientRect();
-      return `${-Math.round(r.left)}px ${-Math.round(r.top)}px`;
-    };
-    setRootVars({ "--void-main-at": corner(".Root__main-view"), "--void-right-at": corner(".Root__right-sidebar") });
-    document.body.classList.toggle("void-marketplace", !!document.querySelector(".main-topBar-container .marketplace-tabBar"));
-    for (const e of document.querySelectorAll(BACKDROP_HEADERS)) {
-      const r = backdropPlace(e);
-      if (!r.width) continue;
-      const at = `${-r.left}px ${-r.top}px`;
-      if (e.style.getPropertyValue("--void-backdrop-at") !== at) e.style.setProperty("--void-backdrop-at", at);
+    const vars = {};
+    for (const [key, sel] of [["main", ".Root__main-view"], ["right", ".Root__right-sidebar"]]) {
+      const r = document.querySelector(sel)?.getBoundingClientRect();
+      vars[`--void-${key}-x`] = `${Math.round(r?.left || 0)}px`;
+      vars[`--void-${key}-y`] = `${Math.round(r?.top || 0)}px`;
     }
+    setRootVars(vars);
   }
   let placeTimer = 0;
   function schedulePlaceBackdrops(delay = 150) {
@@ -2011,11 +2005,9 @@
       check("track-list header is see-through", sticky.top.headerBg === "rgba(0, 0, 0, 0)", sticky.top.headerBg, header);
       if (sticky.stuck) {
         check("track-list header is dark once stuck", sticky.dark, sticky, header);
-        // #33: stuck row and top bar look the same: one colour, fully shown, same width
+        // #33: the stuck row reaches the panel edges (the top bar is the see-through panel since #89)
         const tb = sticky.below.topBar;
         if (tb && settings.panels !== "solid") {
-          check("top bar is fully shown above the stuck header", tb.opacity === "1", tb.opacity, header);
-          check("top bar and stuck header share one colour", tb.bg === sticky.below.rowBg, { topBar: tb.bg, row: sticky.below.rowBg }, header);
           const rowStyle = getComputedStyle(header.querySelector(".main-trackList-trackListHeaderRow"));
           check("stuck header reaches the panel edges", rowStyle.borderImageSource !== "none", { row: sticky.below.row, topBar: tb.rect, borderImage: rowStyle.borderImageSource.slice(0, 40) }, header);
         }
@@ -2071,17 +2063,24 @@
     const overscroll = document.querySelector(SELECTORS.overscrollBackground);
     if (overscroll) check("no colour block under the banner", cs(overscroll).display === "none", cs(overscroll).display, overscroll);
     const topBg = document.querySelector(SELECTORS.topBarBackground);
-    // On the Marketplace page the top bar is a header backdrop instead (#89, checked below)
-    if (topBg && settings.panels !== "solid" && !document.querySelector(".main-topBar-container .marketplace-tabBar"))
-      check("top bar matches the stuck header colour", cs(topBg).backgroundColor === baseAt(0.9), cs(topBg).backgroundColor, topBg);
+    // #89: the top bar is the see-through panel; the main scroll area paints nothing under it
+    if (topBg && settings.panels !== "solid") {
+      const node = document.querySelector(".Root__main-view .main-view-container__scroll-node");
+      const clip = node ? cs(node).clipPath : "no scroll node";
+      check(
+        "top bar is see-through, nothing scrolls under it",
+        cs(topBg).backgroundColor === "rgba(0, 0, 0, 0)" && cs(topBg).backgroundImage === "none" && /^inset\(64px/.test(clip),
+        `${cs(topBg).backgroundColor} ${cs(topBg).backgroundImage.slice(0, 40)}, scroll area clip ${clip}`,
+        topBg,
+      );
+    }
     // #32: search bar is dark see-through (not while hovered or focused)
     const search = document.querySelector(SELECTORS.searchBar);
     if (search && !search.matches(":hover, :focus"))
       check("search bar is dark see-through", cs(search).backgroundColor === baseAt(0.35), cs(search).backgroundColor, search);
     // #31: the home chip row's background layer takes the sticky colour (Spotify fades it in)
     const chipRow = document.querySelector(".main-home-filterChipsSection");
-    if (chipRow && settings.panels !== "solid")
-      check("home chip row has the sticky colour", cs(chipRow).backgroundColor === baseAt(0.9), cs(chipRow).backgroundColor, chipRow);
+    // (#89: it is a header backdrop now, checked with the others below)
     // #32: Your Library rows hover in the accent at 10 % (read from the row's hover variable)
     const libRow = [...document.querySelectorAll('.Root__nav-bar [class*="list-row"]')].find((e) => !e.closest('[aria-selected="true"]'));
     if (libRow && a.hex) {
@@ -2547,11 +2546,7 @@
     const mpHeader = document.querySelector(".marketplace-header");
     // #89: headers over scrolling content look like the panel (a copy of the background picture
     // under the panel colour), Your Library's header and these cast no black shadow
-    const backdropHeaders = [
-      mpHeader,
-      document.querySelector(".main-topBar-container .marketplace-tabBar") && document.querySelector(".main-topBar-background"),
-      document.querySelector(".Root__right-sidebar .main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4"),
-    ].filter(Boolean);
+    const backdropHeaders = [...document.querySelectorAll(BACKDROP_HEADERS)].filter((h) => h.getClientRects().length);
     if (backdropHeaders.length && settings.panels !== "solid") {
       const panel = resolveColour("var(--void-panel)");
       const wantImage = backdropUrl ? `url("${backdropUrl}")` : "none";
@@ -2563,7 +2558,7 @@
     }
     // #89: each header's copy of the picture is shifted by its place on screen (lines up with the canvas)
     const misplaced = backdropHeaders
-      .map((h) => [h, backdropPlace(h), cs(h).getPropertyValue("--void-backdrop-at").trim()])
+      .map((h) => [h, backdropPlace(h), cs(h).backgroundPosition.split(", ")[1]])
       .filter(([, r, at]) => at !== `${-r.left}px ${-r.top}px`)
       .map(([h, r, at]) => `${describe(h)} at "${at}", sits at ${r.left},${r.top}`);
     if (backdropHeaders.length) check("header pictures line up with the background", misplaced.length === 0, misplaced.length ? misplaced : `${backdropHeaders.length} headers`);
