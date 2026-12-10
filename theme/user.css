@@ -129,19 +129,6 @@ aside.NowPlayingView,
   border-radius: var(--void-radius);
 }
 
-/* The right sidebar paints its colour and shadow on its inner box while open, and on a layer
-   that slides with the content while collapsed (Extras, #89): the sidebar itself stays clear. */
-.Root__right-sidebar {
-  background-color: transparent !important;
-  box-shadow: none !important;
-}
-
-.Root__right-sidebar > .Root__right-sidebar-peek:not(.Root__right-sidebar-collapsed) {
-  border-radius: var(--void-radius);
-  background-color: var(--void-panel) !important;
-  box-shadow: var(--void-shadow);
-}
-
 /* Inner layers that would paint an opaque colour over the panel. */
 .Root__nav-bar > *,
 .Root__right-sidebar > div:not(.LayoutResizer__resize-bar),
@@ -1148,29 +1135,11 @@ main .xCEkyVpabf3oVGmFQVej::after,
   background: transparent !important;
 }
 
-/* While collapsed, hovering the strip slides Now Playing 12 px towards the main view
-   (Spotify: translateX on the overlay wrapper, overshooting ease; the wrapper is 12 px + the
-   strip + the panel gap wide). The panel colour sits on a layer inside the wrapper, so it slides
-   with the content, and grows by the same 12 px with the same timing, so its right edge stays
-   put (#89). Open, the panel colour is on the sidebar's inner box (see Panels). */
-.Root__right-sidebar-collapsed .Root__right-sidebar-overlayWrapper::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  z-index: -1;
-  width: calc(100% - 12px - var(--panel-gap, 8px));
-  pointer-events: none;
-  border-radius: var(--void-radius);
-  background-color: var(--void-panel);
-  box-shadow: var(--void-shadow);
-  transition: width 0.5s ease-out;
-}
-
-.Root__right-sidebar-collapsed .Root__right-sidebar-overlayWrapper:hover::before {
-  width: calc(100% - var(--panel-gap, 8px));
-  transition: width 0.5s cubic-bezier(0.47, 0, 0.23, 1.38);
+/* Collapsed Now Playing stays still on hover (#89): Spotify slides it 12 px towards the main
+   view (translateX(12px) at rest, 0 on hover), wider than the 8 px gap, so the see-through
+   panels would overlap. It keeps its resting place; the arrow button still nudges. */
+.Root__right-sidebar-collapsed .Root__right-sidebar-overlayWrapper {
+  transform: translateX(12px) !important;
 }
 
 /* Hide now-playing sidebar (toggle): hides the collapsed right sidebar that Spotify
