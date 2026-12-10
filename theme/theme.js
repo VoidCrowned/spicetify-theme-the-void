@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.7.6";
+  const VERSION = "1.7.7";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -1533,6 +1533,8 @@
         containerType: s.containerType,
         headerBg: s.backgroundColor,
         rowBg: row ? getComputedStyle(row).backgroundColor : null,
+        // #89: with see-through panels the stuck row paints the panel picture on ::before
+        rowBefore: row ? (({ backgroundImage, left }) => ({ img: backgroundImage.replace(/url\("blob:[^"]+"\)/, "url(blob)").slice(0, 60), left }))(getComputedStyle(row, "::before")) : null,
         topBar: topBar ? { bg: getComputedStyle(topBar).backgroundColor, opacity: getComputedStyle(topBar).opacity, rect: rect(topBar) } : null,
         header: rect(header),
         row: row ? rect(row) : null,
@@ -1560,6 +1562,7 @@
         stuck,
         scrolled,
         dark: below.headerBg !== clear || (below.rowBg !== null && below.rowBg !== clear),
+        picture: !!below.rowBefore && below.rowBefore.img.startsWith("linear-gradient") && parseFloat(below.rowBefore.left) < -(below.row?.[0] || 0),
         scrollStateQueries: CSS.supports("container-type", "scroll-state"),
         changes,
         top,
@@ -2019,13 +2022,10 @@
       const header = document.querySelector(SELECTORS.trackListHeader);
       check("track-list header is see-through", sticky.top.headerBg === "rgba(0, 0, 0, 0)", sticky.top.headerBg, header);
       if (sticky.stuck) {
-        check("track-list header is dark once stuck", sticky.dark, sticky, header);
-        // #33: the stuck row reaches the panel edges (the top bar is the see-through panel since #89)
-        const tb = sticky.below.topBar;
-        if (tb && settings.panels !== "solid") {
-          const rowStyle = getComputedStyle(header.querySelector(".main-trackList-trackListHeaderRow"));
-          check("stuck header reaches the panel edges", rowStyle.borderImageSource !== "none", { row: sticky.below.row, topBar: tb.rect, borderImage: rowStyle.borderImageSource.slice(0, 40) }, header);
-        }
+        // #89: see-through panels: once stuck, the row shows the panel picture out to both panel
+        // edges, like the other headers over scrolling content; solid panels: the sticky colour
+        if (settings.panels === "solid") check("track-list header is dark once stuck", sticky.dark, sticky, header);
+        else check("stuck track-list header shows the panel picture to the panel edges", sticky.picture, { row: sticky.below.row, before: sticky.below.rowBefore }, header);
       }
       else if (sticky.scrolled) check("track-list header sticks while scrolling", false, sticky, header);
     }

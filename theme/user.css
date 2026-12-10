@@ -1953,6 +1953,12 @@ body:not(.void-solid) :is(.marketplace-header, .main-home-filterChipsSection, .m
   --void-backdrop-at: calc(-1 * var(--void-right-x, 0px)) calc(-1 * var(--void-right-y, 0px));
 }
 
+/* Now Playing's cards ("About the artist", Credits, …): Spotify paints some in a colour taken
+   from the artwork (inline, e.g. dark red); they keep The Void's card colour (#44, #89). */
+.Root__right-sidebar .main-nowPlayingView-section {
+  background-color: var(--void-card) !important;
+}
+
 /* Now Playing's title bar sits above its scroll area, like Your Library's header: nothing
    scrolls under it, so it is just the see-through panel (#89). */
 body:not(.void-solid) .main-nowPlayingView-headerContainerV2 {
