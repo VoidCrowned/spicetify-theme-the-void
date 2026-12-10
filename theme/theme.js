@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.5.8";
+  const VERSION = "1.5.9";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1947,33 +1947,41 @@
         if (copy) copy.remove();
       }
     }
-    // #72: a sub-filter chip sits next to the selected chip instead of under it. Hidden copies of
-    // Spotify's markup (Encore's pair and Your Library's wrappers, with Spotify's class names so
-    // its overlap rules apply), plus any sub-filter on screen.
+    // #72, #75: a sub-filter chip sits next to the selected chip instead of under it. Hidden
+    // copies of Spotify's three kinds of rows (Encore's pair, Your Library's wrappers, the home
+    // row; Spotify's class names so its overlap rules apply), plus every chip row on screen.
     {
       const pre = (document.querySelector('[class*="-legacy-chip"], [class*="-legacy-button"]')?.className.match(/\b(e-\d+)-legacy-(?:chip|button)/) || [, "e-101111"])[1];
-      const chip = (cls, inner, text) => `<div data-encore-id="chip" role="checkbox" aria-checked="true" class="P-legacy-chip P-legacy-chip--selected ${cls}"><span class="P-legacy-chip__inner ${inner}">${text}</span></div>`;
+      const chip = (cls, inner, text, on = true) => `<div data-encore-id="chip" role="checkbox" aria-checked="${on}" class="P-legacy-chip ${on ? "P-legacy-chip--selected " : ""}${cls}"><span class="P-legacy-chip__inner ${inner}">${text}</span></div>`;
+      const main = chip("", "P-legacy-chip__inner--selected", "Playlists");
       const fx = document.createElement("div");
       fx.style.cssText = "position:fixed;left:-9999px;top:0;width:420px;visibility:hidden;pointer-events:none";
       fx.innerHTML = (
-        '<div style="display:flex">' + chip("", "P-legacy-chip__inner--selected", "Playlists") + chip("P-legacy-chip--secondary", "P-legacy-chip__inner--secondary", "By you") + "</div>" +
-        '<div style="display:flex"><div style="--chip-index:0">' + chip("", "P-legacy-chip__inner--selected", "Playlists") + "</div>" +
-        '<div class="nKvFuHBVkyIyiH5WGlhE" style="--chip-index:1">' + chip("P-legacy-chip--secondary", "P-legacy-chip__inner--secondary", "By you") + "</div></div>"
+        '<div style="display:flex">' + main + chip("P-legacy-chip--secondary", "P-legacy-chip__inner--secondary", "By you") + "</div>" +
+        '<div style="display:flex"><div style="--chip-index:0">' + main + "</div>" +
+        '<div class="nKvFuHBVkyIyiH5WGlhE" style="--chip-index:1">' + chip("P-legacy-chip--secondary", "P-legacy-chip__inner--secondary", "By you") + "</div></div>" +
+        '<div style="display:flex"><div>' + main + "</div>" +
+        '<div class="kKTArCCAPNmsiSUf2pRY">' + chip("kTthuH4E5FtgVDlKHQx6 ib8fnf28PETy7sPRGCYD", "", "Following", false) + "</div></div>"
       ).replaceAll("P-", `${pre}-`);
       document.body.append(fx);
       try {
-        const subs = [...fx.querySelectorAll('[class*="-legacy-chip--secondary"]'), ...document.querySelectorAll('[class*="-legacy-chip--secondary"]')].filter((c) => c.getClientRects().length);
+        const chips = [...fx.querySelectorAll(SELECTORS.chips), ...document.querySelectorAll(SELECTORS.chips)].filter((c) => c.getClientRects().length);
         const wrong = [];
-        for (const sub of subs) {
-          // The chip before it: its sibling, or (Your Library) the chip in the wrapper before its own
-          const box = sub.previousElementSibling ? sub : sub.parentElement.closest('[style*="--chip-index"]') || sub;
-          const prev = box.previousElementSibling;
-          if (!prev) continue;
-          const gap = Math.round(sub.getBoundingClientRect().left - prev.getBoundingClientRect().right);
-          const pad = parseFloat(cs(sub.querySelector('[class*="chip__inner"]') || sub).paddingInlineStart) || 0;
-          if (gap < 0 || pad > 16) wrong.push(`${fx.contains(sub) ? "copy" : "on screen"} "${sub.textContent}": gap ${gap} px, padding ${pad} px`);
-        }
-        check("sub-filter chips don't overlap", subs.length >= 2 && wrong.length === 0, wrong.length ? wrong : `${subs.length} checked`);
+        let pairs = 0;
+        chips.forEach((c, k) => {
+          const prev = chips[k - 1];
+          if (!prev) return;
+          const r = c.getBoundingClientRect();
+          const p = prev.getBoundingClientRect();
+          // Same row only: the next row, or a chip scrolled back to the start, isn't a neighbour
+          if (Math.abs(r.top - p.top) > 4 || r.left <= p.left) return;
+          pairs++;
+          const gap = Math.round(r.left - p.right);
+          const inner = c.querySelector('[class*="chip__inner"]');
+          const pad = (parseFloat(cs(c).paddingInlineStart) || 0) + (inner ? parseFloat(cs(inner).paddingInlineStart) || 0 : 0);
+          if (gap < 0 || pad > 16) wrong.push(`${fx.contains(c) ? "copy" : "on screen"} "${c.textContent}": gap ${gap} px, padding ${pad} px`);
+        });
+        check("sub-filter chips don't overlap", pairs >= 3 && wrong.length === 0, wrong.length ? wrong : `${pairs} chip pairs checked`);
       } finally {
         fx.remove();
       }

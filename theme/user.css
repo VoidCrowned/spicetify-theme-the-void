@@ -584,6 +584,28 @@ main .xCEkyVpabf3oVGmFQVej::after,
   padding-inline-start: var(--encore-spacing-base) !important;
 }
 
+/* Home and the Recents filters (#75) slide a sub-filter's wrapper left by --secondary-chip-overlap
+   and pad the chip by the same amount; at 0 the chip sits next to the selected one. Spotify still
+   sets it to 4 px around a keyboard-focused chip. */
+:root {
+  --secondary-chip-overlap: 0px;
+}
+
+/* Unselected home sub-filters paint a grey gradient that fades in behind the selected chip, and
+   set their hover to transparent with !important; one more attribute lets the soft style win. */
+[data-encore-id="chip"] {
+  background-image: none !important;
+}
+
+[data-encore-id="chip"][class]:hover {
+  background-color: var(--void-soft-hover) !important;
+}
+
+[data-encore-id="chip"][class]:active,
+[data-encore-id="chip"][class][aria-checked="true"] {
+  background-color: var(--void-soft-active) !important;
+}
+
 /* ---------- Settings modal ---------- */
 /* Compact (#17): low preview, tight rows, short switches in two columns. */
 .void-settings {
