@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.5.12";
+  const VERSION = "1.6.0";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -95,6 +95,25 @@
 
   function rgbToHex(r, g, b) {
     return `#${[r, g, b].map((x) => Math.round(Math.min(255, Math.max(0, x))).toString(16).padStart(2, "0")).join("")}`;
+  }
+
+  // For the colour picker (#85, from Gradient Bars): h 0–360, s and v 0–1. `hue` is kept
+  // when the colour has none (greys), so dragging through grey doesn't lose it.
+  function hexToHsv(hex, hue = 0) {
+    const [r, g, b] = (hexToRgb(hex) || [0, 0, 0]).map((n) => n / 255);
+    const max = Math.max(r, g, b);
+    const d = max - Math.min(r, g, b);
+    let h = hue;
+    if (d) h = 60 * (max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4);
+    return { h, s: max ? d / max : 0, v: max };
+  }
+
+  function hsvToHex({ h, s, v }) {
+    const channel = (n) => {
+      const k = (n + h / 60) % 6;
+      return 255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)));
+    };
+    return rgbToHex(channel(5), channel(3), channel(1));
   }
 
   // Rules the settings window needs (its .void-… classes), but not the theme's own body classes
@@ -357,6 +376,8 @@
     normaliseHex,
     hexToRgb,
     rgbToHex,
+    hexToHsv,
+    hsvToHex,
     luminance,
     contrastRatio,
     onAccent,
@@ -692,6 +713,8 @@
     '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M5 1.75A1.75 1.75 0 0 1 6.75 0h6.5A1.75 1.75 0 0 1 15 1.75v6.5A1.75 1.75 0 0 1 13.25 10H11V8.5h2.25a.25.25 0 0 0 .25-.25v-6.5a.25.25 0 0 0-.25-.25h-6.5a.25.25 0 0 0-.25.25V4H5z"/><path d="M1 6.75C1 5.784 1.784 5 2.75 5h6.5c.966 0 1.75.784 1.75 1.75v6.5A1.75 1.75 0 0 1 9.25 15h-6.5A1.75 1.75 0 0 1 1 13.25zm1.75-.25a.25.25 0 0 0-.25.25v6.5c0 .138.112.25.25.25h6.5a.25.25 0 0 0 .25-.25v-6.5a.25.25 0 0 0-.25-.25z"/></svg>';
   const CHECK_ICON =
     '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M13.53 3.47a.75.75 0 0 1 0 1.06l-7 7a.75.75 0 0 1-1.06 0l-3-3a.75.75 0 1 1 1.06-1.06L6 9.94l6.47-6.47a.75.75 0 0 1 1.06 0z"/></svg>';
+  const EYEDROPPER_ICON =
+    '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M13.35 2.65a2 2 0 0 0-2.83 0L8.9 4.27l-.7-.71-1.06 1.06.7.71-5.3 5.3a1.5 1.5 0 0 0-.44 1.07L2 14l2.3-.1a1.5 1.5 0 0 0 1.07-.44l5.3-5.3.71.7 1.06-1.06-.7-.71 1.61-1.61a2 2 0 0 0 0-2.83zM4.3 12.4l-.8.04.04-.8 5.37-5.37.76.76z"/></svg>';
   const COPIED_MS = 1500;
 
   function openSettings() {
@@ -701,7 +724,8 @@
     function setDraft(patch) {
       draft = validateSettings({ ...draft, ...patch });
       syncAll();
-      drawPreview();
+      // The accent doesn't change the background preview: dragging in the picker stays light
+      if (Object.keys(patch).some((k) => !k.startsWith("accent"))) drawPreview();
     }
 
     function segmented(label, key, options) {
@@ -817,15 +841,13 @@
     });
     controls.push({ sync: () => document.activeElement !== urlInput && (urlInput.value = draft.bgUrl) });
 
-    // Custom colour: hex field (with copy button) and colour field, kept in step
-    const hex = el("input", {
-      class: "void-input void-hex",
-      type: "text",
-      spellcheck: false,
-      autocomplete: "off",
-      maxLength: 7,
-      "aria-label": "Hex code",
-    });
+    // Custom colour (#85): an inline picker like Gradient Bars' (saturation/brightness square,
+    // eyedropper, swatch, hue bar, R/G/B, hex with a copy button), shown while Accent is Custom.
+    // Every edit sets the draft accent; `pickerHsv` is kept apart so the hue survives greys.
+    let pickerHsv = hexToHsv(draft.accentColour);
+    const field = (attrs) => el("input", { class: "void-input void-pick-field", type: "text", spellcheck: false, autocomplete: "off", ...attrs });
+    const hex = field({ class: "void-input void-pick-field void-hex", id: "void-hex-input", maxLength: 7, "aria-label": "Hex code" });
+    const rgbFields = ["Red", "Green", "Blue"].map((name) => field({ inputMode: "numeric", maxLength: 3, "aria-label": name }));
     const copyIcon = el("span", { html: COPY_ICON });
     const copyCheck = el("span", { html: CHECK_ICON, hidden: true });
     const hexCopy = el("button", {
@@ -834,17 +856,112 @@
       title: "Copy hex code",
       "aria-label": "Copy hex code",
     }, copyIcon, copyCheck);
-    const colour = el("input", { class: "void-colour", type: "color", "aria-label": "Custom accent colour" });
+    const svHandle = el("div", { class: "void-sv-handle" });
+    const sv = el("div", { class: "void-sv", role: "slider", tabIndex: 0, "aria-label": "Saturation and brightness" }, svHandle);
+    const hueHandle = el("div", { class: "void-hue-handle" });
+    const hue = el("div", { class: "void-hue", role: "slider", tabIndex: 0, "aria-label": "Hue", "aria-valuemin": 0, "aria-valuemax": 360 }, hueHandle);
+    const swatch = el("div", { class: "void-swatch" });
+    const eyedropper = window.EyeDropper
+      ? el("button", { class: "void-eyedropper", type: "button", title: "Pick a colour from the screen", "aria-label": "Pick a colour from the screen", html: EYEDROPPER_ICON })
+      : null;
+    const picker = el(
+      "div",
+      { class: "void-picker", role: "group", "aria-label": "Custom accent colour" },
+      sv,
+      el(
+        "div",
+        { class: "void-pick-controls" },
+        el("div", { class: "void-pick-tools" }, eyedropper, swatch, hue),
+        el("div", { class: "void-pick-rgb" }, ...rgbFields.map((f) => el("label", { class: "void-pick-channel" }, f, el("span", { textContent: f.getAttribute("aria-label")[0] })))),
+        el(
+          "div",
+          { class: "void-pick-hex" },
+          el("label", { htmlFor: "void-hex-input", textContent: "HEX:" }),
+          el("span", { class: "void-hex-wrap" }, hex, hexCopy),
+        ),
+      ),
+    );
+
+    // `from` is the control being typed in: it keeps its own text.
+    let pickerFrom = null;
+    const setColour = (h, from = null) => {
+      if (from !== "hsv") pickerHsv = hexToHsv(h, pickerHsv.h);
+      pickerFrom = from;
+      try {
+        setDraft({ accentColour: h, accentSource: "custom" });
+      } finally {
+        pickerFrom = null;
+      }
+    };
+    const setHsv = (change) => {
+      pickerHsv = { ...pickerHsv, ...change };
+      setColour(hsvToHex(pickerHsv), "hsv");
+    };
+
+    // Pointer drag: pointer capture keeps the drag on the area even outside the window.
+    // Chromium already sends at most one pointermove per frame.
+    function dragArea(area, apply) {
+      let active = false;
+      const at = (e) => {
+        const r = area.getBoundingClientRect();
+        const f = (n) => Math.min(1, Math.max(0, n));
+        return { x: f((e.clientX - r.left) / (r.width || 1)), y: f((e.clientY - r.top) / (r.height || 1)) };
+      };
+      area.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault(); // no text selection
+        area.focus({ preventScroll: true });
+        try {
+          area.setPointerCapture(e.pointerId);
+        } catch {} // synthetic events (self-test) have no active pointer
+        active = true;
+        apply(at(e));
+      });
+      area.addEventListener("pointermove", (e) => active && apply(at(e)));
+      area.addEventListener("pointerup", () => (active = false));
+      area.addEventListener("pointercancel", () => (active = false));
+    }
+    dragArea(sv, ({ x, y }) => setHsv({ s: x, v: 1 - y }));
+    dragArea(hue, ({ x }) => setHsv({ h: x * 360 }));
+    // Arrow keys: 1 % (hue: 1°), with Shift 10 % (10°)
+    const clamp01 = (n) => Math.min(1, Math.max(0, n));
+    sv.addEventListener("keydown", (e) => {
+      const step = e.shiftKey ? 0.1 : 0.01;
+      const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowDown: [0, -step], ArrowUp: [0, step] }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      setHsv({ s: clamp01(pickerHsv.s + d[0]), v: clamp01(pickerHsv.v + d[1]) });
+    });
+    hue.addEventListener("keydown", (e) => {
+      const step = e.shiftKey ? 10 : 1;
+      const d = { ArrowLeft: -step, ArrowDown: -step, ArrowRight: step, ArrowUp: step }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      setHsv({ h: Math.min(360, Math.max(0, pickerHsv.h + d)) });
+    });
+    for (const f of rgbFields)
+      f.addEventListener("input", () => {
+        const texts = rgbFields.map((x) => x.value.trim());
+        const values = texts.map((t) => (/^\d{1,3}$/.test(t) && +t <= 255 ? +t : null));
+        rgbFields.forEach((x, i) => x.setAttribute("aria-invalid", String(values[i] === null && texts[i] !== "")));
+        if (values.every((n) => n !== null)) setColour(rgbToHex(...values), "rgb");
+      });
     hex.addEventListener("input", () => {
       const h = normaliseHex(hex.value);
       hex.setAttribute("aria-invalid", String(!h && hex.value.trim() !== ""));
-      if (h) setDraft({ accentColour: h, accentSource: "custom" });
+      if (h) setColour(h, "hex");
     });
-    hex.addEventListener("blur", () => {
-      hex.value = draft.accentColour;
-      hex.setAttribute("aria-invalid", "false");
+    // Leaving a field (or Enter) shows the normalised value
+    for (const f of [...rgbFields, hex]) {
+      f.addEventListener("blur", () => syncAll());
+      f.addEventListener("keydown", (e) => e.key === "Enter" && f.blur());
+    }
+    eyedropper?.addEventListener("click", async () => {
+      try {
+        const h = normaliseHex((await new window.EyeDropper().open()).sRGBHex);
+        if (h && content.isConnected) setColour(h);
+      } catch {} // cancelled with Escape
     });
-    colour.addEventListener("input", () => setDraft({ accentColour: colour.value, accentSource: "custom" }));
     let copiedTimer = 0;
     hexCopy.addEventListener("mousedown", (e) => e.preventDefault()); // keep focus where it is
     hexCopy.addEventListener("click", async () => {
@@ -863,8 +980,26 @@
     });
     controls.push({
       sync: () => {
-        if (document.activeElement !== hex) hex.value = draft.accentColour;
-        colour.value = draft.accentColour;
+        picker.hidden = draft.accentSource !== "custom";
+        const c = draft.accentColour;
+        if (pickerFrom === null && hsvToHex(pickerHsv) !== c) pickerHsv = hexToHsv(c, pickerHsv.h); // Reset, or a new window
+        const { h, s, v } = pickerHsv;
+        sv.style.backgroundColor = `hsl(${h}, 100%, 50%)`;
+        svHandle.style.left = `${s * 100}%`;
+        svHandle.style.top = `${(1 - v) * 100}%`;
+        sv.setAttribute("aria-valuetext", `Saturation ${Math.round(s * 100)}%, brightness ${Math.round(v * 100)}%`);
+        hueHandle.style.left = `${(h / 360) * 100}%`;
+        hue.setAttribute("aria-valuenow", String(Math.round(h)));
+        swatch.style.backgroundColor = c;
+        if (pickerFrom !== "rgb" && !rgbFields.includes(document.activeElement))
+          hexToRgb(c).forEach((n, i) => {
+            rgbFields[i].value = String(n);
+            rgbFields[i].setAttribute("aria-invalid", "false");
+          });
+        if (pickerFrom !== "hex" && document.activeElement !== hex) {
+          hex.value = c;
+          hex.setAttribute("aria-invalid", "false");
+        }
       },
     });
 
@@ -1000,13 +1135,7 @@
         ["background", "Background"],
         ["custom", "Custom"],
       ]),
-      el(
-        "div",
-        { class: "void-row" },
-        el("span", { class: "void-label void-grow", textContent: "Custom colour" }),
-        el("span", { class: "void-hex-wrap" }, hex, hexCopy),
-        colour,
-      ),
+      picker,
       el("div", { class: "void-section", textContent: "Layout" }),
       // Two short switches side by side
       el(
@@ -1890,6 +2019,33 @@
     if (win) {
       const own = win.style.getPropertyValue("--spice-button");
       check("settings window previews the draft accent", !own || normaliseHex(own) !== null, own || "live accent", win);
+      // #85: text fields like the search bar (at rest: black at 35 %, a rounded box)
+      const fields = [...win.querySelectorAll(".void-input")].filter((f) => !f.matches(":hover, :focus"));
+      const odd = fields.filter((f) => cs(f).backgroundColor !== "rgba(0, 0, 0, 0.35)" || cs(f).borderTopLeftRadius !== "6px");
+      check("settings text fields like the search bar", fields.length > 0 && odd.length === 0, odd.slice(0, 3).map((f) => `${describe(f)} ${cs(f).backgroundColor} ${cs(f).borderTopLeftRadius}`));
+      // #85: the colour picker, shown only while Accent is Custom
+      const picker = win.querySelector(".void-picker");
+      const custom = [...win.querySelectorAll('.void-seg button[aria-checked="true"]')].some((b) => b.textContent === "Custom");
+      check("colour picker shown only for a custom accent", !!picker && picker.hidden === !custom, picker ? `hidden ${picker.hidden}, custom ${custom}` : "missing");
+      if (picker) {
+        const swatch = picker.querySelector(".void-swatch");
+        const hexField = picker.querySelector(".void-hex");
+        const label = picker.querySelector('label[for="void-hex-input"]');
+        check("colour swatch is a rounded box", cs(swatch).borderTopLeftRadius === "6px", cs(swatch).borderTopLeftRadius, swatch);
+        check("hex field has a HEX: label", label?.textContent === "HEX:" && label.control === hexField, label?.textContent);
+        const h = normaliseHex(hexField.value);
+        const rgb = [...picker.querySelectorAll(".void-pick-rgb input")].map((f) => Number(f.value));
+        const swatchHex = (() => {
+          const c = parseCssColour(swatch.style.backgroundColor);
+          return c && rgbToHex(c[0], c[1], c[2]);
+        })();
+        check(
+          "picker fields agree (hex, R/G/B, swatch)",
+          !!h && JSON.stringify(hexToRgb(h)) === JSON.stringify(rgb) && swatchHex === h,
+          `${hexField.value} · ${rgb.join("/")} · ${swatchHex}`,
+          picker,
+        );
+      }
     }
     // #58: settings sliders drawn by the theme (no browser track), their fill matching the value
     const range = document.querySelector(".void-settings .void-range");

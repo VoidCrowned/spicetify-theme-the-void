@@ -2,6 +2,10 @@
 
 Mirrors the [milestones](https://github.com/VoidCrowned/spicetify-theme-the-void/milestones). Issues are the source of truth; this file follows them.
 
+## Done: v1.6 (10 Dec 2026)
+
+- [x] Settings: inline colour picker, text fields like the search bar ([#85](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/85))
+
 ## Done: v1.4 (9 Dec 2026)
 
 Tracking: [#51](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/51).
