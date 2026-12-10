@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.7.11";
+  const VERSION = "1.7.12";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -2615,7 +2615,7 @@
     for (const e of document.querySelectorAll(".Root__nav-bar *, .Root__right-sidebar *"))
       for (const p of ["::before", "::after"]) {
         const sh = getComputedStyle(e, p).boxShadow;
-        if (sh !== "none" && !sh.includes("inset") && getComputedStyle(e, p).content !== "none") shadowed.push({ p, e, sh });
+        if (sh !== "none" && sh !== ownShadow && !sh.includes("inset") && getComputedStyle(e, p).content !== "none") shadowed.push({ p, e, sh });
       }
     const shadowText = (x) => (x.e ? `${describe(x.e)}${x.p} ${x.sh}` : `${describe(x)} ${cs(x).boxShadow}`);
     check("headers cast no black shadow", shadowed.length === 0, shadowed.slice(0, 3).map(shadowText));
@@ -2624,6 +2624,21 @@
     const base = resolveColour("var(--void-base)");
     const solid = [...document.querySelectorAll(".Root__right-sidebar *")].filter((e) => cs(e).backgroundColor === base && e.getClientRects().length);
     check("right sidebar paints no solid base-colour pieces", solid.length === 0, solid.slice(0, 3).map((e) => `${describe(e)} ${Math.round(e.getBoundingClientRect().width)}×${Math.round(e.getBoundingClientRect().height)}`));
+    // #89: the right sidebar's colour: on its inner box while open, on the sliding layer while
+    // collapsed (so the panel slides with its content on hover)
+    const peek = document.querySelector(".Root__right-sidebar > .Root__right-sidebar-peek");
+    if (peek) {
+      const collapsed = peek.matches(".Root__right-sidebar-collapsed");
+      const wrap = peek.querySelector(".Root__right-sidebar-overlayWrapper");
+      const paint = collapsed ? (wrap ? getComputedStyle(wrap, "::before").backgroundColor : "no overlay wrapper") : cs(peek).backgroundColor;
+      const sideBg = cs(peek.parentElement).backgroundColor;
+      check(
+        `right sidebar colour on its ${collapsed ? "sliding layer" : "inner box"}`,
+        sideBg === "rgba(0, 0, 0, 0)" && paint === resolveColour("var(--void-panel)"),
+        `sidebar ${sideBg}, ${collapsed ? "layer" : "inner box"} ${paint}`,
+        peek,
+      );
+    }
     // #89: header padded on every side; its controls 32 px tall with their content centred
     if (mpHeader) {
       const pad = ["Top", "Right", "Bottom", "Left"].map((side) => cs(mpHeader)[`padding${side}`]).join(" ");
