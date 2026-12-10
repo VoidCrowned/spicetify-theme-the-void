@@ -861,7 +861,7 @@ main .xCEkyVpabf3oVGmFQVej::after,
   display: none;
 }
 
-/* Reset, once clicked ("Click again to reset", #66): the red of Delete in "Delete from Your
+/* Reset, once clicked ("Confirm reset", #66, #89): the red of Delete in "Delete from Your
    Library?" (soft style, #68). */
 .void-button.void-button--danger {
   background: var(--void-danger-rest);
@@ -1321,39 +1321,41 @@ body.void-solid {
 /* Popup windows (The Void settings, Marketplace) scroll with the browser's own scrollbar,
    not OverlayScrollbars: the same thin accent handle, no arrow buttons. Spotify sets
    scrollbar-color on the page, and Chromium ignores ::-webkit-scrollbar wherever that is
-   set, so popups put it back to auto (it inherits). */
-.GenericModal {
+   set, so popups put it back to auto (it inherits). Marketplace's sort and colour-scheme
+   menus scroll the same way (#89). */
+.GenericModal,
+.Dropdown-menu {
   scrollbar-color: auto;
   scrollbar-width: auto;
 }
 
-.GenericModal ::-webkit-scrollbar {
+:is(.GenericModal *, .Dropdown-menu)::-webkit-scrollbar {
   width: 8px;
   height: 8px;
   background: transparent;
 }
 
-.GenericModal ::-webkit-scrollbar-button {
+:is(.GenericModal *, .Dropdown-menu)::-webkit-scrollbar-button {
   display: none;
 }
 
-.GenericModal ::-webkit-scrollbar-corner {
+:is(.GenericModal *, .Dropdown-menu)::-webkit-scrollbar-corner {
   background: transparent;
 }
 
-.GenericModal ::-webkit-scrollbar-thumb {
+:is(.GenericModal *, .Dropdown-menu)::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
   border-radius: 4px;
   background-clip: padding-box;
   background-color: color-mix(in srgb, var(--spice-button) 30%, transparent);
 }
 
-.GenericModal ::-webkit-scrollbar-thumb:hover {
+:is(.GenericModal *, .Dropdown-menu)::-webkit-scrollbar-thumb:hover {
   border-width: 1px;
   background-color: color-mix(in srgb, var(--spice-button) 50%, transparent);
 }
 
-.GenericModal ::-webkit-scrollbar-thumb:active {
+:is(.GenericModal *, .Dropdown-menu)::-webkit-scrollbar-thumb:active {
   border-width: 1px;
   background-color: color-mix(in srgb, var(--spice-button) 70%, transparent);
 }
@@ -1651,6 +1653,8 @@ generic-modal .GenericModal {
 /* The sort box's menu: the elevated colour, rows like menus: the accent at 10 % on hover,
    the chosen one at 30 % (Marketplace: grey-white and white with dark text). */
 .Dropdown-menu {
+  /* At least as wide as its box (#89; Marketplace: as wide as the longest option) */
+  min-width: 100%;
   background-color: var(--void-elevated) !important;
   border-radius: 0 0 8px 8px;
   box-shadow: var(--void-shadow) !important;

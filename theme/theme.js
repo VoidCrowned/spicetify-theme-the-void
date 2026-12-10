@@ -1176,7 +1176,7 @@
         resetButton.classList.remove("void-button--danger");
       };
       if (!resetArmed) {
-        resetButton.textContent = "Click again to reset";
+        resetButton.textContent = "Confirm reset";
         resetButton.classList.add("void-button--danger"); // red like Delete (#66)
         resetArmed = setTimeout(disarm, 3000);
         return;
