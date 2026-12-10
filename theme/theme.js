@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.5.9";
+  const VERSION = "1.5.10";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -389,6 +389,8 @@
   ];
   const log = (...a) => console.log("[void]", ...a);
   const IS_WINDOWS = navigator.userAgent.includes("Windows");
+  // Spotify's developer mode (on after `spicetify enable-devtools`), as Spicetify passes it on (#77)
+  const isDeveloperMode = () => !!(window.Spicetify?.Platform?.isDeveloperMode ?? window.Spicetify?._platform?.isDeveloperMode);
 
   let settings = loadSettings();
   const state = { background: { drawn: false }, accent: {}, errors: [] };
@@ -848,7 +850,7 @@
       },
     });
 
-    // Buttons: Run self-test, Audit in 5 s (left), Reset (middle), Apply (right)
+    // Buttons: Run self-test, Audit in 5 s (left, developer mode only, #77), Reset (middle), Apply (right)
     const testButton = el("button", { class: "void-button", type: "button", textContent: "Run self-test" });
     testButton.addEventListener("click", async () => {
       testButton.disabled = true;
@@ -856,15 +858,18 @@
       try {
         const report = await runSelfTest({ onProgress: (done, total) => (testButton.textContent = `Testing ${done}/${total}`) });
         const copied = await copyText(formatReport(report));
-        testButton.textContent = copied ? `Copied: ${report.summary}` : `${report.summary} (copy failed, see console)`;
+        // Short labels one after the other, so the button stays narrow (#77)
+        testButton.textContent = report.summary;
+        await wait(1500);
+        testButton.textContent = copied ? "\u2713 Copied" : "Copy failed";
+        await wait(1000);
       } catch (e) {
         noteError("self-test", e);
-        testButton.textContent = "Self-test failed (see console)";
+        testButton.textContent = "Test failed";
+        await wait(2500);
       }
-      setTimeout(() => {
-        testButton.disabled = false;
-        testButton.textContent = "Run self-test";
-      }, 3000);
+      testButton.disabled = false;
+      testButton.textContent = "Run self-test";
     });
 
     // Outlines, shadows and ::after borders: where a ring around an element comes from
@@ -987,7 +992,7 @@
           ),
         ),
       ),
-      el("div", { class: "void-buttons" }, testButton, auditButton, resetButton, applyButton),
+      el("div", { class: "void-buttons" }, testButton, ...(isDeveloperMode() ? [auditButton] : []), resetButton, applyButton),
     );
 
     function syncAll() {
@@ -1752,6 +1757,12 @@
       }
     }
     // #40: settings segments stay on one line (only while the settings window is open)
+    // #77: Audit in 5 s only in Spotify's developer mode
+    const buttonRow = document.querySelector(".void-buttons");
+    if (buttonRow) {
+      const hasAudit = [...buttonRow.children].some((b) => b.textContent === "Audit in 5 s");
+      check("Audit in 5 s only in developer mode", hasAudit === isDeveloperMode(), `developer mode ${isDeveloperMode() ? "on" : "off"}, button ${hasAudit ? "shown" : "hidden"}`);
+    }
     const segButtons = [...document.querySelectorAll(".void-seg button")];
     if (segButtons.length) {
       const heights = [...new Set(segButtons.map((b) => Math.round(b.getBoundingClientRect().height)))];
