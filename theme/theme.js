@@ -2080,12 +2080,13 @@
     const topBg = document.querySelector(SELECTORS.topBarBackground);
     // #89: the top bar is the see-through panel; the main scroll area paints nothing under it
     if (topBg && settings.panels !== "solid") {
-      const node = document.querySelector(".Root__main-view .main-view-container__scroll-node");
-      const clip = node ? cs(node).clipPath : "no scroll node";
+      const node = document.querySelector(".Root__main-view [data-overlayscrollbars-viewport]");
+      const clip = node ? cs(node).clipPath : "no scroll area";
+      const bar = document.querySelector(".Root__main-view .os-scrollbar-vertical");
       check(
         "top bar is see-through, nothing scrolls under it",
-        cs(topBg).backgroundColor === "rgba(0, 0, 0, 0)" && cs(topBg).backgroundImage === "none" && /^inset\(64px/.test(clip),
-        `${cs(topBg).backgroundColor} ${cs(topBg).backgroundImage.slice(0, 40)}, scroll area clip ${clip}`,
+        cs(topBg).backgroundColor === "rgba(0, 0, 0, 0)" && cs(topBg).backgroundImage === "none" && /^inset\(64px/.test(clip) && (!bar || cs(bar).top === "64px"),
+        `${cs(topBg).backgroundColor} ${cs(topBg).backgroundImage.slice(0, 40)}, scroll area clip ${clip}, scrollbar top ${bar ? cs(bar).top : "none"}`,
         topBg,
       );
     }

@@ -1919,8 +1919,17 @@ generic-modal .GenericModal {
    none) the scroll area paints nothing in its top 64 px (a clip, no layout change, so sticky
    headers keep their place), and the top bar is the see-through panel. Banners start below it. */
 /* has: only pages with a top bar (a direct child of the main view) */
-body:not(.void-solid) .Root__main-view:has(> .main-topBar-container) .main-view-container__scroll-node {
-  clip-path: inset(64px 0 0 0);
+body:not(.void-solid) .Root__main-view:has(> .main-topBar-container) {
+  --void-topbar-h: 64px;
+}
+
+.Root__main-view [data-overlayscrollbars-viewport] {
+  clip-path: inset(var(--void-topbar-h, 0px) 0 0 0);
+}
+
+/* The scrollbar starts below the top bar too, instead of running up behind it. */
+.Root__main-view .os-scrollbar-vertical {
+  top: var(--void-topbar-h, 0px) !important;
 }
 
 body:not(.void-solid) .main-topBar-background,
