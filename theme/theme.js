@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.7.0";
+  const VERSION = "1.7.14";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -305,6 +305,21 @@
   // ---------- Drawing helpers ----------
   // Where to draw an image so it covers a cw×ch canvas, with `pad` extra on every side
   // (a blurred edge would otherwise fade to transparent).
+  // A picture whose shape is far from the window's (a square cover on a wide window: more than
+  // 15 % apart) is shown whole, centred at full height or width, over a blurred copy that
+  // fills the window (#89). A picture close to the window's shape just fills it.
+  const WHOLE_PICTURE_RATIO = 1.15;
+  function showsWhole(iw, ih, windowAspect) {
+    const a = iw / ih;
+    return Math.max(a / windowAspect, windowAspect / a) > WHOLE_PICTURE_RATIO;
+  }
+  function containRect(iw, ih, cw, ch) {
+    const scale = Math.min(cw / iw, ch / ih);
+    const w = iw * scale;
+    const h = ih * scale;
+    return { x: (cw - w) / 2, y: (ch - h) / 2, w, h };
+  }
+
   function coverRect(iw, ih, cw, ch, pad = 0) {
     const tw = cw + 2 * pad;
     const th = ch + 2 * pad;
@@ -439,6 +454,8 @@
     ensureReadable,
     pickAccent,
     coverRect,
+    containRect,
+    showsWhole,
     filterString,
     imageUrlFromSpotify,
     frameStats,
@@ -469,6 +486,7 @@
     const n = "0".repeat(digits);
     return ["Self-test", `${n}/${n}`, `${n}/${n} passed`, "\u2713 Copied", "Copy failed", "Test failed"];
   };
+  const RESET_LABELS = Object.freeze(["Reset", "Confirm reset"]);
   // Width of a button with each label: a hidden copy beside it, so it gets the same styles
   function widestLabel(button, labels) {
     const probe = button.cloneNode(false);
@@ -582,7 +600,19 @@
     canvas.height = h;
     const ctx = canvas.getContext("2d");
     const blurPx = s.blur * scale;
-    const r = coverRect(img.naturalWidth, img.naturalHeight, w, h, blurPx * 2);
+    const [iw, ih] = [img.naturalWidth, img.naturalHeight];
+    if (showsWhole(iw, ih, innerWidth / innerHeight)) {
+      // Sides: the same picture, filling, blurred and dimmed (drawn once, not while scrolling)
+      const sideBlur = blurPx + 40 * scale;
+      const f = coverRect(iw, ih, w, h, sideBlur * 2);
+      ctx.filter = `${filterString(s, sideBlur)} brightness(60%)`;
+      ctx.drawImage(img, f.x, f.y, f.w, f.h);
+      const r = containRect(iw, ih, w, h);
+      ctx.filter = filterString(s, blurPx);
+      ctx.drawImage(img, r.x, r.y, r.w, r.h);
+      return [w, h];
+    }
+    const r = coverRect(iw, ih, w, h, blurPx * 2);
     ctx.filter = filterString(s, blurPx);
     ctx.drawImage(img, r.x, r.y, r.w, r.h);
     return [w, h];
@@ -608,6 +638,7 @@
     if (!url) {
       state.background = { source, url: null, drawn: false };
       bg.key = null;
+      setBackdrop(null);
       return null;
     }
     // A blurred image hides a lower resolution; a sharp one (blur < 4 px) is drawn at full DPI.
@@ -622,6 +653,7 @@
     } catch (e) {
       noteError("background", e);
       state.background = { source, url, drawn: false, error: String(e.message || e) };
+      setBackdrop(null);
       return null;
     }
     if (token !== bg.token) return loaded; // a newer change is already drawing
@@ -646,7 +678,86 @@
       scale,
       ms: Math.round(performance.now() - t0),
     };
+    setBackdrop(loaded.readable ? next : false);
     return loaded;
+  }
+
+  // Headers over scrolling content paint a copy of the background picture (#89): the canvas
+  // as an image, made once per background change (never while scrolling). null: no
+  // background (the base colour shows); false: a picture that can't be copied (sticky colour).
+  let backdropUrl = null;
+  let backdropToken = 0;
+  function setBackdrop(canvas) {
+    const token = ++backdropToken;
+    const set = (url, under) => {
+      if (backdropUrl) URL.revokeObjectURL(backdropUrl);
+      backdropUrl = url;
+      setRootVars({ "--void-backdrop": url ? `url("${url}")` : "none", "--void-backdrop-under": under });
+      state.background.backdrop = url ? "copied" : under === "var(--void-base)" ? "no background" : "not copied";
+    };
+    if (!canvas) {
+      set(null, canvas === null ? "var(--void-base)" : "var(--void-sticky)");
+      return;
+    }
+    try {
+      canvas.toBlob((blob) => {
+        if (token !== backdropToken) return; // a newer background is on its way
+        if (blob) set(URL.createObjectURL(blob), "var(--void-base)");
+        else set(null, "var(--void-sticky)");
+      });
+    } catch (e) {
+      noteError("backdrop", e);
+      set(null, "var(--void-sticky)");
+    }
+  }
+
+  // Each header's copy is shifted by its place on screen, so it lines up with the canvas (#89).
+  // The headers don't move while scrolling (stuck or fixed); they are placed again when the
+  // layout changes: refresh (window size, settings), page change, panel size.
+  const BACKDROP_HEADERS = ".marketplace-header, .main-home-filterChipsSection, .main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4";
+  // Where a header sits on screen; a sticky one where it sticks (its scroll area's top plus its
+  // `top`), even while the page is still at the top and it hasn't stuck yet.
+  function backdropPlace(e) {
+    const r = e.getBoundingClientRect();
+    const st = getComputedStyle(e);
+    let top = r.top;
+    if (st.position === "sticky") {
+      let box = e.parentElement;
+      while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+      if (box) top = box.getBoundingClientRect().top + (parseFloat(st.top) || 0);
+    }
+    return { left: Math.round(r.left), top: Math.round(top), width: r.width };
+  }
+  // Each header's place, kept on :root (Spotify rebuilds the headers, which would drop it):
+  // measured when the layout changes, never on scroll. A header that isn't on the page keeps
+  // its last place.
+  function placeBackdrops() {
+    const vars = {};
+    const put = (key, x, y) => {
+      vars[`--void-${key}-x`] = `${Math.round(x)}px`;
+      vars[`--void-${key}-y`] = `${Math.round(y)}px`;
+    };
+    const right = document.querySelector(".Root__right-sidebar")?.getBoundingClientRect();
+    if (right) put("right", right.left, right.top);
+    for (const [key, sel] of [["mp", ".marketplace-header"], ["chips", ".main-home-filterChipsSection"]]) {
+      const e = document.querySelector(sel);
+      const r = e && backdropPlace(e);
+      if (r?.width) put(key, r.left, r.top);
+    }
+    // The playlist column header's row, where it sits once stuck
+    const header = document.querySelector(".main-trackList-trackListHeader");
+    const row = header?.querySelector(".main-trackList-trackListHeaderRow");
+    if (row) {
+      const h = backdropPlace(header);
+      const rr = row.getBoundingClientRect();
+      put("tl", rr.left, h.top + (rr.top - header.getBoundingClientRect().top));
+    }
+    setRootVars(vars);
+  }
+  let placeTimer = 0;
+  function schedulePlaceBackdrops(delay = 150) {
+    clearTimeout(placeTimer);
+    placeTimer = setTimeout(placeBackdrops, delay);
   }
 
   // ---------- Accent ----------
@@ -740,6 +851,7 @@
       coverRetries = 0;
       const loaded = await renderBackground();
       await updateAccent(loaded);
+      placeBackdrops();
       if (modal.open) modal.onRefresh();
     } catch (e) {
       noteError("refresh", e);
@@ -1176,7 +1288,7 @@
         resetButton.classList.remove("void-button--danger");
       };
       if (!resetArmed) {
-        resetButton.textContent = "Click again to reset";
+        resetButton.textContent = RESET_LABELS[1];
         resetButton.classList.add("void-button--danger"); // red like Delete (#66)
         resetArmed = setTimeout(disarm, 3000);
         return;
@@ -1272,6 +1384,8 @@
 
     Spicetify.PopupModal.display({ title: "The Void settings", content, isLarge: false });
     fitTestButton(2); // in the page now, so the labels can be measured
+    // #89: Reset as wide as "Confirm reset", so arming it doesn't move the other buttons
+    resetButton.style.minWidth = `${Math.ceil(widestLabel(resetButton, RESET_LABELS))}px`;
     modal.open = true;
     modal.onRefresh = drawPreview; // a new song changes the album-cover preview
     syncAll();
@@ -1419,6 +1533,15 @@
         containerType: s.containerType,
         headerBg: s.backgroundColor,
         rowBg: row ? getComputedStyle(row).backgroundColor : null,
+        // #89: with see-through panels the stuck row paints the panel picture on ::before
+        rowBefore: row ? (({ backgroundImage, backgroundPosition, left }) => ({ img: backgroundImage.replace(/url\("blob:[^"]+"\)/, "url(blob)").slice(0, 60), pos: backgroundPosition.split(", ")[1], left }))(getComputedStyle(row, "::before")) : null,
+        // Anything painting in the gap left of the row (#89: a dark piece was reported there)
+        leftGap: row
+          ? document
+              .elementsFromPoint((header.getBoundingClientRect().left + row.getBoundingClientRect().left) / 2, row.getBoundingClientRect().top + row.getBoundingClientRect().height / 2)
+              .filter((e) => header.contains(e) && e !== header && (getComputedStyle(e).backgroundColor !== "rgba(0, 0, 0, 0)" || getComputedStyle(e).backgroundImage !== "none"))
+              .map((e) => `${describe(e)} ${getComputedStyle(e).backgroundColor}`)
+          : [],
         topBar: topBar ? { bg: getComputedStyle(topBar).backgroundColor, opacity: getComputedStyle(topBar).opacity, rect: rect(topBar) } : null,
         header: rect(header),
         row: row ? rect(row) : null,
@@ -1446,6 +1569,9 @@
         stuck,
         scrolled,
         dark: below.headerBg !== clear || (below.rowBg !== null && below.rowBg !== clear),
+        picture: !!below.rowBefore && below.rowBefore.img.startsWith("linear-gradient") && parseFloat(below.rowBefore.left) < -(below.row?.[0] || 0),
+        // The picture lines up: shifted by the row's place on screen (its ::before starts 100vw to the left)
+        pictureAt: below.row ? `${innerWidth - below.row[0]}px ${-below.row[1]}px` : null,
         scrollStateQueries: CSS.supports("container-type", "scroll-state"),
         changes,
         top,
@@ -1691,6 +1817,7 @@
   function paintAudit(limit = 120) {
     const own = {};
     for (const name of ["panel", "sticky", "elevated", "card", "card-hover"]) own[name] = resolveColour(`var(--void-${name})`);
+    own.base = resolveColour("var(--void-base)"); // under the header backdrops (#89)
     own["dark-35"] = baseAt(0.35);
     own["dark-50"] = baseAt(0.5);
     const accent = state.accent.hex;
@@ -1904,17 +2031,16 @@
       const header = document.querySelector(SELECTORS.trackListHeader);
       check("track-list header is see-through", sticky.top.headerBg === "rgba(0, 0, 0, 0)", sticky.top.headerBg, header);
       if (sticky.stuck) {
-        check("track-list header is dark once stuck", sticky.dark, sticky, header);
-        // #33: stuck row and top bar look the same: one colour, fully shown, same width
-        const tb = sticky.below.topBar;
-        if (tb && settings.panels !== "solid") {
-          check("top bar is fully shown above the stuck header", tb.opacity === "1", tb.opacity, header);
-          check("top bar and stuck header share one colour", tb.bg === sticky.below.rowBg, { topBar: tb.bg, row: sticky.below.rowBg }, header);
-          const rowStyle = getComputedStyle(header.querySelector(".main-trackList-trackListHeaderRow"));
-          check("stuck header reaches the panel edges", rowStyle.borderImageSource !== "none", { row: sticky.below.row, topBar: tb.rect, borderImage: rowStyle.borderImageSource.slice(0, 40) }, header);
+        // #89: see-through panels: once stuck, the row shows the panel picture out to both panel
+        // edges, like the other headers over scrolling content; solid panels: the sticky colour
+        if (settings.panels === "solid") check("track-list header is dark once stuck", sticky.dark, sticky, header);
+        else {
+          check("stuck track-list header shows the panel picture to the panel edges", sticky.picture, { row: sticky.below.row, before: sticky.below.rowBefore }, header);
+          check("stuck track-list header picture lines up with the background", sticky.below.rowBefore?.pos === sticky.pictureAt, `at ${sticky.below.rowBefore?.pos}, should be ${sticky.pictureAt}`, header);
         }
       }
       else if (sticky.scrolled) check("track-list header sticks while scrolling", false, sticky, header);
+      if (sticky.top.leftGap) check("nothing dark left of the track-list header", sticky.top.leftGap.length === 0, sticky.top.leftGap, header);
     }
     // #21: player bar like Hazy (a gap above it, 90 px tall, dark purple bar backgrounds)
     const main = document.querySelector(SELECTORS.mainView);
@@ -1965,16 +2091,29 @@
     const overscroll = document.querySelector(SELECTORS.overscrollBackground);
     if (overscroll) check("no colour block under the banner", cs(overscroll).display === "none", cs(overscroll).display, overscroll);
     const topBg = document.querySelector(SELECTORS.topBarBackground);
-    if (topBg && settings.panels !== "solid")
-      check("top bar matches the stuck header colour", cs(topBg).backgroundColor === baseAt(0.9), cs(topBg).backgroundColor, topBg);
+    // #89: the top bar is the see-through panel; the main scroll area paints nothing under it
+    if (topBg && settings.panels !== "solid") {
+      const node = document.querySelector(".main-view-container__scroll-node > [data-overlayscrollbars-viewport]");
+      const clip = node ? cs(node).clipPath : "no scroll area";
+      const bar = document.querySelector(".main-view-container__scroll-node > .os-scrollbar-vertical");
+      check(
+        "top bar is see-through, nothing scrolls under it",
+        cs(topBg).backgroundColor === "rgba(0, 0, 0, 0)" && cs(topBg).backgroundImage === "none" && /^inset\(64px/.test(clip) && !!bar && cs(bar).top === "64px",
+        `${cs(topBg).backgroundColor} ${cs(topBg).backgroundImage.slice(0, 40)}, scroll area clip ${clip}, scrollbar top ${bar ? cs(bar).top : "none"}`,
+        topBg,
+      );
+    }
+    // #89: scroll areas inside the page (the playlist's action bar) keep their top: only the
+    // main scroll area is cut off under the top bar
+    const inner = [...document.querySelectorAll(".Root__main-view [data-overlayscrollbars-viewport]")].filter((v) => !v.parentElement?.matches(".main-view-container__scroll-node") && cs(v).clipPath !== "none");
+    check("scroll areas inside a page are not cut off", inner.length === 0, inner.slice(0, 3).map((v) => `${describe(v.parentElement)} ${cs(v).clipPath}`));
     // #32: search bar is dark see-through (not while hovered or focused)
     const search = document.querySelector(SELECTORS.searchBar);
     if (search && !search.matches(":hover, :focus"))
       check("search bar is dark see-through", cs(search).backgroundColor === baseAt(0.35), cs(search).backgroundColor, search);
     // #31: the home chip row's background layer takes the sticky colour (Spotify fades it in)
     const chipRow = document.querySelector(".main-home-filterChipsSection");
-    if (chipRow && settings.panels !== "solid")
-      check("home chip row has the sticky colour", cs(chipRow).backgroundColor === baseAt(0.9), cs(chipRow).backgroundColor, chipRow);
+    // (#89: it is a header backdrop now, checked with the others below)
     // #32: Your Library rows hover in the accent at 10 % (read from the row's hover variable)
     const libRow = [...document.querySelectorAll('.Root__nav-bar [class*="list-row"]')].find((e) => !e.closest('[aria-selected="true"]'));
     if (libRow && a.hex) {
@@ -2049,6 +2188,13 @@
       const widest = Math.round(widestLabel(testBtn, labels));
       const now = Math.round(testBtn.getBoundingClientRect().width);
       check("self-test button keeps one width", Math.abs(now - widest) <= 1, `${now} px now, widest label ${widest} px`);
+    }
+    // #89: Reset keeps one width when armed ("Confirm reset")
+    const resetBtn = [...document.querySelectorAll(".void-buttons .void-button")].find((b) => RESET_LABELS.includes(b.textContent));
+    if (resetBtn) {
+      const widest = Math.round(widestLabel(resetBtn, RESET_LABELS));
+      const now = Math.round(resetBtn.getBoundingClientRect().width);
+      check("Reset keeps one width", Math.abs(now - widest) <= 1, `${now} px now, widest label ${widest} px`);
     }
     // #77: Audit in 5 s only in Spotify's developer mode
     const buttonRow = document.querySelector(".void-buttons");
@@ -2431,7 +2577,108 @@
     const mpSearch = [...document.querySelectorAll(".searchbar-bar")].find((e) => !e.matches(":hover, :focus"));
     if (mpSearch) check("Marketplace: search field is dark see-through", cs(mpSearch).backgroundColor === baseAt(0.35), cs(mpSearch).backgroundColor, mpSearch);
     const mpHeader = document.querySelector(".marketplace-header");
-    if (mpHeader) check("Marketplace: header in the sticky colour", cs(mpHeader).backgroundColor === resolveColour("var(--void-sticky)"), cs(mpHeader).backgroundColor, mpHeader);
+    // #89: headers over scrolling content look like the panel (a copy of the background picture
+    // under the panel colour), Your Library's header and these cast no black shadow
+    const backdropHeaders = [...document.querySelectorAll(BACKDROP_HEADERS)].filter((h) => h.getClientRects().length);
+    if (backdropHeaders.length && settings.panels !== "solid") {
+      const panel = resolveColour("var(--void-panel)");
+      const wantImage = backdropUrl ? `url("${backdropUrl}")` : "none";
+      const wrong = backdropHeaders
+        .map((h) => [h, cs(h)])
+        .filter(([, st]) => !st.backgroundImage.includes(wantImage) || !st.backgroundImage.startsWith("linear-gradient") || !st.backgroundImage.includes(panel.replace(/\)$/, "")))
+        .map(([h, st]) => `${describe(h)} ${st.backgroundImage.slice(0, 120)}`);
+      check("headers over scrolling content look like the panel", wrong.length === 0, wrong.length ? wrong : `${backdropHeaders.length} headers, backdrop ${state.background.backdrop || "none"}`);
+    }
+    // #89: each header's copy of the picture is shifted by its place on screen (lines up with the canvas)
+    const misplaced = backdropHeaders
+      .map((h) => [h, backdropPlace(h), cs(h).backgroundPosition.split(", ")[1]])
+      .filter(([, r, at]) => at !== `${-r.left}px ${-r.top}px`)
+      .map(([h, r, at]) => `${describe(h)} at "${at}", sits at ${r.left},${r.top}`);
+    if (backdropHeaders.length) check("header pictures line up with the background", misplaced.length === 0, misplaced.length ? misplaced : `${backdropHeaders.length} headers`);
+    const bleed = [...document.querySelectorAll(".main-nowPlayingView-coverArtContainer")].flatMap((e) => ["::before", "::after"].filter((p) => getComputedStyle(e, p).display !== "none" && getComputedStyle(e, p).filter.includes("blur")));
+    check("Now Playing cover has no blurred bleed", bleed.length === 0, bleed);
+    const npvHead = document.querySelector(".Root__right-sidebar .main-nowPlayingView-headerContainerV2");
+    if (npvHead && settings.panels !== "solid")
+      check("Now Playing header is the see-through panel", cs(npvHead).backgroundColor === "rgba(0, 0, 0, 0)" && cs(npvHead).backgroundImage === "none", `${cs(npvHead).backgroundColor} ${cs(npvHead).backgroundImage.slice(0, 60)}`, npvHead);
+    // Any outer shadow in Your Library and the right sidebar, except The Void's own soft card shadow
+    const probe = document.createElement("div");
+    probe.style.boxShadow = "var(--void-shadow)";
+    document.body.append(probe);
+    const ownShadow = cs(probe).boxShadow;
+    probe.remove();
+    const shadowed = [...document.querySelectorAll(".Root__nav-bar *, .Root__right-sidebar *")].filter((e) => {
+      const sh = cs(e).boxShadow;
+      // Cover thumbnails keep Spotify's soft drop shadow: only surfaces count
+      return sh !== "none" && sh !== ownShadow && !sh.includes("inset") && !e.matches('[class*="entityImage"]') && e.getClientRects().length;
+    });
+    // …and no ring in the base colour on a ::before/::after layer (#89: Now Playing's square corners)
+    for (const e of document.querySelectorAll(".Root__nav-bar *, .Root__right-sidebar *"))
+      for (const p of ["::before", "::after"]) {
+        const sh = getComputedStyle(e, p).boxShadow;
+        if (sh !== "none" && !sh.includes("inset") && getComputedStyle(e, p).content !== "none") shadowed.push({ p, e, sh });
+      }
+    const shadowText = (x) => (x.e ? `${describe(x.e)}${x.p} ${x.sh}` : `${describe(x)} ${cs(x).boxShadow}`);
+    check("headers cast no black shadow", shadowed.length === 0, shadowed.slice(0, 3).map(shadowText));
+    // #89: nothing in the right sidebar paints a solid square in the base colour (collapsed Now
+    // Playing's faux main-view end showed as a dark strip on hover)
+    const base = resolveColour("var(--void-base)");
+    const solid = [...document.querySelectorAll(".Root__right-sidebar *")].filter((e) => cs(e).backgroundColor === base && e.getClientRects().length);
+    check("right sidebar paints no solid base-colour pieces", solid.length === 0, solid.slice(0, 3).map((e) => `${describe(e)} ${Math.round(e.getBoundingClientRect().width)}×${Math.round(e.getBoundingClientRect().height)}`));
+    // #89: the right sidebar's colour on its inner box: the sidebar's size when open, out to the
+    // window's edge when collapsed (where the strip's content ends)
+    const peek = document.querySelector(".Root__right-sidebar > .Root__right-sidebar-peek");
+    if (peek) {
+      const collapsed = peek.matches(".Root__right-sidebar-collapsed");
+      const box = peek.getBoundingClientRect();
+      const side = peek.parentElement.getBoundingClientRect();
+      const right = Math.round(collapsed ? innerWidth - box.right : side.right - box.right);
+      check(
+        `right sidebar colour on its inner box (${collapsed ? "collapsed: to the window's edge" : "open"})`,
+        cs(peek.parentElement).backgroundColor === "rgba(0, 0, 0, 0)" && cs(peek).backgroundColor === resolveColour("var(--void-panel)") && Math.abs(right) <= 1,
+        `sidebar ${cs(peek.parentElement).backgroundColor}, inner box ${cs(peek).backgroundColor}, ${right} px short of the ${collapsed ? "window" : "sidebar"} edge`,
+        peek,
+      );
+    }
+    // #89: header padded on every side; its controls 32 px tall with their content centred
+    if (mpHeader) {
+      const pad = ["Top", "Right", "Bottom", "Left"].map((side) => cs(mpHeader)[`padding${side}`]).join(" ");
+      check("Marketplace: header padded on every side", pad === "8px 16px 8px 16px", pad, mpHeader);
+      const centre = (e) => {
+        const b = e.getBoundingClientRect();
+        return [b.left + b.width / 2, b.top + b.height / 2];
+      };
+      const off = [];
+      for (const c of mpHeader.querySelectorAll(".Dropdown-control, .marketplace-header-icon-button, .searchbar-bar")) {
+        const h = Math.round(c.getBoundingClientRect().height);
+        if (h !== 32) off.push(`${describe(c)} ${h} px tall`);
+        const icon = c.querySelector(":scope > svg");
+        if (icon) {
+          const [bx, by] = centre(c);
+          const [ix, iy] = centre(icon);
+          if (Math.abs(bx - ix) > 1 || Math.abs(by - iy) > 1) off.push(`${describe(c)} icon off by ${(ix - bx).toFixed(1)}, ${(iy - by).toFixed(1)}`);
+        }
+        const text = c.querySelector(".Dropdown-placeholder");
+        if (text) {
+          const [, by] = centre(c);
+          const [, ty] = centre(text);
+          if (Math.abs(by - ty) > 1) off.push(`${describe(c)} text off by ${(ty - by).toFixed(1)}`);
+        }
+      }
+      check("Marketplace: header controls 32 px tall, content centred", off.length === 0, off.slice(0, 4));
+    }
+    // #89: "Open queue" with inner padding; Your Library's "+ Create" a compact soft button
+    const openQueue = document.querySelector(".main-nowPlayingView-openQueue");
+    if (openQueue) check("Open queue has inner padding", cs(openQueue).paddingLeft === "16px" && cs(openQueue).paddingRight === "16px", cs(openQueue).padding, openQueue);
+    const create = [...document.querySelectorAll(".Root__nav-bar button")].find((b) => b.textContent.trim() === "Create" && b.querySelector("svg"));
+    if (create && a.hex) {
+      const st = cs(create);
+      check(
+        "Your Library's Create is a soft rounded box",
+        st.borderTopLeftRadius === "6px" && Math.round(create.getBoundingClientRect().height) === 32 && isAccentAt(st.backgroundColor, a.hex, create.matches(":hover") ? 0.3 : 0.15),
+        `${describe(create)} ${st.backgroundColor} ${st.borderTopLeftRadius} ${Math.round(create.getBoundingClientRect().height)} px`,
+        create,
+      );
+    }
     // #50: the discography title row, once stuck, in the sticky colour
     const disco = document.querySelector(".artist-artistDiscography-topBarScrolled");
     if (disco) check("discography header in the sticky colour", cs(disco).backgroundColor === resolveColour("var(--void-sticky)"), `${describe(disco)} ${cs(disco).backgroundColor}`, disco);
@@ -2555,6 +2802,17 @@
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => scheduleRefresh(0), 250);
     });
+    // Header backdrops (#89): placed again when a page opens or a panel changes size (never on
+    // scroll). Spotify swaps pages and panels for new elements without a page change the theme
+    // hears of, and a long playlist draws its header seconds late: a check every second catches
+    // those (a few measurements; :root only changes when a place does).
+    S.Platform.History?.listen?.(() => schedulePlaceBackdrops(300));
+    const panelsResized = new ResizeObserver(() => schedulePlaceBackdrops());
+    for (const sel of [".Root__main-view", ".Root__right-sidebar", ".Root__nav-bar"]) {
+      const e = document.querySelector(sel);
+      if (e) panelsResized.observe(e);
+    }
+    setInterval(() => document.hidden || placeBackdrops(), 1000);
     new S.Topbar.Button("The Void settings", "brightness", openSettings);
     if (S.Menu?.Item) new S.Menu.Item("The Void settings", false, openSettings, "brightness").register();
     window.__void = {

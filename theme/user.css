@@ -129,9 +129,28 @@ aside.NowPlayingView,
   border-radius: var(--void-radius);
 }
 
-/* Inner layers that would paint an opaque colour over the panel. */
+/* The right sidebar paints its colour and shadow on its inner box (#89): open, that box is the
+   sidebar's size; collapsed, Spotify widens it to the window's edge, where the strip's content
+   ends too, so it has no gap at the right (and square right corners there). */
+.Root__right-sidebar {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.Root__right-sidebar > div.Root__right-sidebar-peek {
+  border-radius: var(--void-radius);
+  background-color: var(--void-panel) !important;
+  box-shadow: var(--void-shadow);
+}
+
+.Root__right-sidebar > div.Root__right-sidebar-peek.Root__right-sidebar-collapsed {
+  border-radius: var(--void-radius) 0 0 var(--void-radius);
+}
+
+/* Inner layers that would paint an opaque colour over the panel (the right sidebar's inner
+   box carries its colour, above). */
 .Root__nav-bar > *,
-.Root__right-sidebar > div:not(.LayoutResizer__resize-bar),
+.Root__right-sidebar > div:not(.LayoutResizer__resize-bar, .Root__right-sidebar-peek),
 aside.NowPlayingView::before,
 #Desktop_PanelContainer_Id,
 .Root__now-playing-bar,
@@ -221,6 +240,25 @@ main .xCEkyVpabf3oVGmFQVej::after,
        it lines up with the top bar (#33). Outset paint only: no layout change, the panel's
        rounded corners clip it. The last pixel keeps the divider line. */
     border-image: linear-gradient(var(--void-sticky) calc(100% - 1px), rgba(255, 255, 255, 0.1) 0) fill 0 / 0 / 0 100vw;
+  }
+
+  /* See-through panels (#89): like the other headers over scrolling content, a copy of the
+     background picture under the panel colour, out to both panel edges (the panel clips it).
+     --void-tl-x/-y: where the row sits once stuck (theme.js). */
+  body:not(.void-solid) .main-trackList-trackListHeaderRow {
+    position: relative;
+    z-index: 0;
+    background: transparent !important;
+    border-image: none !important;
+  }
+
+  body:not(.void-solid) .main-trackList-trackListHeaderRow::before {
+    content: "";
+    position: absolute;
+    inset: 0 -100vw;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(var(--void-panel), var(--void-panel)), var(--void-backdrop, none) calc(100vw - var(--void-tl-x, 0px)) calc(-1 * var(--void-tl-y, 0px)) / 100vw 100vh no-repeat, var(--void-backdrop-under, var(--void-sticky));
   }
 }
 
@@ -409,7 +447,7 @@ main .xCEkyVpabf3oVGmFQVej::after,
   background-color: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
 }
 
-/* Now Playing's title bar: the sticky colour, like the main view's sticky headers. */
+/* Now Playing's title bar: the sticky colour (solid panels), or the panel look below (#89). */
 .main-nowPlayingView-headerContainerV2 {
   background-color: var(--void-sticky) !important;
 }
@@ -480,6 +518,12 @@ main .xCEkyVpabf3oVGmFQVej::after,
    ::before layer. */
 #Desktop_PanelContainer_Id::before {
   background: transparent !important;
+}
+
+/* Its section rounds its corners with an 8 px ring in the base colour on a ::after layer, which
+   shows as square dark corners on the see-through panel (#89); the panel's own radius clips. */
+#Desktop_PanelContainer_Id > *::after {
+  box-shadow: none !important;
 }
 
 .main-contextMenu-menuItemButton:hover,
@@ -861,7 +905,7 @@ main .xCEkyVpabf3oVGmFQVej::after,
   display: none;
 }
 
-/* Reset, once clicked ("Click again to reset", #66): the red of Delete in "Delete from Your
+/* Reset, once clicked ("Confirm reset", #66, #89): the red of Delete in "Delete from Your
    Library?" (soft style, #68). */
 .void-button.void-button--danger {
   background: var(--void-danger-rest);
@@ -1102,6 +1146,21 @@ main .xCEkyVpabf3oVGmFQVej::after,
 
 /* ---------- Extras (#3) ---------- */
 
+/* Collapsed Now Playing: Spotify fakes the main view's rounded end and the gap beside it with
+   solid squares and an 8 px bar in the base colour, which show as a dark strip while the
+   collapsed sidebar is hovered (#89). The panels' own radius rounds them. */
+.Root__right-sidebar-fauxMainViewEnd,
+.Root__right-sidebar-fauxMainViewEnd * {
+  background: transparent !important;
+}
+
+/* Collapsed Now Playing stays still on hover (#89): Spotify slides it 12 px towards the main
+   view (translateX(12px) at rest, 0 on hover), wider than the 8 px gap, so the see-through
+   panels would overlap. It keeps its resting place; the arrow button still nudges. */
+.Root__right-sidebar-collapsed .Root__right-sidebar-overlayWrapper {
+  transform: translateX(12px) !important;
+}
+
 /* Hide now-playing sidebar (toggle): hides the collapsed right sidebar that Spotify
    leaves on screen, and gives its gap back to the main view. Same rule as Hazy's.
    Both :has() only apply while the toggle is on. */
@@ -1321,39 +1380,41 @@ body.void-solid {
 /* Popup windows (The Void settings, Marketplace) scroll with the browser's own scrollbar,
    not OverlayScrollbars: the same thin accent handle, no arrow buttons. Spotify sets
    scrollbar-color on the page, and Chromium ignores ::-webkit-scrollbar wherever that is
-   set, so popups put it back to auto (it inherits). */
-.GenericModal {
+   set, so popups put it back to auto (it inherits). Marketplace's sort and colour-scheme
+   menus scroll the same way (#89). */
+.GenericModal,
+.Dropdown-menu {
   scrollbar-color: auto;
   scrollbar-width: auto;
 }
 
-.GenericModal ::-webkit-scrollbar {
+:is(.GenericModal *, .Dropdown-menu)::-webkit-scrollbar {
   width: 8px;
   height: 8px;
   background: transparent;
 }
 
-.GenericModal ::-webkit-scrollbar-button {
+:is(.GenericModal *, .Dropdown-menu)::-webkit-scrollbar-button {
   display: none;
 }
 
-.GenericModal ::-webkit-scrollbar-corner {
+:is(.GenericModal *, .Dropdown-menu)::-webkit-scrollbar-corner {
   background: transparent;
 }
 
-.GenericModal ::-webkit-scrollbar-thumb {
+:is(.GenericModal *, .Dropdown-menu)::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
   border-radius: 4px;
   background-clip: padding-box;
   background-color: color-mix(in srgb, var(--spice-button) 30%, transparent);
 }
 
-.GenericModal ::-webkit-scrollbar-thumb:hover {
+:is(.GenericModal *, .Dropdown-menu)::-webkit-scrollbar-thumb:hover {
   border-width: 1px;
   background-color: color-mix(in srgb, var(--spice-button) 50%, transparent);
 }
 
-.GenericModal ::-webkit-scrollbar-thumb:active {
+:is(.GenericModal *, .Dropdown-menu)::-webkit-scrollbar-thumb:active {
   border-width: 1px;
   background-color: color-mix(in srgb, var(--spice-button) 70%, transparent);
 }
@@ -1607,9 +1668,49 @@ generic-modal .GenericModal {
   background-color: var(--void-elevated) !important;
 }
 
-/* Its sticky header (sort box, search field, settings button): the sticky colour. */
+/* Its sticky header (sort box, search field, settings button): the sticky colour, with
+   8 px above and below and 16 px at the sides, so nothing touches its edges (#89); the
+   negative margin keeps "Sort by:" in line with the cards below (Marketplace: 8 px below only). */
 .marketplace-header {
+  margin: 0 -16px;
+  padding: 8px 16px !important;
   background-color: var(--void-sticky) !important;
+}
+
+/* Every control in it is 32 px tall with its content centred, like the top bar (#89)
+   (Marketplace: 38 px sort boxes, 42 px buttons and search field, content off-centre). */
+.marketplace-header__left,
+.marketplace-header__right {
+  align-items: center;
+}
+
+.marketplace-header .Dropdown-control {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 36px 0 16px !important;
+  box-sizing: border-box;
+}
+
+.marketplace-header .Dropdown-arrow {
+  top: 50% !important;
+  margin-top: -2.5px !important;
+}
+
+.marketplace-header-icon-button {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0 !important;
+  box-sizing: border-box;
+}
+
+.marketplace-header .searchbar-bar {
+  height: 32px;
+  padding: 0 12px !important;
+  box-sizing: border-box;
 }
 
 /* Tabs in the top bar, the model for the soft style (#68): the accent at 15 % on hover and
@@ -1651,6 +1752,8 @@ generic-modal .GenericModal {
 /* The sort box's menu: the elevated colour, rows like menus: the accent at 10 % on hover,
    the chosen one at 30 % (Marketplace: grey-white and white with dark text). */
 .Dropdown-menu {
+  /* At least as wide as its box (#89; Marketplace: as wide as the longest option) */
+  min-width: 100%;
   background-color: var(--void-elevated) !important;
   border-radius: 0 0 8px 8px;
   box-shadow: var(--void-shadow) !important;
@@ -1850,6 +1953,89 @@ generic-modal .GenericModal {
   background-color: var(--void-sticky) !important;
 }
 
+/* ---------- The top bar and headers over scrolling content, like Your Library's (#89) ----------
+   Your Library's list stops below its header, so the header is just the see-through panel.
+   Top bar: Spotify's main scroll area runs up under it. On pages with a top bar (Home has
+   none) the scroll area paints nothing in its top 64 px (a clip, no layout change, so sticky
+   headers keep their place), and the top bar is the see-through panel. Banners start below it. */
+/* has: only pages with a top bar (a direct child of the main view) */
+body:not(.void-solid) .Root__main-view:has(> .main-topBar-container) {
+  --void-topbar-h: 64px;
+}
+
+/* Only the main scroll area: the playlist's action bar has a scroll area of its own, and the
+   clip would hide its top 64 px (#89). */
+.main-view-container__scroll-node > [data-overlayscrollbars-viewport] {
+  clip-path: inset(var(--void-topbar-h, 0px) 0 0 0);
+}
+
+/* The scrollbar starts below the top bar too, instead of running up behind it. */
+.main-view-container__scroll-node > .os-scrollbar-vertical {
+  top: var(--void-topbar-h, 0px) !important;
+}
+
+body:not(.void-solid) .main-topBar-background,
+body:not(.void-solid) .main-topBar-overlay {
+  background: transparent !important;
+}
+
+/* Headers that stick over content scrolling under them (Marketplace's "Sort by:" row, Home's
+   chip row, the Queue's tabs) paint their own copy of the background picture (theme.js,
+   --void-backdrop) and the panel colour over it: they look like the panel around them and
+   still hide what scrolls beneath. The copy is shifted by the header's place on screen,
+   measured by theme.js when the layout changes and kept on :root (--void-mp-x/-y and the
+   like), so it survives Spotify rebuilding the header.
+   --void-backdrop-under: the base colour while the background is off, the sticky colour when
+   the picture can't be copied. The self-test checks that each copy lines up. */
+body:not(.void-solid) :is(.marketplace-header, .main-home-filterChipsSection, .main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4) {
+  background: linear-gradient(var(--void-panel), var(--void-panel)), var(--void-backdrop, none) var(--void-backdrop-at, 0 0) / 100vw 100vh no-repeat, var(--void-backdrop-under, var(--void-sticky)) !important;
+}
+
+/* Where Marketplace's header and Home's chip row sit once stuck (measured by theme.js). */
+.marketplace-header {
+  --void-backdrop-at: calc(-1 * var(--void-mp-x, 0px)) calc(-1 * var(--void-mp-y, 0px));
+}
+
+.main-home-filterChipsSection {
+  --void-backdrop-at: calc(-1 * var(--void-chips-x, 0px)) calc(-1 * var(--void-chips-y, 0px));
+}
+
+.main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4 {
+  --void-backdrop-at: calc(-1 * var(--void-right-x, 0px)) calc(-1 * var(--void-right-y, 0px));
+}
+
+/* Now Playing's cards ("About the artist", Credits, …): Spotify paints some in a colour taken
+   from the artwork (inline, e.g. dark red); they keep The Void's card colour (#44, #89). */
+.Root__right-sidebar .main-nowPlayingView-section {
+  background-color: var(--void-card) !important;
+}
+
+/* Now Playing's title bar sits above its scroll area, like Your Library's header: nothing
+   scrolls under it, so it is just the see-through panel (#89). */
+body:not(.void-solid) .main-nowPlayingView-headerContainerV2 {
+  background: transparent !important;
+}
+
+/* Their top corners follow the panel's rounded corners, and none casts Spotify's black shadow;
+   neither does Your Library's header (#89). */
+.main-nowPlayingView-headerContainerV2,
+.main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4 {
+  border-radius: var(--void-radius) var(--void-radius) 0 0;
+}
+
+.main-nowPlayingView-headerContainer,
+.main-nowPlayingView-headerContainerV2,
+.main-yourLibraryX-library .ArpdzWdgRW_8lwpikPGW {
+  box-shadow: none !important;
+}
+
+/* Now Playing's cover: no blurred copies of it bleeding out above and below (#89) (Spotify:
+   two cover images at blur(40px) behind it; the self-test reports them if they come back). */
+.main-nowPlayingView-coverArtContainer::before,
+.main-nowPlayingView-coverArtContainer::after {
+  display: none !important;
+}
+
 /* Home button, search bar and profile picture: 32 px like the other top-bar buttons
    (Spotify: 48 px). The picture keeps its ring, scaled down. */
 .Root__globalNav .main-globalNav-navLink,
@@ -1973,6 +2159,31 @@ generic-modal .GenericModal {
 
 .main-yourLibraryX-listItem[aria-selected="true"] [class*="list-row"] {
   background-color: transparent !important;
+}
+
+/* "Open queue" at the bottom of Now Playing: a tertiary button with no inner padding of its
+   own (#89): 16 px either side like the other compact text buttons. */
+.main-nowPlayingView-openQueue {
+  padding: 0 16px !important;
+}
+
+/* Your Library's "+ Create": a compact soft button (#89) (Spotify: a pill in the elevated
+   colour, which hides on a dark base and clashes with a light one). Spotify 1.3.x hashed
+   name next to its readable drop-target class; the self-test reports it when it changes. */
+.webE_oBiKCems7iUXKoY.main-useDropTarget-base {
+  box-sizing: border-box !important;
+  height: 32px !important;
+  min-height: 0 !important;
+  border: 0 !important;
+  padding: 0 16px !important;
+  border-radius: var(--void-control-radius) !important;
+  background-color: var(--void-soft-hover) !important;
+  color: var(--spice-text) !important;
+  transform: none !important;
+}
+
+.webE_oBiKCems7iUXKoY.main-useDropTarget-base:is(:hover, :active, :focus-visible) {
+  background-color: var(--void-soft-active) !important;
 }
 
 /* Marketplace's tabs: 32 px tall like the other compact buttons (Marketplace: 38 px). */
