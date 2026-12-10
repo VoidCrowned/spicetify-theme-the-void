@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.7.0";
+  const VERSION = "1.7.1";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -2432,6 +2432,46 @@
     if (mpSearch) check("Marketplace: search field is dark see-through", cs(mpSearch).backgroundColor === baseAt(0.35), cs(mpSearch).backgroundColor, mpSearch);
     const mpHeader = document.querySelector(".marketplace-header");
     if (mpHeader) check("Marketplace: header in the sticky colour", cs(mpHeader).backgroundColor === resolveColour("var(--void-sticky)"), cs(mpHeader).backgroundColor, mpHeader);
+    // #89: header padded on every side; its controls 32 px tall with their content centred
+    if (mpHeader) {
+      const pad = ["Top", "Right", "Bottom", "Left"].map((side) => cs(mpHeader)[`padding${side}`]).join(" ");
+      check("Marketplace: header padded on every side", pad === "8px 16px 8px 16px", pad, mpHeader);
+      const centre = (e) => {
+        const b = e.getBoundingClientRect();
+        return [b.left + b.width / 2, b.top + b.height / 2];
+      };
+      const off = [];
+      for (const c of mpHeader.querySelectorAll(".Dropdown-control, .marketplace-header-icon-button, .searchbar-bar")) {
+        const h = Math.round(c.getBoundingClientRect().height);
+        if (h !== 32) off.push(`${describe(c)} ${h} px tall`);
+        const icon = c.querySelector(":scope > svg");
+        if (icon) {
+          const [bx, by] = centre(c);
+          const [ix, iy] = centre(icon);
+          if (Math.abs(bx - ix) > 1 || Math.abs(by - iy) > 1) off.push(`${describe(c)} icon off by ${(ix - bx).toFixed(1)}, ${(iy - by).toFixed(1)}`);
+        }
+        const text = c.querySelector(".Dropdown-placeholder");
+        if (text) {
+          const [, by] = centre(c);
+          const [, ty] = centre(text);
+          if (Math.abs(by - ty) > 1) off.push(`${describe(c)} text off by ${(ty - by).toFixed(1)}`);
+        }
+      }
+      check("Marketplace: header controls 32 px tall, content centred", off.length === 0, off.slice(0, 4));
+    }
+    // #89: "Open queue" with inner padding; Your Library's "+ Create" a compact soft button
+    const openQueue = document.querySelector(".main-nowPlayingView-openQueue");
+    if (openQueue) check("Open queue has inner padding", cs(openQueue).paddingLeft === "16px" && cs(openQueue).paddingRight === "16px", cs(openQueue).padding, openQueue);
+    const create = [...document.querySelectorAll(".Root__nav-bar button")].find((b) => b.textContent.trim() === "Create" && b.querySelector("svg"));
+    if (create && a.hex) {
+      const st = cs(create);
+      check(
+        "Your Library's Create is a soft rounded box",
+        st.borderTopLeftRadius === "6px" && Math.round(create.getBoundingClientRect().height) === 32 && isAccentAt(st.backgroundColor, a.hex, create.matches(":hover") ? 0.3 : 0.15),
+        `${describe(create)} ${st.backgroundColor} ${st.borderTopLeftRadius} ${Math.round(create.getBoundingClientRect().height)} px`,
+        create,
+      );
+    }
     // #50: the discography title row, once stuck, in the sticky colour
     const disco = document.querySelector(".artist-artistDiscography-topBarScrolled");
     if (disco) check("discography header in the sticky colour", cs(disco).backgroundColor === resolveColour("var(--void-sticky)"), `${describe(disco)} ${cs(disco).backgroundColor}`, disco);
