@@ -576,11 +576,13 @@ main .xCEkyVpabf3oVGmFQVej::after,
   margin-left: 0 !important;
 }
 
-[class*="-legacy-chip__inner--secondary"] {
+/* Every chip's text gets Encore's own left padding back: the secondary layer's 48 px, and the home
+   row's sub-filter class (#75), which sets it to --secondary-chip-overlap with !important. */
+[data-encore-id="chip"] > [class*="-legacy-chip__inner"] {
   padding-inline-start: var(--encore-spacing-tighter) !important;
 }
 
-[class*="-legacy-chip__inner--secondary"][class*="-legacy-chip__inner--md"] {
+[data-encore-id="chip"] > [class*="-legacy-chip__inner--md"] {
   padding-inline-start: var(--encore-spacing-base) !important;
 }
 
@@ -589,16 +591,6 @@ main .xCEkyVpabf3oVGmFQVej::after,
    sets it to 4 px around a keyboard-focused chip. */
 :root {
   --secondary-chip-overlap: 0px;
-}
-
-/* The same variable replaces the chip's own left padding (the home row uses Encore's newer chip,
-   padded on the chip itself), so at 0 the text lost 6 px on the left: Encore's padding again. */
-[data-encore-id="chip"][class*="-chip"]:not([class*="-legacy-chip"], [class*="-chip--graphic-only"], [class*="-chip--image"]) {
-  padding-inline-start: var(--encore-spacing-tighter-3) !important;
-}
-
-[data-encore-id="chip"][class*="-chip--medium"]:not([class*="-legacy-chip"], [class*="-chip--graphic-only"], [class*="-chip--image"]) {
-  padding-inline-start: var(--encore-spacing-tighter) !important;
 }
 
 /* Unselected home sub-filters paint a grey gradient that fades in behind the selected chip, and

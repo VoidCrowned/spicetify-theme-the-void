@@ -1961,7 +1961,7 @@
         '<div style="display:flex"><div style="--chip-index:0">' + main + "</div>" +
         '<div class="nKvFuHBVkyIyiH5WGlhE" style="--chip-index:1">' + chip("P-legacy-chip--secondary", "P-legacy-chip__inner--secondary", "By you") + "</div></div>" +
         '<div style="display:flex"><div>' + main + "</div>" +
-        '<div class="kKTArCCAPNmsiSUf2pRY"><div data-encore-id="chip" role="checkbox" aria-checked="false" class="P-chip kTthuH4E5FtgVDlKHQx6 ib8fnf28PETy7sPRGCYD"><span class="P-chip__label">Following</span></div></div></div>'
+        '<div class="kKTArCCAPNmsiSUf2pRY">' + chip("", "kTthuH4E5FtgVDlKHQx6 ib8fnf28PETy7sPRGCYD", "Following", false) + "</div></div>"
       ).replaceAll("P-", `${pre}-`);
       document.body.append(fx);
       try {
@@ -1978,7 +1978,7 @@
           pairs++;
           const gap = Math.round(r.left - p.right);
           // Text padding: the chip's plus its inner layer's, the same on both sides
-          const inner = c.querySelector('[class*="chip__inner"], [class*="chip__label"]');
+          const inner = c.querySelector('[class*="chip__inner"]');
           const side = (prop) => [c, inner].filter(Boolean).reduce((n, e) => n + (parseFloat(cs(e)[prop]) || 0), 0);
           const pad = side("paddingInlineStart");
           const end = side("paddingInlineEnd");
