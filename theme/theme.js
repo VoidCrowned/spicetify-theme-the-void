@@ -1585,7 +1585,12 @@
     // With the accent off, Spotify's green is the accent on purpose.
     if (settings.accentSource !== "off") check("no Spotify green left", green.length === 0, green.length ? green : undefined);
     const equaliser = document.querySelector('img[src*="equaliser" i], img[src*="equalizer" i]');
-    if (!equaliser && state.accent.hex && window.Spicetify?.Player?.isPlaying?.()) {
+    // Spicetify.Player throws when Spicetify started without Spotify's player (#74)
+    let playing = false;
+    try {
+      playing = !!window.Spicetify?.Player?.isPlaying?.();
+    } catch {}
+    if (!equaliser && state.accent.hex && playing) {
       // Only Spotify's own GIFs count: Marketplace cards show snippet previews as GIFs (#66)
       const gifs = [...document.querySelectorAll('img[src*=".gif" i]')].filter((i) => !i.closest('[class*="marketplace"], #marketplace-readme')).map((i) => i.src);
       if (gifs.length) check("playing indicator found", false, gifs.slice(0, 3));
@@ -1942,22 +1947,33 @@
         if (copy) copy.remove();
       }
     }
-    // #72: a sub-filter chip sits next to the selected chip instead of under it (a hidden copy
-    // of Spotify's markup, so Spotify's own overlap rule applies to it)
+    // #72: a sub-filter chip sits next to the selected chip instead of under it. Hidden copies of
+    // Spotify's markup (Encore's pair and Your Library's wrappers, with Spotify's class names so
+    // its overlap rules apply), plus any sub-filter on screen.
     {
       const pre = (document.querySelector('[class*="-legacy-chip"], [class*="-legacy-button"]')?.className.match(/\b(e-\d+)-legacy-(?:chip|button)/) || [, "e-101111"])[1];
+      const chip = (cls, inner, text) => `<div data-encore-id="chip" role="checkbox" aria-checked="true" class="P-legacy-chip P-legacy-chip--selected ${cls}"><span class="P-legacy-chip__inner ${inner}">${text}</span></div>`;
       const fx = document.createElement("div");
-      fx.style.cssText = "position:fixed;left:-9999px;top:0;width:420px;display:flex;visibility:hidden;pointer-events:none";
+      fx.style.cssText = "position:fixed;left:-9999px;top:0;width:420px;visibility:hidden;pointer-events:none";
       fx.innerHTML = (
-        '<button data-encore-id="chip" role="checkbox" aria-checked="true" class="P-legacy-chip P-legacy-chip--selected"><span class="P-legacy-chip__inner P-legacy-chip__inner--selected">Playlists</span></button>' +
-        '<button data-encore-id="chip" role="checkbox" aria-checked="true" class="P-legacy-chip P-legacy-chip--secondary"><span class="P-legacy-chip__inner P-legacy-chip__inner--secondary">By you</span></button>'
+        '<div style="display:flex">' + chip("", "P-legacy-chip__inner--selected", "Playlists") + chip("P-legacy-chip--secondary", "P-legacy-chip__inner--secondary", "By you") + "</div>" +
+        '<div style="display:flex"><div style="--chip-index:0">' + chip("", "P-legacy-chip__inner--selected", "Playlists") + "</div>" +
+        '<div class="nKvFuHBVkyIyiH5WGlhE" style="--chip-index:1">' + chip("P-legacy-chip--secondary", "P-legacy-chip__inner--secondary", "By you") + "</div></div>"
       ).replaceAll("P-", `${pre}-`);
       document.body.append(fx);
       try {
-        const [main, sub] = fx.querySelectorAll("button");
-        const gap = Math.round(sub.getBoundingClientRect().left - main.getBoundingClientRect().right);
-        const pad = parseFloat(cs(sub.firstElementChild).paddingInlineStart) || 0;
-        check("sub-filter chips don't overlap", gap >= 0 && pad <= 16, `gap ${gap} px, padding ${pad} px`);
+        const subs = [...fx.querySelectorAll('[class*="-legacy-chip--secondary"]'), ...document.querySelectorAll('[class*="-legacy-chip--secondary"]')].filter((c) => c.getClientRects().length);
+        const wrong = [];
+        for (const sub of subs) {
+          // The chip before it: its sibling, or (Your Library) the chip in the wrapper before its own
+          const box = sub.previousElementSibling ? sub : sub.parentElement.closest('[style*="--chip-index"]') || sub;
+          const prev = box.previousElementSibling;
+          if (!prev) continue;
+          const gap = Math.round(sub.getBoundingClientRect().left - prev.getBoundingClientRect().right);
+          const pad = parseFloat(cs(sub.querySelector('[class*="chip__inner"]') || sub).paddingInlineStart) || 0;
+          if (gap < 0 || pad > 16) wrong.push(`${fx.contains(sub) ? "copy" : "on screen"} "${sub.textContent}": gap ${gap} px, padding ${pad} px`);
+        }
+        check("sub-filter chips don't overlap", subs.length >= 2 && wrong.length === 0, wrong.length ? wrong : `${subs.length} checked`);
       } finally {
         fx.remove();
       }
@@ -2120,6 +2136,17 @@
       return;
     }
     S.Player.addEventListener("songchange", () => scheduleRefresh());
+    // When Spicetify starts without Spotify's ReactDOM, PopupModal.hide() throws and the settings
+    // window can't be closed (#74). Its content is plain DOM, so removing the window is enough.
+    const hide = S.PopupModal.hide;
+    S.PopupModal.hide = function voidSafeHide(...args) {
+      try {
+        return hide.apply(this, args);
+      } catch (err) {
+        this.remove();
+        log(`settings window closed without Spicetify.ReactDOM (${err.message})`);
+      }
+    };
     let resizeTimer = 0;
     window.addEventListener("resize", () => {
       clearTimeout(resizeTimer);

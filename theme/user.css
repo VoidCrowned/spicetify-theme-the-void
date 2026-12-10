@@ -567,9 +567,13 @@ main .xCEkyVpabf3oVGmFQVej::after,
 
 /* Sub-filters (#72): Spotify slides a sub-filter chip (Playlists → By you) 48 px under the
    selected chip and pads its text by as much, hidden behind the solid fill. The soft fills are
-   see-through, so both showed where they overlap: the chip sits next to it like any other. */
-[class*="-legacy-chip--secondary"] {
+   see-through, so both showed where they overlap: the chip sits next to it like any other.
+   Your Library slides the chip's wrapper instead: every chip there sits in a wrapper with
+   --chip-index, and only the sub-filter's wrapper has a margin. */
+[class*="-legacy-chip--secondary"],
+[style*="--chip-index"] {
   margin-inline-start: 0 !important;
+  margin-left: 0 !important;
 }
 
 [class*="-legacy-chip__inner--secondary"] {
