@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.7.3";
+  const VERSION = "1.7.4";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -305,6 +305,21 @@
   // ---------- Drawing helpers ----------
   // Where to draw an image so it covers a cw×ch canvas, with `pad` extra on every side
   // (a blurred edge would otherwise fade to transparent).
+  // A picture whose shape is far from the window's (a square cover on a wide window: more than
+  // 15 % apart) is shown whole, centred at full height or width, over a blurred copy that
+  // fills the window (#89). A picture close to the window's shape just fills it.
+  const WHOLE_PICTURE_RATIO = 1.15;
+  function showsWhole(iw, ih, windowAspect) {
+    const a = iw / ih;
+    return Math.max(a / windowAspect, windowAspect / a) > WHOLE_PICTURE_RATIO;
+  }
+  function containRect(iw, ih, cw, ch) {
+    const scale = Math.min(cw / iw, ch / ih);
+    const w = iw * scale;
+    const h = ih * scale;
+    return { x: (cw - w) / 2, y: (ch - h) / 2, w, h };
+  }
+
   function coverRect(iw, ih, cw, ch, pad = 0) {
     const tw = cw + 2 * pad;
     const th = ch + 2 * pad;
@@ -439,6 +454,8 @@
     ensureReadable,
     pickAccent,
     coverRect,
+    containRect,
+    showsWhole,
     filterString,
     imageUrlFromSpotify,
     frameStats,
@@ -583,7 +600,19 @@
     canvas.height = h;
     const ctx = canvas.getContext("2d");
     const blurPx = s.blur * scale;
-    const r = coverRect(img.naturalWidth, img.naturalHeight, w, h, blurPx * 2);
+    const [iw, ih] = [img.naturalWidth, img.naturalHeight];
+    if (showsWhole(iw, ih, innerWidth / innerHeight)) {
+      // Sides: the same picture, filling, blurred and dimmed (drawn once, not while scrolling)
+      const sideBlur = blurPx + 40 * scale;
+      const f = coverRect(iw, ih, w, h, sideBlur * 2);
+      ctx.filter = `${filterString(s, sideBlur)} brightness(60%)`;
+      ctx.drawImage(img, f.x, f.y, f.w, f.h);
+      const r = containRect(iw, ih, w, h);
+      ctx.filter = filterString(s, blurPx);
+      ctx.drawImage(img, r.x, r.y, r.w, r.h);
+      return [w, h];
+    }
+    const r = coverRect(iw, ih, w, h, blurPx * 2);
     ctx.filter = filterString(s, blurPx);
     ctx.drawImage(img, r.x, r.y, r.w, r.h);
     return [w, h];

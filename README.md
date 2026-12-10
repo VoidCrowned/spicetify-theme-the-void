@@ -24,7 +24,7 @@ Why it's light:
 
 To open the settings, click **The Void settings** in the top bar or the profile menu. The preview shows your changes, and **Apply** saves them. On first start, settings from Hazy are carried over.
 - **Preset:** fills in every setting at once. **Base** (the first-start look: no background image, Spotify's green, black #0a0a0a) or **The Void** (The Void's own background image, accent #7a6be8, violet-black #0a0514). **Reset** returns to the selected preset.
-- **Background:** off, album cover, or your own image URL. Adjust blur, brightness, contrast and saturation.
+- **Background:** off, album cover, or your own image URL. A picture whose shape is far from the window's (such as a square album cover) is shown whole, with a blurred copy at the sides. Adjust blur, brightness, contrast and saturation.
 - **Panels:** see-through with adjustable opacity (35 % by default). Turn it off for solid panels and no background at all, which is the lightest setup. **Base colour** (a hex code) is the colour every dark surface is made from: panels, menus, cards, the top bar. It previews in the whole app as you type; closing without **Apply** restores it.
 - **Accent colour:** off (Spotify's green), from the album cover, from the background image, or your own colour (a built-in picker with R/G/B, hex code and an eyedropper). It colours the play button, skip buttons, progress bar, volume bar, the heart, filter chips, and shuffle and repeat while switched on.
 - **Layout:** hide the now-playing sidebar strip, transparent window controls (Windows); both on by default.

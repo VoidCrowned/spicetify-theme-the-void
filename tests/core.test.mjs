@@ -92,6 +92,15 @@ test("coverRect covers the canvas plus padding and stays centred", () => {
   assert.equal(Math.round(r.y + r.h / 2), 50);
 });
 
+test("showsWhole / containRect: a square cover on a wide window is shown whole and centred (#89)", () => {
+  assert.equal(core.showsWhole(640, 640, 1922 / 1050), true);
+  assert.equal(core.showsWhole(1920, 1080, 1922 / 1050), false);
+  assert.equal(core.showsWhole(1600, 1000, 1922 / 1050), false);
+  const r = core.containRect(640, 640, 1922, 1050);
+  assert.deepEqual([r.w, r.h, r.y], [1050, 1050, 0]);
+  assert.equal(r.x + r.w / 2, 961);
+});
+
 test("filterString", () => {
   assert.equal(core.filterString(core.DEFAULTS), "blur(0px) brightness(100%) contrast(100%) saturate(100%)");
   assert.equal(core.filterString({ ...core.DEFAULTS, blur: 15, brightness: 60, saturation: 110 }, 7.5), "blur(7.5px) brightness(60%) contrast(100%) saturate(110%)");
