@@ -1119,6 +1119,7 @@
         testButton.textContent = "Test failed";
         await wait(2500);
       }
+      if (content.isConnected) syncAll(); // the test refreshes from the saved settings: show the draft's base colour again
       testButton.disabled = false;
       testButton.textContent = "Self-test";
     });
@@ -1262,6 +1263,9 @@
         if (value) content.style.setProperty(name, value);
         else content.style.removeProperty(name);
       }
+      // #87: the base colour previews in the whole app behind the window straight away;
+      // Apply keeps it, closing the window without Apply puts the saved one back.
+      setRootVars(baseVars(draft.baseColour));
       panelOpacityControl.input.disabled = panelOpacityControl.number.disabled = draft.panels === "solid";
       applyButton.disabled = JSON.stringify(validateSettings(draft)) === JSON.stringify(settings);
     }
@@ -1276,6 +1280,7 @@
     const watcher = setInterval(() => {
       if (!content.isConnected) {
         modal.open = false;
+        setRootVars(baseVars(settings.baseColour)); // drop an unapplied base colour preview
         modal.onRefresh = () => {};
         clearTimeout(copiedTimer);
         clearInterval(watcher);
@@ -2202,6 +2207,26 @@
           check("colour picker controls work", broken.length === 0, broken.length ? broken : Object.keys(works).join(", "), picker);
         }
       }
+    }
+    // #87: typing a base colour previews it in the whole app; typing the old one back restores it
+    const baseField = document.querySelector(".void-settings .void-base-hex");
+    if (baseField && normaliseHex(baseField.value)) { // not while a half-typed hex is in it
+      const was = baseField.value;
+      const focused = document.activeElement;
+      const main = () => rootStyle.getPropertyValue("--spice-main").trim().toLowerCase();
+      const type = (v) => {
+        baseField.value = v;
+        baseField.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      let previewed = "";
+      try {
+        type("#140a05");
+        previewed = main();
+      } finally {
+        type(was);
+        focused?.focus?.({ preventScroll: true });
+      }
+      check("base colour previews before Apply", previewed === "#140a05" && main() === normaliseHex(was), `typed #140a05 → ${previewed}, back to ${was} → ${main()}`, baseField);
     }
     // #58: settings sliders drawn by the theme (no browser track), their fill matching the value
     const range = document.querySelector(".void-settings .void-range");
