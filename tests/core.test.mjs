@@ -45,6 +45,15 @@ test("normaliseHex / hexToRgb / rgbToHex", () => {
   assert.equal(core.rgbToHex(255.4, -3, 300), "#ff00ff");
 });
 
+test("hexToHsv / hsvToHex (colour picker, #85)", () => {
+  for (const hex of ["#7a6be8", "#000000", "#ffffff", "#ff0000", "#00ff80", "#123456", "#808080"])
+    assert.equal(core.hsvToHex(core.hexToHsv(hex)), hex);
+  assert.deepEqual(core.hexToHsv("#ff0000"), { h: 0, s: 1, v: 1 });
+  assert.equal(core.hexToHsv("#808080", 200).h, 200); // greys keep the hue they had
+  assert.equal(core.hsvToHex({ h: 360, s: 1, v: 1 }), "#ff0000");
+  assert.equal(core.hsvToHex({ h: 240, s: 1, v: 1 }), "#0000ff");
+});
+
 test("contrast and onAccent", () => {
   assert.equal(Math.round(core.contrastRatio("#000000", "#ffffff")), 21);
   assert.equal(core.onAccent("#ffff00"), "#000000");

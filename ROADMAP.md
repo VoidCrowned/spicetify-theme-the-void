@@ -60,6 +60,7 @@ Tracking: [#4](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/4)
 
 ## Future
 
+- [x] Settings: inline colour picker, text fields like the search bar ([#85](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/85))
 - [ ] Spicetify Marketplace: manifest, preview images, jsDelivr loading
 - [ ] Theme presets on one base colour: Base (default), The Void, Greyscale, Red, Green, Yellow, Blue, Purple, Cyan, White ([#57](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/57))
 - [ ] Now Playing section background not the card colour (self-test) ([#81](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/81))
