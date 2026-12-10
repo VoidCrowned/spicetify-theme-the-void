@@ -409,7 +409,7 @@ main .xCEkyVpabf3oVGmFQVej::after,
   background-color: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
 }
 
-/* Now Playing's title bar: the sticky colour, like the main view's sticky headers. */
+/* Now Playing's title bar: the sticky colour (solid panels), or the panel look below (#89). */
 .main-nowPlayingView-headerContainerV2 {
   background-color: var(--void-sticky) !important;
 }
@@ -1894,6 +1894,32 @@ generic-modal .GenericModal {
   background-color: var(--void-sticky) !important;
 }
 
+/* ---------- Headers over scrolling content, like Your Library's (#89) ----------
+   Your Library's list stops below its header, so the header is just the see-through panel.
+   These headers sit on top of content that scrolls under them: they paint their own copy of
+   the background picture (theme.js, --void-backdrop, held still with the page like the
+   canvas behind) and the panel colour over it. They look like the panel around them and
+   still hide what scrolls beneath. --void-backdrop-under: the base colour while the
+   background is off, the sticky colour when the picture can't be copied. */
+body:not(.void-solid) :is(.marketplace-header, .main-nowPlayingView-headerContainerV2, .main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4),
+/* has: Marketplace's tab row is Spotify's top bar; only on the Marketplace page */
+body:not(.void-solid) .main-topBar-container:has(.marketplace-tabBar) .main-topBar-background {
+  background: linear-gradient(var(--void-panel), var(--void-panel)), var(--void-backdrop, none) center / 100vw 100vh no-repeat fixed, var(--void-backdrop-under, var(--void-sticky)) !important;
+}
+
+/* Their top corners follow the panel's rounded corners, and none casts Spotify's black shadow;
+   neither does Your Library's header (#89). */
+.main-nowPlayingView-headerContainerV2,
+.main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4 {
+  border-radius: var(--void-radius) var(--void-radius) 0 0;
+}
+
+.main-nowPlayingView-headerContainer,
+.main-nowPlayingView-headerContainerV2,
+.main-yourLibraryX-libraryRootlist > div > div > div {
+  box-shadow: none !important;
+}
+
 /* Home button, search bar and profile picture: 32 px like the other top-bar buttons
    (Spotify: 48 px). The picture keeps its ring, scaled down. */
 .Root__globalNav .main-globalNav-navLink,
@@ -2029,7 +2055,10 @@ generic-modal .GenericModal {
    colour, which hides on a dark base and clashes with a light one). Spotify 1.3.x hashed
    name next to its readable drop-target class; the self-test reports it when it changes. */
 .webE_oBiKCems7iUXKoY.main-useDropTarget-base {
+  box-sizing: border-box !important;
   height: 32px !important;
+  min-height: 0 !important;
+  border: 0 !important;
   padding: 0 16px !important;
   border-radius: var(--void-control-radius) !important;
   background-color: var(--void-soft-hover) !important;

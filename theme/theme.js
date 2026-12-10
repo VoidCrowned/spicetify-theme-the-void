@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.7.1";
+  const VERSION = "1.7.2";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -469,6 +469,7 @@
     const n = "0".repeat(digits);
     return ["Self-test", `${n}/${n}`, `${n}/${n} passed`, "\u2713 Copied", "Copy failed", "Test failed"];
   };
+  const RESET_LABELS = Object.freeze(["Reset", "Confirm reset"]);
   // Width of a button with each label: a hidden copy beside it, so it gets the same styles
   function widestLabel(button, labels) {
     const probe = button.cloneNode(false);
@@ -608,6 +609,7 @@
     if (!url) {
       state.background = { source, url: null, drawn: false };
       bg.key = null;
+      setBackdrop(null);
       return null;
     }
     // A blurred image hides a lower resolution; a sharp one (blur < 4 px) is drawn at full DPI.
@@ -622,6 +624,7 @@
     } catch (e) {
       noteError("background", e);
       state.background = { source, url, drawn: false, error: String(e.message || e) };
+      setBackdrop(null);
       return null;
     }
     if (token !== bg.token) return loaded; // a newer change is already drawing
@@ -646,7 +649,37 @@
       scale,
       ms: Math.round(performance.now() - t0),
     };
+    setBackdrop(loaded.readable ? next : false);
     return loaded;
+  }
+
+  // Headers over scrolling content paint a copy of the background picture (#89): the canvas
+  // as an image, made once per background change (never while scrolling). null: no
+  // background (the base colour shows); false: a picture that can't be copied (sticky colour).
+  let backdropUrl = null;
+  let backdropToken = 0;
+  function setBackdrop(canvas) {
+    const token = ++backdropToken;
+    const set = (url, under) => {
+      if (backdropUrl) URL.revokeObjectURL(backdropUrl);
+      backdropUrl = url;
+      setRootVars({ "--void-backdrop": url ? `url("${url}")` : "none", "--void-backdrop-under": under });
+      state.background.backdrop = url ? "copied" : under === "var(--void-base)" ? "no background" : "not copied";
+    };
+    if (!canvas) {
+      set(null, canvas === null ? "var(--void-base)" : "var(--void-sticky)");
+      return;
+    }
+    try {
+      canvas.toBlob((blob) => {
+        if (token !== backdropToken) return; // a newer background is on its way
+        if (blob) set(URL.createObjectURL(blob), "var(--void-base)");
+        else set(null, "var(--void-sticky)");
+      });
+    } catch (e) {
+      noteError("backdrop", e);
+      set(null, "var(--void-sticky)");
+    }
   }
 
   // ---------- Accent ----------
@@ -1176,7 +1209,7 @@
         resetButton.classList.remove("void-button--danger");
       };
       if (!resetArmed) {
-        resetButton.textContent = "Confirm reset";
+        resetButton.textContent = RESET_LABELS[1];
         resetButton.classList.add("void-button--danger"); // red like Delete (#66)
         resetArmed = setTimeout(disarm, 3000);
         return;
@@ -1272,6 +1305,8 @@
 
     Spicetify.PopupModal.display({ title: "The Void settings", content, isLarge: false });
     fitTestButton(2); // in the page now, so the labels can be measured
+    // #89: Reset as wide as "Confirm reset", so arming it doesn't move the other buttons
+    resetButton.style.minWidth = `${Math.ceil(widestLabel(resetButton, RESET_LABELS))}px`;
     modal.open = true;
     modal.onRefresh = drawPreview; // a new song changes the album-cover preview
     syncAll();
@@ -1691,6 +1726,7 @@
   function paintAudit(limit = 120) {
     const own = {};
     for (const name of ["panel", "sticky", "elevated", "card", "card-hover"]) own[name] = resolveColour(`var(--void-${name})`);
+    own.base = resolveColour("var(--void-base)"); // under the header backdrops (#89)
     own["dark-35"] = baseAt(0.35);
     own["dark-50"] = baseAt(0.5);
     const accent = state.accent.hex;
@@ -2049,6 +2085,13 @@
       const widest = Math.round(widestLabel(testBtn, labels));
       const now = Math.round(testBtn.getBoundingClientRect().width);
       check("self-test button keeps one width", Math.abs(now - widest) <= 1, `${now} px now, widest label ${widest} px`);
+    }
+    // #89: Reset keeps one width when armed ("Confirm reset")
+    const resetBtn = [...document.querySelectorAll(".void-buttons .void-button")].find((b) => RESET_LABELS.includes(b.textContent));
+    if (resetBtn) {
+      const widest = Math.round(widestLabel(resetBtn, RESET_LABELS));
+      const now = Math.round(resetBtn.getBoundingClientRect().width);
+      check("Reset keeps one width", Math.abs(now - widest) <= 1, `${now} px now, widest label ${widest} px`);
     }
     // #77: Audit in 5 s only in Spotify's developer mode
     const buttonRow = document.querySelector(".void-buttons");
@@ -2431,7 +2474,26 @@
     const mpSearch = [...document.querySelectorAll(".searchbar-bar")].find((e) => !e.matches(":hover, :focus"));
     if (mpSearch) check("Marketplace: search field is dark see-through", cs(mpSearch).backgroundColor === baseAt(0.35), cs(mpSearch).backgroundColor, mpSearch);
     const mpHeader = document.querySelector(".marketplace-header");
-    if (mpHeader) check("Marketplace: header in the sticky colour", cs(mpHeader).backgroundColor === resolveColour("var(--void-sticky)"), cs(mpHeader).backgroundColor, mpHeader);
+    // #89: headers over scrolling content look like the panel (a copy of the background picture
+    // under the panel colour), Your Library's header and these cast no black shadow
+    const backdropHeaders = [
+      mpHeader,
+      document.querySelector(".main-topBar-container .marketplace-tabBar") && document.querySelector(".main-topBar-background"),
+      document.querySelector(".Root__right-sidebar .main-nowPlayingView-headerContainerV2"),
+    ].filter(Boolean);
+    if (backdropHeaders.length && settings.panels !== "solid") {
+      const panel = resolveColour("var(--void-panel)");
+      const wantImage = backdropUrl ? `url("${backdropUrl}")` : "none";
+      const wrong = backdropHeaders
+        .map((h) => [h, cs(h)])
+        .filter(([, st]) => !st.backgroundImage.includes(wantImage) || !st.backgroundImage.startsWith("linear-gradient") || !st.backgroundImage.includes(panel.replace(/\)$/, "")))
+        .map(([h, st]) => `${describe(h)} ${st.backgroundImage.slice(0, 120)}`);
+      check("headers over scrolling content look like the panel", wrong.length === 0, wrong.length ? wrong : `${backdropHeaders.length} headers, backdrop ${state.background.backdrop || "none"}`);
+    }
+    const npvHead = document.querySelector(".Root__right-sidebar .main-nowPlayingView-headerContainerV2");
+    if (npvHead) check("Now Playing header has rounded top corners", cs(npvHead).borderTopLeftRadius === "8px" && cs(npvHead).borderTopRightRadius === "8px", cs(npvHead).borderRadius, npvHead);
+    const shadowed = [...document.querySelectorAll(".main-nowPlayingView-headerContainer, .main-nowPlayingView-headerContainerV2, .main-yourLibraryX-libraryRootlist > div > div > div")].filter((e) => cs(e).boxShadow !== "none");
+    check("headers cast no black shadow", shadowed.length === 0, shadowed.slice(0, 3).map((e) => `${describe(e)} ${cs(e).boxShadow}`));
     // #89: header padded on every side; its controls 32 px tall with their content centred
     if (mpHeader) {
       const pad = ["Top", "Right", "Bottom", "Left"].map((side) => cs(mpHeader)[`padding${side}`]).join(" ");
