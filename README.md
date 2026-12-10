@@ -28,7 +28,7 @@ To open the settings, click **The Void settings** in the top bar or the profile 
 - **Accent colour:** off (Spotify's green), from the album cover, from the background image, or your own colour (picker or hex code; the default is #7a6be8). It colours the play button, skip buttons, progress bar, volume bar, the heart, filter chips, and shuffle and repeat while switched on.
 - **Layout:** hide the now-playing sidebar strip, transparent window controls (Windows); both on by default.
 
-**Self-test** checks the theme in your Spotify. It also measures scrolling in five setups, with and without The Void (about 17 seconds; open a long playlist first), then copies a short report: one summary line, plus a line for each failed check. For the full JSON, run `__void.selfTest({ full: true })` in the DevTools console. **Audit in 5 s** (only in Spotify's developer mode, `spicetify enable-devtools`) closes the window, waits 5 seconds (time to open a menu or point at something) and copies the list of surfaces in colours The Void didn't choose, plus what the pointer is over.
+**Self-test** checks the theme in your Spotify. It also measures scrolling in five setups, with and without The Void (about 17 seconds; open a long playlist first), then copies a short report: one summary line, plus a line for each failed check. In the DevTools console, `__void.selfTest()` does the same, and `__void.selfTest({ full: true })` copies the full JSON. **Audit in 5 s** (only in Spotify's developer mode, `spicetify enable-devtools`) closes the window, waits 5 seconds (time to open a menu or point at something) and copies the list of surfaces in colours The Void didn't choose, plus what the pointer is over.
 
 ## Licence
 
