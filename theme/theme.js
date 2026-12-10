@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.7.2";
+  const VERSION = "1.7.3";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -682,6 +682,38 @@
     }
   }
 
+  // Each header's copy is shifted by its place on screen, so it lines up with the canvas (#89).
+  // The headers don't move while scrolling (stuck or fixed); they are placed again when the
+  // layout changes: refresh (window size, settings), page change, panel size, the right
+  // sidebar's content.
+  const BACKDROP_HEADERS = ".marketplace-header, .main-topBar-background, .main-nowPlayingView-headerContainerV2, .main-nowPlayingView-headerContainer";
+  // Where a header sits on screen; a sticky one where it sticks (its scroll area's top plus its
+  // `top`), even while the page is still at the top and it hasn't stuck yet.
+  function backdropPlace(e) {
+    const r = e.getBoundingClientRect();
+    const st = getComputedStyle(e);
+    let top = r.top;
+    if (st.position === "sticky") {
+      let box = e.parentElement;
+      while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+      if (box) top = box.getBoundingClientRect().top + (parseFloat(st.top) || 0);
+    }
+    return { left: Math.round(r.left), top: Math.round(top), width: r.width };
+  }
+  function placeBackdrops() {
+    for (const e of document.querySelectorAll(BACKDROP_HEADERS)) {
+      const r = backdropPlace(e);
+      if (!r.width) continue;
+      const at = `${-r.left}px ${-r.top}px`;
+      if (e.style.getPropertyValue("--void-backdrop-at") !== at) e.style.setProperty("--void-backdrop-at", at);
+    }
+  }
+  let placeTimer = 0;
+  function schedulePlaceBackdrops(delay = 150) {
+    clearTimeout(placeTimer);
+    placeTimer = setTimeout(placeBackdrops, delay);
+  }
+
   // ---------- Accent ----------
   let accentToken = 0;
 
@@ -773,6 +805,7 @@
       coverRetries = 0;
       const loaded = await renderBackground();
       await updateAccent(loaded);
+      placeBackdrops();
       if (modal.open) modal.onRefresh();
     } catch (e) {
       noteError("refresh", e);
@@ -2490,6 +2523,12 @@
         .map(([h, st]) => `${describe(h)} ${st.backgroundImage.slice(0, 120)}`);
       check("headers over scrolling content look like the panel", wrong.length === 0, wrong.length ? wrong : `${backdropHeaders.length} headers, backdrop ${state.background.backdrop || "none"}`);
     }
+    // #89: each header's copy of the picture is shifted by its place on screen (lines up with the canvas)
+    const misplaced = backdropHeaders
+      .map((h) => [h, backdropPlace(h), h.style.getPropertyValue("--void-backdrop-at")])
+      .filter(([, r, at]) => at !== `${-r.left}px ${-r.top}px`)
+      .map(([h, r, at]) => `${describe(h)} at "${at}", sits at ${r.left},${r.top}`);
+    if (backdropHeaders.length) check("header pictures line up with the background", misplaced.length === 0, misplaced.length ? misplaced : `${backdropHeaders.length} headers`);
     const npvHead = document.querySelector(".Root__right-sidebar .main-nowPlayingView-headerContainerV2");
     if (npvHead) check("Now Playing header has rounded top corners", cs(npvHead).borderTopLeftRadius === "8px" && cs(npvHead).borderTopRightRadius === "8px", cs(npvHead).borderRadius, npvHead);
     // Any outer shadow in Your Library and the right sidebar, except The Void's own soft card shadow
@@ -2666,6 +2705,20 @@
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => scheduleRefresh(0), 250);
     });
+    // Header backdrops (#89): placed again when a page opens, a panel changes size or the right
+    // sidebar shows other content (never on scroll)
+    S.Platform.History?.listen?.(() => {
+      schedulePlaceBackdrops(300);
+      schedulePlaceBackdrops(1000);
+    });
+    const panelsResized = new ResizeObserver(() => schedulePlaceBackdrops());
+    const sidebarChanged = new MutationObserver(() => schedulePlaceBackdrops(300));
+    for (const sel of [".Root__main-view", ".Root__right-sidebar", ".Root__nav-bar"]) {
+      const e = document.querySelector(sel);
+      if (e) panelsResized.observe(e);
+    }
+    const sidebar = document.querySelector(".Root__right-sidebar");
+    if (sidebar) sidebarChanged.observe(sidebar, { childList: true, subtree: true });
     new S.Topbar.Button("The Void settings", "brightness", openSettings);
     if (S.Menu?.Item) new S.Menu.Item("The Void settings", false, openSettings, "brightness").register();
     window.__void = {
