@@ -1127,6 +1127,14 @@ main .xCEkyVpabf3oVGmFQVej::after,
 
 /* ---------- Extras (#3) ---------- */
 
+/* Collapsed Now Playing: Spotify fakes the main view's rounded end and the gap beside it with
+   solid squares and an 8 px bar in the base colour, which show as a dark strip while the
+   collapsed sidebar is hovered (#89). The panels' own radius rounds them. */
+.Root__right-sidebar-fauxMainViewEnd,
+.Root__right-sidebar-fauxMainViewEnd * {
+  background: transparent !important;
+}
+
 /* Hide now-playing sidebar (toggle): hides the collapsed right sidebar that Spotify
    leaves on screen, and gives its gap back to the main view. Same rule as Hazy's.
    Both :has() only apply while the toggle is on. */

@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.7.10";
+  const VERSION = "1.7.11";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -2619,6 +2619,11 @@
       }
     const shadowText = (x) => (x.e ? `${describe(x.e)}${x.p} ${x.sh}` : `${describe(x)} ${cs(x).boxShadow}`);
     check("headers cast no black shadow", shadowed.length === 0, shadowed.slice(0, 3).map(shadowText));
+    // #89: nothing in the right sidebar paints a solid square in the base colour (collapsed Now
+    // Playing's faux main-view end showed as a dark strip on hover)
+    const base = resolveColour("var(--void-base)");
+    const solid = [...document.querySelectorAll(".Root__right-sidebar *")].filter((e) => cs(e).backgroundColor === base && e.getClientRects().length);
+    check("right sidebar paints no solid base-colour pieces", solid.length === 0, solid.slice(0, 3).map((e) => `${describe(e)} ${Math.round(e.getBoundingClientRect().width)}×${Math.round(e.getBoundingClientRect().height)}`));
     // #89: header padded on every side; its controls 32 px tall with their content centred
     if (mpHeader) {
       const pad = ["Top", "Right", "Bottom", "Left"].map((side) => cs(mpHeader)[`padding${side}`]).join(" ");
