@@ -129,6 +129,24 @@ aside.NowPlayingView,
   border-radius: var(--void-radius);
 }
 
+/* The right sidebar paints its colour and shadow on its inner box (#89): open, that box is the
+   sidebar's size; collapsed, Spotify widens it to the window's edge, where the strip's content
+   ends too, so it has no gap at the right (and square right corners there). */
+.Root__right-sidebar {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.Root__right-sidebar > div.Root__right-sidebar-peek {
+  border-radius: var(--void-radius);
+  background-color: var(--void-panel) !important;
+  box-shadow: var(--void-shadow);
+}
+
+.Root__right-sidebar > div.Root__right-sidebar-peek.Root__right-sidebar-collapsed {
+  border-radius: var(--void-radius) 0 0 var(--void-radius);
+}
+
 /* Inner layers that would paint an opaque colour over the panel. */
 .Root__nav-bar > *,
 .Root__right-sidebar > div:not(.LayoutResizer__resize-bar),

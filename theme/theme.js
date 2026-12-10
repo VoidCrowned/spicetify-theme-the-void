@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.7.12";
+  const VERSION = "1.7.13";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -2624,6 +2624,21 @@
     const base = resolveColour("var(--void-base)");
     const solid = [...document.querySelectorAll(".Root__right-sidebar *")].filter((e) => cs(e).backgroundColor === base && e.getClientRects().length);
     check("right sidebar paints no solid base-colour pieces", solid.length === 0, solid.slice(0, 3).map((e) => `${describe(e)} ${Math.round(e.getBoundingClientRect().width)}×${Math.round(e.getBoundingClientRect().height)}`));
+    // #89: the right sidebar's colour on its inner box: the sidebar's size when open, out to the
+    // window's edge when collapsed (where the strip's content ends)
+    const peek = document.querySelector(".Root__right-sidebar > .Root__right-sidebar-peek");
+    if (peek) {
+      const collapsed = peek.matches(".Root__right-sidebar-collapsed");
+      const box = peek.getBoundingClientRect();
+      const side = peek.parentElement.getBoundingClientRect();
+      const right = Math.round(collapsed ? innerWidth - box.right : side.right - box.right);
+      check(
+        `right sidebar colour on its inner box (${collapsed ? "collapsed: to the window's edge" : "open"})`,
+        cs(peek.parentElement).backgroundColor === "rgba(0, 0, 0, 0)" && cs(peek).backgroundColor === resolveColour("var(--void-panel)") && Math.abs(right) <= 1,
+        `sidebar ${cs(peek.parentElement).backgroundColor}, inner box ${cs(peek).backgroundColor}, ${right} px short of the ${collapsed ? "window" : "sidebar"} edge`,
+        peek,
+      );
+    }
     // #89: header padded on every side; its controls 32 px tall with their content centred
     if (mpHeader) {
       const pad = ["Top", "Right", "Bottom", "Left"].map((side) => cs(mpHeader)[`padding${side}`]).join(" ");
