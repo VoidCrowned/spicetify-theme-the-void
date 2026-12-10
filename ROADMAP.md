@@ -61,4 +61,6 @@ Tracking: [#4](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/4)
 ## Future
 
 - [ ] Spicetify Marketplace: manifest, preview images, jsDelivr loading
-- [ ] Base colour: tint every black surface, with presets (black, void #0a0514, red, green, yellow, blue, purple, cyan, white) ([#57](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/57))
+- [ ] Theme presets on one base colour: Base (default), The Void, Greyscale, Red, Green, Yellow, Blue, Purple, Cyan, White ([#57](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/57))
+- [ ] Now Playing card in the cover's colour ([#81](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/81))
+- [ ] Close The Void settings with Escape ([#82](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/82))
