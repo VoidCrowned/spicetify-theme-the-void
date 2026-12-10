@@ -2034,7 +2034,8 @@
     const overscroll = document.querySelector(SELECTORS.overscrollBackground);
     if (overscroll) check("no colour block under the banner", cs(overscroll).display === "none", cs(overscroll).display, overscroll);
     const topBg = document.querySelector(SELECTORS.topBarBackground);
-    if (topBg && settings.panels !== "solid")
+    // On the Marketplace page the top bar is a header backdrop instead (#89, checked below)
+    if (topBg && settings.panels !== "solid" && !document.querySelector(".main-topBar-container .marketplace-tabBar"))
       check("top bar matches the stuck header colour", cs(topBg).backgroundColor === baseAt(0.9), cs(topBg).backgroundColor, topBg);
     // #32: search bar is dark see-through (not while hovered or focused)
     const search = document.querySelector(SELECTORS.searchBar);
@@ -2539,7 +2540,8 @@
     probe.remove();
     const shadowed = [...document.querySelectorAll(".Root__nav-bar *, .Root__right-sidebar *")].filter((e) => {
       const sh = cs(e).boxShadow;
-      return sh !== "none" && sh !== ownShadow && !sh.includes("inset") && e.getClientRects().length;
+      // Cover thumbnails keep Spotify's soft drop shadow: only surfaces count
+      return sh !== "none" && sh !== ownShadow && !sh.includes("inset") && !e.matches('[class*="entityImage"]') && e.getClientRects().length;
     });
     check("headers cast no black shadow", shadowed.length === 0, shadowed.slice(0, 3).map((e) => `${describe(e)} ${cs(e).boxShadow}`));
     // #89: header padded on every side; its controls 32 px tall with their content centred
