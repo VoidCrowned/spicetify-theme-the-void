@@ -565,6 +565,21 @@ main .xCEkyVpabf3oVGmFQVej::after,
   box-shadow: none !important;
 }
 
+/* Sub-filters (#72): Spotify slides a sub-filter chip (Playlists → By you) 48 px under the
+   selected chip and pads its text by as much, hidden behind the solid fill. The soft fills are
+   see-through, so both showed where they overlap: the chip sits next to it like any other. */
+[class*="-legacy-chip--secondary"] {
+  margin-inline-start: 0 !important;
+}
+
+[class*="-legacy-chip__inner--secondary"] {
+  padding-inline-start: var(--encore-spacing-tighter) !important;
+}
+
+[class*="-legacy-chip__inner--secondary"][class*="-legacy-chip__inner--md"] {
+  padding-inline-start: var(--encore-spacing-base) !important;
+}
+
 /* ---------- Settings modal ---------- */
 /* Compact (#17): low preview, tight rows, short switches in two columns. */
 .void-settings {

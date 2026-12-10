@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.5.7";
+  const VERSION = "1.5.8";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -1940,6 +1940,26 @@
         check("Invite collaborators button in the accent at 15 %, round", isAccentAt(st.backgroundColor, a.hex, 0.15) && parseFloat(st.borderTopLeftRadius) >= 12, `${st.backgroundColor} ${st.borderTopLeftRadius}`);
       } finally {
         if (copy) copy.remove();
+      }
+    }
+    // #72: a sub-filter chip sits next to the selected chip instead of under it (a hidden copy
+    // of Spotify's markup, so Spotify's own overlap rule applies to it)
+    {
+      const pre = (document.querySelector('[class*="-legacy-chip"], [class*="-legacy-button"]')?.className.match(/\b(e-\d+)-legacy-(?:chip|button)/) || [, "e-101111"])[1];
+      const fx = document.createElement("div");
+      fx.style.cssText = "position:fixed;left:-9999px;top:0;width:420px;display:flex;visibility:hidden;pointer-events:none";
+      fx.innerHTML = (
+        '<button data-encore-id="chip" role="checkbox" aria-checked="true" class="P-legacy-chip P-legacy-chip--selected"><span class="P-legacy-chip__inner P-legacy-chip__inner--selected">Playlists</span></button>' +
+        '<button data-encore-id="chip" role="checkbox" aria-checked="true" class="P-legacy-chip P-legacy-chip--secondary"><span class="P-legacy-chip__inner P-legacy-chip__inner--secondary">By you</span></button>'
+      ).replaceAll("P-", `${pre}-`);
+      document.body.append(fx);
+      try {
+        const [main, sub] = fx.querySelectorAll("button");
+        const gap = Math.round(sub.getBoundingClientRect().left - main.getBoundingClientRect().right);
+        const pad = parseFloat(cs(sub.firstElementChild).paddingInlineStart) || 0;
+        check("sub-filter chips don't overlap", gap >= 0 && pad <= 16, `gap ${gap} px, padding ${pad} px`);
+      } finally {
+        fx.remove();
       }
     }
     // #68: no pills and no oversized text buttons (icon buttons, with an aria-label, stay round)
