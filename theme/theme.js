@@ -2492,7 +2492,16 @@
     }
     const npvHead = document.querySelector(".Root__right-sidebar .main-nowPlayingView-headerContainerV2");
     if (npvHead) check("Now Playing header has rounded top corners", cs(npvHead).borderTopLeftRadius === "8px" && cs(npvHead).borderTopRightRadius === "8px", cs(npvHead).borderRadius, npvHead);
-    const shadowed = [...document.querySelectorAll(".main-nowPlayingView-headerContainer, .main-nowPlayingView-headerContainerV2, .main-yourLibraryX-libraryRootlist > div > div > div")].filter((e) => cs(e).boxShadow !== "none");
+    // Any outer shadow in Your Library and the right sidebar, except The Void's own soft card shadow
+    const probe = document.createElement("div");
+    probe.style.boxShadow = "var(--void-shadow)";
+    document.body.append(probe);
+    const ownShadow = cs(probe).boxShadow;
+    probe.remove();
+    const shadowed = [...document.querySelectorAll(".Root__nav-bar *, .Root__right-sidebar *")].filter((e) => {
+      const sh = cs(e).boxShadow;
+      return sh !== "none" && sh !== ownShadow && !sh.includes("inset") && e.getClientRects().length;
+    });
     check("headers cast no black shadow", shadowed.length === 0, shadowed.slice(0, 3).map((e) => `${describe(e)} ${cs(e).boxShadow}`));
     // #89: header padded on every side; its controls 32 px tall with their content centred
     if (mpHeader) {
