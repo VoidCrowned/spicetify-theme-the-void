@@ -145,17 +145,80 @@ test("fromHazy without Hazy gives the defaults", () => {
   assert.equal(core.validateSettings(core.fromHazy(store({ UseCustomBackground: "true", "hazy:startupBg": "data:image/png;base64,x" }))).bgSource, "cover");
 });
 
-test("defaults: custom image and accent, panels at 35 %, sidebar strip hidden, window controls on", () => {
-  const d = core.DEFAULTS;
+test("presets: The Void is the custom image and accent, panels at 35 %, sidebar strip hidden, window controls on", () => {
+  const d = core.PRESETS["the-void"];
+  assert.equal(d.preset, "the-void");
   assert.equal(d.bgSource, "custom");
   assert.equal(d.bgUrl, "https://i.imgur.com/6ZdOEwl.png");
   assert.deepEqual([d.blur, d.brightness, d.contrast, d.saturation, d.panelOpacity], [0, 100, 100, 100, 35]);
   assert.equal(d.panels, "see-through");
   assert.equal(d.accentSource, "custom");
   assert.equal(d.accentColour, "#7a6be8");
+  assert.equal(d.baseColour, "#0a0514");
   assert.equal(d.hideNowPlaying, true);
   assert.equal(d.windowControls, true);
   assert.ok(core.CHOICES.accentSource.includes("off"));
+});
+
+test("presets: Base is the first-start default, no background, accent off, plain black base", () => {
+  const b = core.PRESETS.base;
+  assert.equal(core.DEFAULTS, b);
+  assert.equal(b.preset, "base");
+  assert.equal(b.bgSource, "off");
+  assert.equal(b.accentSource, "off");
+  assert.equal(b.baseColour, "#0a0a0a");
+});
+
+test("presets: every preset shares The Void's values except background, accent and base colour", () => {
+  const own = new Set(["preset", "bgSource", "accentSource", "baseColour"]);
+  const ref = core.PRESETS["the-void"];
+  for (const p of Object.values(core.PRESETS)) {
+    assert.deepEqual(Object.keys(p).sort(), Object.keys(ref).sort());
+    for (const k of Object.keys(ref)) if (!own.has(k)) assert.deepEqual(p[k], ref[k], `${p.preset}.${k}`);
+    assert.deepEqual(core.validateSettings(p), { ...p }, `${p.preset} is valid as it is`);
+  }
+});
+
+test("presetDefaults: Reset goes back to the selected preset, an unknown one to Base", () => {
+  assert.deepEqual(core.presetDefaults("the-void"), { ...core.PRESETS["the-void"] });
+  assert.deepEqual(core.presetDefaults("base"), { ...core.PRESETS.base });
+  for (const bad of [undefined, "nope", "constructor", "__proto__"]) assert.deepEqual(core.presetDefaults(bad), { ...core.DEFAULTS });
+});
+
+test("validateSettings: missing keys come from the selected preset; base colour is a hex", () => {
+  const v = core.validateSettings({ preset: "the-void", blur: 5 });
+  assert.equal(v.blur, 5);
+  assert.equal(v.bgSource, "custom");
+  assert.equal(v.baseColour, "#0a0514");
+  assert.equal(core.validateSettings({ preset: "the-void", baseColour: "123" }).baseColour, "#112233");
+  assert.equal(core.validateSettings({ preset: "the-void", baseColour: "red" }).baseColour, "#0a0514");
+  assert.equal(core.validateSettings({ preset: "nope" }).preset, "base");
+});
+
+test("fromSaved: settings saved before presets keep The Void; new ones keep their preset", () => {
+  const old = { version: 1, bgSource: "cover", accentSource: "cover", panelOpacity: 50 };
+  const s = core.fromSaved(old);
+  assert.equal(s.preset, core.LEGACY_PRESET);
+  assert.equal(s.preset, "the-void");
+  assert.equal(s.baseColour, "#0a0514");
+  assert.equal(s.bgSource, "cover");
+  assert.equal(s.panelOpacity, 50);
+  assert.equal(core.fromSaved({ preset: "base" }).preset, "base");
+  assert.deepEqual(core.fromSaved(null), { ...core.DEFAULTS });
+});
+
+test("baseVars: Base gives color.ini's greys; every value is made from the base colour", () => {
+  const b = core.baseVars("#0a0a0a");
+  assert.equal(b["--void-base-rgb"], "10, 10, 10");
+  for (const [k, v] of Object.entries({ main: "#0a0a0a", sidebar: "#0a0a0a", player: "#0a0a0a", "main-elevated": "#1a1a1a", card: "#1f1f1f", highlight: "#2a2a2a", "highlight-elevated": "#333333" }))
+    assert.equal(b[`--spice-${k}`], v, k);
+  assert.equal(b["--spice-rgb-main-elevated"], "26,26,26");
+  const v = core.baseVars("#0a0514");
+  assert.equal(v["--spice-main"], "#0a0514");
+  assert.equal(v["--void-base-rgb"], "10, 5, 20");
+  assert.notEqual(v["--spice-card"], b["--spice-card"]);
+  assert.equal(core.baseVars("junk")["--spice-main"], core.DEFAULTS.baseColour);
+  assert.equal(core.mixHex("#000000", "#ffffff", 0.5), "#808080");
 });
 
 test("fromHazy: any Hazy setting keeps Hazy's look (album cover background and accent)", () => {

@@ -7,16 +7,21 @@
    theme.js sets on :root: --void-panel-alpha (0–1), --void-on-accent,
    and the accent (--spice-button, --spice-button-active, --spice-accent + rgb). */
 :root {
+  /* The base colour (#87): every black surface is made from it. theme.js sets it from the
+     preset (and the rgb greys --spice-main, -card, -highlight … mixed from it); this is the
+     fallback before theme.js runs. */
+  --void-base: #0a0a0a;
+  --void-base-rgb: 10, 10, 10;
   --void-panel-alpha: 0.45;
   --void-on-accent: #000;
   /* Text on accent-filled chips and buttons: white-ish, or black on light accents (theme.js). */
   --void-on-accent-text: #f5f5f5;
-  --void-panel: rgba(0, 0, 0, var(--void-panel-alpha));
+  --void-panel: rgba(var(--void-base-rgb), var(--void-panel-alpha));
   /* Sticky headers and the top bar sit over scrolling content: nearly solid, so text stays
      readable; one fixed colour, so the top bar and the stuck track-list header match (#33). */
-  --void-sticky: rgba(10, 10, 10, 0.9);
+  --void-sticky: rgba(var(--void-base-rgb), 0.9);
   /* Menus, dialogs, tooltips, the search dropdown: near-black, nearly solid, always readable (#32). */
-  --void-elevated: rgba(10, 10, 10, 0.95);
+  --void-elevated: rgba(var(--void-base-rgb), 0.95);
   --void-radius: 8px;
   /* Buttons, chips, tabs and small fields: rounded boxes, never pills (#68). Round icon
      buttons (play, ×, top-bar icons) stay round. */
@@ -84,7 +89,7 @@ body.void-bg-off .void-bg {
   --background-press: rgba(255, 255, 255, 0.04);
   --background-elevated-base: var(--void-elevated);
   --background-elevated-highlight: var(--void-elevated);
-  --background-elevated-press: rgba(20, 20, 20, 0.95);
+  --background-elevated-press: rgba(var(--spice-rgb-main-elevated), 0.95);
   --background-tinted-base: rgba(255, 255, 255, 0.07);
   --background-tinted-highlight: rgba(255, 255, 255, 0.12);
   --background-tinted-press: rgba(255, 255, 255, 0.04);
@@ -316,7 +321,7 @@ main .xCEkyVpabf3oVGmFQVej::after,
 [class*="encore-"][class*="-set"] {
   --background-elevated-base: var(--void-elevated) !important;
   --background-elevated-highlight: var(--void-elevated) !important;
-  --background-elevated-press: rgba(20, 20, 20, 0.95) !important;
+  --background-elevated-press: rgba(var(--spice-rgb-main-elevated), 0.95) !important;
 }
 
 /* Menus are mounted outside Spotify's themed root, so their surfaces are named directly too
@@ -494,15 +499,15 @@ main .xCEkyVpabf3oVGmFQVej::after,
 }
 
 .main-globalNav-searchInputContainer .main-topBar-searchBar {
-  background: rgba(0, 0, 0, 0.35) !important;
+  background: rgba(var(--void-base-rgb), 0.35) !important;
 }
 
 .main-globalNav-searchInputContainer:hover .main-topBar-searchBar {
-  background: rgba(0, 0, 0, 0.5) !important;
+  background: rgba(var(--void-base-rgb), 0.5) !important;
 }
 
 .main-globalNav-searchInputContainer .main-topBar-searchBar:focus {
-  background: rgba(0, 0, 0, 0.5) !important;
+  background: rgba(var(--void-base-rgb), 0.5) !important;
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--spice-button) 50%, transparent) !important;
 }
 
@@ -621,7 +626,7 @@ main .xCEkyVpabf3oVGmFQVej::after,
   position: relative;
   height: 96px;
   border-radius: var(--void-radius);
-  background: #000;
+  background: var(--void-base);
   overflow: hidden;
 }
 
@@ -635,7 +640,7 @@ main .xCEkyVpabf3oVGmFQVej::after,
   position: absolute;
   right: 8px;
   bottom: 8px;
-  background: rgba(0, 0, 0, 0.7);
+  background: rgba(var(--void-base-rgb), 0.7);
   border-radius: 4px;
   padding: 2px 6px;
   font-size: 0.75rem;
@@ -736,7 +741,7 @@ main .xCEkyVpabf3oVGmFQVej::after,
   padding: 6px 10px;
   border: 0;
   border-radius: var(--void-control-radius);
-  background: rgba(0, 0, 0, 0.35);
+  background: rgba(var(--void-base-rgb), 0.35);
   box-shadow: none;
   color: var(--spice-text);
   font: inherit;
@@ -745,12 +750,12 @@ main .xCEkyVpabf3oVGmFQVej::after,
 }
 
 .void-input:hover:not(:disabled, :focus) {
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(var(--void-base-rgb), 0.5);
   box-shadow: inset 0 0 0 1px rgba(var(--spice-rgb-text), 0.1);
 }
 
 .void-input:focus {
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(var(--void-base-rgb), 0.5);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--spice-button) 50%, transparent);
 }
 
@@ -1029,6 +1034,19 @@ main .xCEkyVpabf3oVGmFQVej::after,
   font-family: ui-monospace, Consolas, monospace;
 }
 
+/* Base colour (#87): a swatch and a short hex field, right-aligned like the number fields */
+.void-base-colour {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.void-base-hex {
+  width: calc(7ch + 16px);
+  font-family: ui-monospace, Consolas, monospace;
+}
+
 .void-hex-copy {
   position: absolute;
   top: 50%;
@@ -1155,7 +1173,7 @@ html:not(.fullscreen) body.void-wc:not(.video-full-window)::after {
 
 /* ---------- Polish (#9): cleaner home, cards, panels, top bar ---------- */
 :root {
-  --void-card: rgba(0, 0, 0, 0.3);
+  --void-card: rgba(var(--void-base-rgb), 0.3);
   /* Hovered cards: the accent at 10 %, exactly like hovered Library rows and Encore cards (#50) */
   --void-card-hover: color-mix(in srgb, var(--spice-button) 10%, transparent);
   --void-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
@@ -1271,7 +1289,7 @@ body.void-solid {
 .main-actionButtons button,
 .Root__globalNav .main-globalNav-navLink,
 .main-userWidget-box {
-  background-color: rgba(0, 0, 0, 0.35) !important;
+  background-color: rgba(var(--void-base-rgb), 0.35) !important;
   border: 0 !important;
   box-shadow: none !important;
   transition: background-color 0.2s ease-in-out;
@@ -1284,7 +1302,7 @@ body.void-solid {
 .Root__globalNav .main-globalNav-navLink:hover,
 .main-userWidget-box:hover,
 .main-userWidget-box:focus-visible {
-  background-color: rgba(0, 0, 0, 0.5) !important;
+  background-color: rgba(var(--void-base-rgb), 0.5) !important;
 }
 
 /* ---------- Scrollbars (#49) ----------
@@ -1342,7 +1360,7 @@ body.void-solid {
 
 /* Your Library's filter field: dark see-through like the search bar (#50), accent ring on focus. */
 .x-filterBox-filterInput {
-  background-color: rgba(0, 0, 0, 0.35) !important;
+  background-color: rgba(var(--void-base-rgb), 0.35) !important;
 }
 
 .x-filterBox-filterInput:focus {
@@ -1382,7 +1400,7 @@ button[data-testid^="overflow-button-"]:hover {
 /* Settings (#50): toggles dark see-through when off and in the accent when on; the zoom
    switch's track dark see-through (Spotify: greys). */
 .x-toggle-indicatorWrapper {
-  background-color: rgba(0, 0, 0, 0.35) !important;
+  background-color: rgba(var(--void-base-rgb), 0.35) !important;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
 }
 
@@ -1392,7 +1410,7 @@ button[data-testid^="overflow-button-"]:hover {
 }
 
 .x-settings-zoomRadioGroup::before {
-  background-color: rgba(0, 0, 0, 0.35) !important;
+  background-color: rgba(var(--void-base-rgb), 0.35) !important;
 }
 
 /* Tinted boxes in the main view (#50: the top search result card): The Void's card colour,
@@ -1460,7 +1478,7 @@ body > [role="menu"][id$="-menu"] > :is(button, [role="menuitem"]):is(:hover, :f
 }
 
 .LoCG83D_ga0ep6hpAjKw {
-  background-color: rgba(0, 0, 0, 0.35) !important;
+  background-color: rgba(var(--void-base-rgb), 0.35) !important;
   color: #ffffff !important;
   --text-base: #ffffff !important;
   --text-subdued: #b3b3b3 !important;
@@ -1545,14 +1563,14 @@ body > [role="menu"][id$="-menu"] > :is(button, [role="menuitem"]):is(:hover, :f
 }
 
 .main-playlistEditDetailsModal-textElement {
-  background-color: rgba(0, 0, 0, 0.35) !important;
+  background-color: rgba(var(--void-base-rgb), 0.35) !important;
   border-color: transparent !important;
 }
 
 /* Hovered: like the search bar, darker (black at 50 %) with a faint ring (the text colour at
    10 %, Spotify's own search bar hover). Focus (below) replaces the ring with the accent. */
 .main-playlistEditDetailsModal-textElement:hover {
-  background-color: rgba(0, 0, 0, 0.5) !important;
+  background-color: rgba(var(--void-base-rgb), 0.5) !important;
   box-shadow: inset 0 0 0 1px rgba(var(--spice-rgb-text), 0.1) !important;
 }
 
@@ -1653,14 +1671,14 @@ generic-modal .GenericModal {
 /* Search field: like Spotify's search bar: black at 35 %, 50 % with a faint ring on hover,
    an accent ring at 50 % on focus (Marketplace: the same near-black in every state). */
 .searchbar--bar__wrapper .searchbar-bar {
-  background-color: rgba(0, 0, 0, 0.35) !important;
+  background-color: rgba(var(--void-base-rgb), 0.35) !important;
   border-color: transparent !important;
   outline: none;
   transition: background-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
 }
 
 .searchbar--bar__wrapper .searchbar-bar:hover {
-  background-color: rgba(0, 0, 0, 0.5) !important;
+  background-color: rgba(var(--void-base-rgb), 0.5) !important;
   box-shadow: inset 0 0 0 1px rgba(var(--spice-rgb-text), 0.1);
 }
 
@@ -1709,7 +1727,7 @@ generic-modal .GenericModal {
    the knob light grey when off and white-ish on the accent (Marketplace: grey and white
    with a black knob). */
 #marketplace-config-container [class*="toggle-module__toggle-indicator-wrapper"] {
-  background-color: rgba(0, 0, 0, 0.35) !important;
+  background-color: rgba(var(--void-base-rgb), 0.35) !important;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
 }
 

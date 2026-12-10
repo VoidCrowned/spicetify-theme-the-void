@@ -5,12 +5,13 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.6.2";
+  const VERSION = "1.7.0";
 
   // ---------- Settings ----------
-  const DEFAULTS = Object.freeze({
+  // Presets (#57, #87): every preset shares these values and sets its own background,
+  // accent and base colour (the colour every black surface is made from).
+  const SHARED = Object.freeze({
     version: 1,
-    bgSource: "custom", // cover | custom | off
     bgUrl: "https://i.imgur.com/6ZdOEwl.png", // The Void's own background
     blur: 0, // px
     brightness: 100, // %
@@ -18,11 +19,21 @@
     saturation: 100, // %
     panels: "see-through", // see-through | solid
     panelOpacity: 35, // %
-    accentSource: "custom", // off (Spotify green) | cover | background | custom
     accentColour: "#7a6be8",
     hideNowPlaying: true, // hide the collapsed now-playing sidebar
     windowControls: true, // brighten the strip behind Windows' window buttons
   });
+
+  const PRESETS = Object.freeze({
+    // What a new installation shows: no background image, Spotify's green, plain black.
+    base: Object.freeze({ ...SHARED, preset: "base", bgSource: "off", accentSource: "off", baseColour: "#0a0a0a" }),
+    // The Void's own look: its background image, a violet accent and a violet-black base.
+    "the-void": Object.freeze({ ...SHARED, preset: "the-void", bgSource: "custom", accentSource: "custom", baseColour: "#0a0514" }),
+  });
+  const PRESET_NAMES = Object.freeze({ base: "Base", "the-void": "The Void" });
+
+  const DEFAULTS = PRESETS.base; // first start
+  const LEGACY_PRESET = "the-void"; // saved settings from before presets (1.6 and earlier) keep their look
 
   const SPOTIFY_GREEN = "#1ed760"; // the accent while accent source is off
 
@@ -42,10 +53,11 @@
     accentSource: ["off", "cover", "background", "custom"],
   });
 
-  // Any input → a complete, valid settings object. Invalid or missing keys fall back to defaults.
+  // Any input → a complete, valid settings object. Invalid or missing keys fall back to the
+  // preset's values (Base when the preset is missing or unknown).
   function validateSettings(raw) {
-    const out = { ...DEFAULTS };
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ...DEFAULTS };
+    const out = presetDefaults(raw.preset);
     for (const [key, [min, max]] of Object.entries(LIMITS)) {
       const n = Number(raw[key]);
       if (raw[key] !== null && raw[key] !== "" && Number.isFinite(n)) out[key] = Math.min(max, Math.max(min, Math.round(n)));
@@ -57,8 +69,22 @@
     if (typeof raw.bgUrl === "string" && (isHttpUrl(raw.bgUrl.trim()) || raw.bgUrl.trim() === "")) out.bgUrl = raw.bgUrl.trim();
     const hex = normaliseHex(raw.accentColour);
     if (hex) out.accentColour = hex;
+    const base = normaliseHex(raw.baseColour);
+    if (base) out.baseColour = base;
     for (const key of SWITCHES) if (typeof raw[key] === "boolean") out[key] = raw[key];
     return out;
+  }
+
+  // Saved settings → settings. Saved before presets (1.6 and earlier, no `preset`): that was
+  // The Void's look, so it stays The Void (#87).
+  function fromSaved(raw) {
+    const legacy = raw && typeof raw === "object" && !Array.isArray(raw) && !("preset" in raw);
+    return validateSettings(legacy ? { ...raw, preset: LEGACY_PRESET } : raw);
+  }
+
+  // A preset's own values (Reset, #87); an unknown preset gives Base.
+  function presetDefaults(id) {
+    return { ...(Object.hasOwn(PRESETS, id) ? PRESETS[id] : DEFAULTS) };
   }
 
   // Text typed into a number field → a whole number inside [min, max], or null if it isn't a number.
@@ -95,6 +121,28 @@
 
   function rgbToHex(r, g, b) {
     return `#${[r, g, b].map((x) => Math.round(Math.min(255, Math.max(0, x))).toString(16).padStart(2, "0")).join("")}`;
+  }
+
+  // a → b by t (0–1), per channel.
+  function mixHex(a, b, t) {
+    const [x, y] = [hexToRgb(a), hexToRgb(b)];
+    return rgbToHex(...x.map((c, i) => c + (y[i] - c) * t));
+  }
+
+  // The base colour (#87) → the :root variables made from it: the black surfaces, and the
+  // lighter greys mixed towards white by the steps color.ini has from #0a0a0a (#1a1a1a for
+  // elevated, #1f1f1f for cards, #2a2a2a for highlights, #333333 for elevated highlights).
+  const BASE_STEPS = Object.freeze({ "main-elevated": 16, card: 21, highlight: 32, "highlight-elevated": 41, "tab-active": 41 });
+  function baseVars(hex) {
+    const base = normaliseHex(hex) || DEFAULTS.baseColour;
+    const vars = { "--void-base": base, "--void-base-rgb": hexToRgb(base).join(", ") };
+    const set = (name, value) => {
+      vars[`--spice-${name}`] = value;
+      vars[`--spice-rgb-${name}`] = hexToRgb(value).join(",");
+    };
+    for (const name of ["main", "sidebar", "player"]) set(name, base);
+    for (const [name, step] of Object.entries(BASE_STEPS)) set(name, mixHex(base, "#ffffff", step / 245));
+    return vars;
   }
 
   // For the colour picker (#85, from Gradient Bars): h 0–360, s and v 0–1. `hue` is kept
@@ -364,6 +412,12 @@
     VERSION,
     fromHazy,
     DEFAULTS,
+    PRESETS,
+    LEGACY_PRESET,
+    presetDefaults,
+    fromSaved,
+    baseVars,
+    mixHex,
     LIMITS,
     CHOICES,
     validateSettings,
@@ -442,7 +496,7 @@
         localStorage.setItem(KEY, JSON.stringify(migrated));
         return migrated;
       }
-      return validateSettings(JSON.parse(saved));
+      return fromSaved(JSON.parse(saved));
     } catch {
       return validateSettings(null);
     }
@@ -475,6 +529,7 @@
     // The native window buttons ignore Spotify's zoom (Ctrl +/-): size their strip by it.
     const zoom = window.outerWidth > 160 && window.innerWidth ? window.outerWidth / window.innerWidth : 1;
     setRootVars({
+      ...baseVars(settings.baseColour),
       "--void-panel-alpha": (settings.panelOpacity / 100).toFixed(2),
       "--void-zoom": zoom.toFixed(3),
     });
@@ -648,7 +703,7 @@
     }
     if (!found) found = { hex: settings.accentColour, how: "custom (fallback)" };
     if (token !== accentToken) return;
-    const hex = want === "custom" || want === "off" ? found.hex : ensureReadable(found.hex);
+    const hex = want === "custom" || want === "off" ? found.hex : ensureReadable(found.hex, settings.baseColour);
     const rgb = hexToRgb(hex).join(",");
     setRootVars({
       "--spice-button": hex,
@@ -1003,6 +1058,44 @@
       },
     });
 
+    // Preset (#87): fills in all of a preset's values; like Reset, it still needs Apply.
+    const presetButtons = Object.keys(PRESETS).map((id) =>
+      el("button", { type: "button", role: "radio", textContent: PRESET_NAMES[id], onclick: () => setDraft({ ...PRESETS[id] }) }),
+    );
+    const presetRow = el(
+      "div",
+      { class: "void-row void-seg-row" },
+      el("span", { class: "void-label", textContent: "Preset" }),
+      el("div", { class: "void-seg", role: "radiogroup", "aria-label": "Preset" }, ...presetButtons),
+    );
+    controls.push({ sync: () => Object.keys(PRESETS).forEach((id, i) => presetButtons[i].setAttribute("aria-checked", String(draft.preset === id))) });
+
+    // Base colour (#87): every black surface is made from it. A swatch and a hex field.
+    const baseSwatch = el("div", { class: "void-swatch" });
+    const baseHex = field({ class: "void-input void-pick-field void-base-hex", maxLength: 7, "aria-label": "Base colour hex code" });
+    baseHex.addEventListener("input", () => {
+      const h = normaliseHex(baseHex.value);
+      baseHex.setAttribute("aria-invalid", String(!h && baseHex.value.trim() !== ""));
+      if (h) setDraft({ baseColour: h });
+    });
+    baseHex.addEventListener("blur", () => syncAll());
+    baseHex.addEventListener("keydown", (e) => e.key === "Enter" && baseHex.blur());
+    const baseRow = el(
+      "div",
+      { class: "void-row" },
+      el("span", { class: "void-label void-grow", textContent: "Base colour" }),
+      el("span", { class: "void-base-colour" }, baseSwatch, baseHex),
+    );
+    controls.push({
+      sync: () => {
+        baseSwatch.style.backgroundColor = draft.baseColour;
+        if (document.activeElement !== baseHex) {
+          baseHex.value = draft.baseColour;
+          baseHex.setAttribute("aria-invalid", "false");
+        }
+      },
+    });
+
     // Buttons: Self-test, Audit in 5 s (left, developer mode only, #77), Reset (middle), Apply (right)
     const testButton = el("button", { class: "void-button void-button-test", type: "button", textContent: "Self-test" });
     testButton.addEventListener("click", async () => {
@@ -1026,6 +1119,7 @@
         testButton.textContent = "Test failed";
         await wait(2500);
       }
+      if (content.isConnected) syncAll(); // the test refreshes from the saved settings: show the draft's base colour again
       testButton.disabled = false;
       testButton.textContent = "Self-test";
     });
@@ -1090,7 +1184,7 @@
       clearTimeout(resetArmed);
       disarm();
       urlError("");
-      setDraft({ ...DEFAULTS }); // still needs Apply
+      setDraft(presetDefaults(draft.preset)); // the selected preset's values, not Base (#87); still needs Apply
     });
 
     const applyButton = el("button", { class: "void-button", type: "button", textContent: "Apply" });
@@ -1107,6 +1201,7 @@
     const content = el(
       "div",
       { class: "void-settings" },
+      presetRow,
       preview,
       segmented("Background", "bgSource", [
         ["cover", "Album cover"],
@@ -1128,6 +1223,7 @@
         (v) => v === "see-through",
       ),
       panelOpacityRow,
+      baseRow,
       el("div", { class: "void-section", textContent: "Accent colour" }),
       segmented("Accent", "accentSource", [
         ["off", "Off"],
@@ -1167,6 +1263,9 @@
         if (value) content.style.setProperty(name, value);
         else content.style.removeProperty(name);
       }
+      // #87: the base colour previews in the whole app behind the window straight away;
+      // Apply keeps it, closing the window without Apply puts the saved one back.
+      setRootVars(baseVars(draft.baseColour));
       panelOpacityControl.input.disabled = panelOpacityControl.number.disabled = draft.panels === "solid";
       applyButton.disabled = JSON.stringify(validateSettings(draft)) === JSON.stringify(settings);
     }
@@ -1181,6 +1280,7 @@
     const watcher = setInterval(() => {
       if (!content.isConnected) {
         modal.open = false;
+        setRootVars(baseVars(settings.baseColour)); // drop an unapplied base colour preview
         modal.onRefresh = () => {};
         clearTimeout(copiedTimer);
         clearInterval(watcher);
@@ -1576,6 +1676,10 @@
     }
     return false;
   }
+  // A black surface at `alpha` as getComputedStyle writes it: the base colour (#87).
+  function baseAt(alpha) {
+    return `rgba(${hexToRgb(settings.baseColour).join(", ")}, ${alpha})`;
+  }
   function resolveColour(value) {
     const probe = document.createElement("div");
     probe.style.backgroundColor = value;
@@ -1587,8 +1691,8 @@
   function paintAudit(limit = 120) {
     const own = {};
     for (const name of ["panel", "sticky", "elevated", "card", "card-hover"]) own[name] = resolveColour(`var(--void-${name})`);
-    own["dark-35"] = "rgba(0, 0, 0, 0.35)";
-    own["dark-50"] = "rgba(0, 0, 0, 0.5)";
+    own["dark-35"] = baseAt(0.35);
+    own["dark-50"] = baseAt(0.5);
     const accent = state.accent.hex;
     const groups = new Map();
     const inline = new Map();
@@ -1704,8 +1808,24 @@
     check("selector: right sidebar or now-playing view", counts.rightSidebar + counts.nowPlayingView > 0);
     check("main view scroll container found", mainScrollNode());
 
-    // Accent
+    // Base colour (#87): Spicetify's main colours and The Void's surfaces are made from it
     const rootStyle = cs(document.documentElement);
+    {
+      const [r, g, b] = hexToRgb(settings.baseColour);
+      const want = baseVars(settings.baseColour);
+      const wrong = Object.entries(want).filter(([k, v]) => rootStyle.getPropertyValue(k).trim().toLowerCase() !== v);
+      check("base colour sets Spotify's main colours", wrong.length === 0, wrong.length ? wrong.map(([k, v]) => `${k} ${rootStyle.getPropertyValue(k).trim()} ≠ ${v}`) : settings.baseColour);
+      const surfaces = {
+        page: [resolveColour("var(--spice-main)"), `rgb(${r}, ${g}, ${b})`],
+        sticky: [resolveColour("var(--void-sticky)"), settings.panels === "solid" ? `rgb(${r}, ${g}, ${b})` : baseAt(0.9)],
+        elevated: [resolveColour("var(--void-elevated)"), baseAt(0.95)],
+        card: [resolveColour("var(--void-card)"), settings.panels === "solid" ? null : baseAt(0.3)],
+      };
+      const off = Object.entries(surfaces).filter(([, [got, exp]]) => exp && got !== exp);
+      check("base colour reaches the surfaces", off.length === 0, off.length ? off.map(([k, [got, exp]]) => `${k} ${got} ≠ ${exp}`) : settings.baseColour);
+    }
+
+    // Accent
     const a = state.accent;
     check("accent computed", a.hex, a);
     if (a.hex) {
@@ -1776,7 +1896,7 @@
     if (homeHeader) check("home header has no colour block", cs(homeHeader).backgroundColor === "rgba(0, 0, 0, 0)", cs(homeHeader).backgroundColor, homeHeader);
     const shortcut = document.querySelector(SELECTORS.shortcuts);
     if (shortcut) {
-      const want = settings.panels === "solid" ? "rgba(255, 255, 255, 0.05)" : "rgba(0, 0, 0, 0.3)";
+      const want = settings.panels === "solid" ? "rgba(255, 255, 255, 0.05)" : baseAt(0.3);
       check("shortcut cards are dark see-through", cs(shortcut).backgroundColor === want, cs(shortcut).backgroundColor, shortcut);
     }
     const sticky = await probeStickyHeader();
@@ -1846,15 +1966,15 @@
     if (overscroll) check("no colour block under the banner", cs(overscroll).display === "none", cs(overscroll).display, overscroll);
     const topBg = document.querySelector(SELECTORS.topBarBackground);
     if (topBg && settings.panels !== "solid")
-      check("top bar matches the stuck header colour", cs(topBg).backgroundColor === "rgba(10, 10, 10, 0.9)", cs(topBg).backgroundColor, topBg);
+      check("top bar matches the stuck header colour", cs(topBg).backgroundColor === baseAt(0.9), cs(topBg).backgroundColor, topBg);
     // #32: search bar is dark see-through (not while hovered or focused)
     const search = document.querySelector(SELECTORS.searchBar);
     if (search && !search.matches(":hover, :focus"))
-      check("search bar is dark see-through", cs(search).backgroundColor === "rgba(0, 0, 0, 0.35)", cs(search).backgroundColor, search);
+      check("search bar is dark see-through", cs(search).backgroundColor === baseAt(0.35), cs(search).backgroundColor, search);
     // #31: the home chip row's background layer takes the sticky colour (Spotify fades it in)
     const chipRow = document.querySelector(".main-home-filterChipsSection");
     if (chipRow && settings.panels !== "solid")
-      check("home chip row has the sticky colour", cs(chipRow).backgroundColor === "rgba(10, 10, 10, 0.9)", cs(chipRow).backgroundColor, chipRow);
+      check("home chip row has the sticky colour", cs(chipRow).backgroundColor === baseAt(0.9), cs(chipRow).backgroundColor, chipRow);
     // #32: Your Library rows hover in the accent at 10 % (read from the row's hover variable)
     const libRow = [...document.querySelectorAll('.Root__nav-bar [class*="list-row"]')].find((e) => !e.closest('[aria-selected="true"]'));
     if (libRow && a.hex) {
@@ -1907,7 +2027,7 @@
             return r.width >= 150 && r.height >= 80;
           };
           const painted = layers.map((e) => [e, cs(e).backgroundColor]).filter(([, bg]) => bg !== "rgba(0, 0, 0, 0)");
-          const want = "rgba(10, 10, 10, 0.95)";
+          const want = baseAt(0.95);
           const box = painted.find(([e]) => big(e));
           check(
             "search dropdown is near-black",
@@ -2021,7 +2141,7 @@
       check("settings window previews the draft accent", !own || normaliseHex(own) !== null, own || "live accent", win);
       // #85: text fields like the search bar (at rest: black at 35 %, a rounded box)
       const fields = [...win.querySelectorAll(".void-input")].filter((f) => !f.matches(":hover, :focus"));
-      const odd = fields.filter((f) => cs(f).backgroundColor !== "rgba(0, 0, 0, 0.35)" || cs(f).borderTopLeftRadius !== "6px");
+      const odd = fields.filter((f) => cs(f).backgroundColor !== baseAt(0.35) || cs(f).borderTopLeftRadius !== "6px");
       check("settings text fields like the search bar", fields.length > 0 && odd.length === 0, odd.slice(0, 3).map((f) => `${describe(f)} ${cs(f).backgroundColor} ${cs(f).borderTopLeftRadius}`));
       // #85: the window's own scrollbar is the thin theme one (8 px, browser default ~15 px)
       const scroller = [...(win.closest(".GenericModal")?.querySelectorAll("*") || [])].find((e) => e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(cs(e).overflowY));
@@ -2088,6 +2208,26 @@
         }
       }
     }
+    // #87: typing a base colour previews it in the whole app; typing the old one back restores it
+    const baseField = document.querySelector(".void-settings .void-base-hex");
+    if (baseField && normaliseHex(baseField.value)) { // not while a half-typed hex is in it
+      const was = baseField.value;
+      const focused = document.activeElement;
+      const main = () => rootStyle.getPropertyValue("--spice-main").trim().toLowerCase();
+      const type = (v) => {
+        baseField.value = v;
+        baseField.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      let previewed = "";
+      try {
+        type("#140a05");
+        previewed = main();
+      } finally {
+        type(was);
+        focused?.focus?.({ preventScroll: true });
+      }
+      check("base colour previews before Apply", previewed === "#140a05" && main() === normaliseHex(was), `typed #140a05 → ${previewed}, back to ${was} → ${main()}`, baseField);
+    }
     // #58: settings sliders drawn by the theme (no browser track), their fill matching the value
     const range = document.querySelector(".void-settings .void-range");
     if (range) {
@@ -2118,7 +2258,7 @@
         const danger = "#ad0041";
         const mp = {
           "active tab": isAccentAt(bg(".marketplace-tabBar-active"), a.hex, 0.3),
-          "search field": bg(".searchbar-bar") === "rgba(0, 0, 0, 0.35)",
+          "search field": bg(".searchbar-bar") === baseAt(0.35),
           "sort box open": isAccentAt(bg(".Dropdown-control"), a.hex, 0.3),
           "sort menu": bg(".Dropdown-menu") === resolveColour("var(--void-elevated)"),
           "popup window": bg(".GenericModal") === resolveColour("var(--void-elevated)"),
@@ -2289,7 +2429,7 @@
     const mpTab = document.querySelector(".marketplace-tabBar-active");
     if (mpTab && a.hex) check("Marketplace: active tab in the accent at 30 %", isAccentAt(cs(mpTab).backgroundColor, a.hex, 0.3), cs(mpTab).backgroundColor, mpTab);
     const mpSearch = [...document.querySelectorAll(".searchbar-bar")].find((e) => !e.matches(":hover, :focus"));
-    if (mpSearch) check("Marketplace: search field is dark see-through", cs(mpSearch).backgroundColor === "rgba(0, 0, 0, 0.35)", cs(mpSearch).backgroundColor, mpSearch);
+    if (mpSearch) check("Marketplace: search field is dark see-through", cs(mpSearch).backgroundColor === baseAt(0.35), cs(mpSearch).backgroundColor, mpSearch);
     const mpHeader = document.querySelector(".marketplace-header");
     if (mpHeader) check("Marketplace: header in the sticky colour", cs(mpHeader).backgroundColor === resolveColour("var(--void-sticky)"), cs(mpHeader).backgroundColor, mpHeader);
     // #50: the discography title row, once stuck, in the sticky colour
@@ -2324,7 +2464,7 @@
     if (sizes.length) check("top-bar buttons 32 px with 18 px icons", sizes.every((x) => x === "32x32/18"), sizes);
     // #38: top-bar buttons are dark see-through like the search bar (not while hovered)
     const topButtons = [...document.querySelectorAll(`${SELECTORS.topBarButtons}, .Root__globalNav .main-globalNav-navLink, .main-userWidget-box`)].filter((b) => !b.matches(":hover"));
-    const offColour = topButtons.filter((b) => cs(b).backgroundColor !== "rgba(0, 0, 0, 0.35)");
+    const offColour = topButtons.filter((b) => cs(b).backgroundColor !== baseAt(0.35));
     if (topButtons.length)
       check("top-bar buttons are dark see-through", offColour.length === 0, offColour.slice(0, 5).map((b) => `${describe(b)} ${cs(b).backgroundColor}`));
 
