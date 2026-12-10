@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.7.7";
+  const VERSION = "1.7.8";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -1534,7 +1534,14 @@
         headerBg: s.backgroundColor,
         rowBg: row ? getComputedStyle(row).backgroundColor : null,
         // #89: with see-through panels the stuck row paints the panel picture on ::before
-        rowBefore: row ? (({ backgroundImage, left }) => ({ img: backgroundImage.replace(/url\("blob:[^"]+"\)/, "url(blob)").slice(0, 60), left }))(getComputedStyle(row, "::before")) : null,
+        rowBefore: row ? (({ backgroundImage, backgroundPosition, left }) => ({ img: backgroundImage.replace(/url\("blob:[^"]+"\)/, "url(blob)").slice(0, 60), pos: backgroundPosition.split(", ")[1], left }))(getComputedStyle(row, "::before")) : null,
+        // Anything painting in the gap left of the row (#89: a dark piece was reported there)
+        leftGap: row
+          ? document
+              .elementsFromPoint((header.getBoundingClientRect().left + row.getBoundingClientRect().left) / 2, row.getBoundingClientRect().top + row.getBoundingClientRect().height / 2)
+              .filter((e) => header.contains(e) && e !== header && (getComputedStyle(e).backgroundColor !== "rgba(0, 0, 0, 0)" || getComputedStyle(e).backgroundImage !== "none"))
+              .map((e) => `${describe(e)} ${getComputedStyle(e).backgroundColor}`)
+          : [],
         topBar: topBar ? { bg: getComputedStyle(topBar).backgroundColor, opacity: getComputedStyle(topBar).opacity, rect: rect(topBar) } : null,
         header: rect(header),
         row: row ? rect(row) : null,
@@ -1563,6 +1570,8 @@
         scrolled,
         dark: below.headerBg !== clear || (below.rowBg !== null && below.rowBg !== clear),
         picture: !!below.rowBefore && below.rowBefore.img.startsWith("linear-gradient") && parseFloat(below.rowBefore.left) < -(below.row?.[0] || 0),
+        // The picture lines up: shifted by the row's place on screen (its ::before starts 100vw to the left)
+        pictureAt: below.row ? `${innerWidth - below.row[0]}px ${-below.row[1]}px` : null,
         scrollStateQueries: CSS.supports("container-type", "scroll-state"),
         changes,
         top,
@@ -2025,9 +2034,13 @@
         // #89: see-through panels: once stuck, the row shows the panel picture out to both panel
         // edges, like the other headers over scrolling content; solid panels: the sticky colour
         if (settings.panels === "solid") check("track-list header is dark once stuck", sticky.dark, sticky, header);
-        else check("stuck track-list header shows the panel picture to the panel edges", sticky.picture, { row: sticky.below.row, before: sticky.below.rowBefore }, header);
+        else {
+          check("stuck track-list header shows the panel picture to the panel edges", sticky.picture, { row: sticky.below.row, before: sticky.below.rowBefore }, header);
+          check("stuck track-list header picture lines up with the background", sticky.below.rowBefore?.pos === sticky.pictureAt, `at ${sticky.below.rowBefore?.pos}, should be ${sticky.pictureAt}`, header);
+        }
       }
       else if (sticky.scrolled) check("track-list header sticks while scrolling", false, sticky, header);
+      if (sticky.top.leftGap) check("nothing dark left of the track-list header", sticky.top.leftGap.length === 0, sticky.top.leftGap, header);
     }
     // #21: player bar like Hazy (a gap above it, 90 px tall, dark purple bar backgrounds)
     const main = document.querySelector(SELECTORS.mainView);
@@ -2760,10 +2773,15 @@
     });
     // Header backdrops (#89): placed again when a page opens (twice: pages render in steps) or
     // a panel changes size (never on scroll)
-    S.Platform.History?.listen?.(() => {
-      setTimeout(placeBackdrops, 300);
-      setTimeout(placeBackdrops, 1200);
-    });
+    // A long playlist can take seconds to draw its header: measure until each header that
+    // belongs on the page has been found, up to 10 s.
+    let placeRun = 0;
+    const placeUntilFound = () => {
+      const run = ++placeRun;
+      [300, 1200, 3000, 6000, 10000].forEach((ms) => setTimeout(() => run === placeRun && placeBackdrops(), ms));
+    };
+    S.Platform.History?.listen?.(placeUntilFound);
+    placeUntilFound();
     const panelsResized = new ResizeObserver(() => schedulePlaceBackdrops());
     for (const sel of [".Root__main-view", ".Root__right-sidebar", ".Root__nav-bar"]) {
       const e = document.querySelector(sel);
