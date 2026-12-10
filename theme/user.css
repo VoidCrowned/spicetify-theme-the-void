@@ -576,12 +576,36 @@ main .xCEkyVpabf3oVGmFQVej::after,
   margin-left: 0 !important;
 }
 
-[class*="-legacy-chip__inner--secondary"] {
+/* Every chip's text gets Encore's own left padding back: the secondary layer's 48 px, and the home
+   row's sub-filter class (#75), which sets it to --secondary-chip-overlap with !important. */
+[data-encore-id="chip"] > [class*="-legacy-chip__inner"] {
   padding-inline-start: var(--encore-spacing-tighter) !important;
 }
 
-[class*="-legacy-chip__inner--secondary"][class*="-legacy-chip__inner--md"] {
+[data-encore-id="chip"] > [class*="-legacy-chip__inner--md"] {
   padding-inline-start: var(--encore-spacing-base) !important;
+}
+
+/* Home and the Recents filters (#75) slide a sub-filter's wrapper left by --secondary-chip-overlap
+   and pad the chip by the same amount; at 0 the chip sits next to the selected one. Spotify still
+   sets it to 4 px around a keyboard-focused chip. */
+:root {
+  --secondary-chip-overlap: 0px;
+}
+
+/* Unselected home sub-filters paint a grey gradient that fades in behind the selected chip, and
+   set their hover to transparent with !important; one more attribute lets the soft style win. */
+[data-encore-id="chip"] {
+  background-image: none !important;
+}
+
+[data-encore-id="chip"][class]:hover {
+  background-color: var(--void-soft-hover) !important;
+}
+
+[data-encore-id="chip"][class]:active,
+[data-encore-id="chip"][class][aria-checked="true"] {
+  background-color: var(--void-soft-active) !important;
 }
 
 /* ---------- Settings modal ---------- */
