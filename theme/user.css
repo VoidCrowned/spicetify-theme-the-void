@@ -222,6 +222,25 @@ main .xCEkyVpabf3oVGmFQVej::after,
        rounded corners clip it. The last pixel keeps the divider line. */
     border-image: linear-gradient(var(--void-sticky) calc(100% - 1px), rgba(255, 255, 255, 0.1) 0) fill 0 / 0 / 0 100vw;
   }
+
+  /* See-through panels (#89): like the other headers over scrolling content, a copy of the
+     background picture under the panel colour, out to both panel edges (the panel clips it).
+     --void-tl-x/-y: where the row sits once stuck (theme.js). */
+  body:not(.void-solid) .main-trackList-trackListHeaderRow {
+    position: relative;
+    z-index: 0;
+    background: transparent !important;
+    border-image: none !important;
+  }
+
+  body:not(.void-solid) .main-trackList-trackListHeaderRow::before {
+    content: "";
+    position: absolute;
+    inset: 0 -100vw;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(var(--void-panel), var(--void-panel)), var(--void-backdrop, none) calc(100vw - var(--void-tl-x, 0px)) calc(-1 * var(--void-tl-y, 0px)) / 100vw 100vh no-repeat, var(--void-backdrop-under, var(--void-sticky));
+  }
 }
 
 .main-trackList-trackListHeaderRow {
@@ -1913,23 +1932,21 @@ body:not(.void-solid) .main-topBar-overlay {
    chip row, the Queue's tabs) paint their own copy of the background picture (theme.js,
    --void-backdrop) and the panel colour over it: they look like the panel around them and
    still hide what scrolls beneath. The copy is shifted by the header's place on screen,
-   worked out from its panel's corner (--void-main-x/-y, --void-right-x/-y on :root, set by
-   theme.js when the layout changes), so it survives Spotify rebuilding the header.
+   measured by theme.js when the layout changes and kept on :root (--void-mp-x/-y and the
+   like), so it survives Spotify rebuilding the header.
    --void-backdrop-under: the base colour while the background is off, the sticky colour when
    the picture can't be copied. The self-test checks that each copy lines up. */
 body:not(.void-solid) :is(.marketplace-header, .main-home-filterChipsSection, .main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4) {
   background: linear-gradient(var(--void-panel), var(--void-panel)), var(--void-backdrop, none) var(--void-backdrop-at, 0 0) / 100vw 100vh no-repeat, var(--void-backdrop-under, var(--void-sticky)) !important;
 }
 
-/* Marketplace's header sticks 64 px below the main view's top, 8 px in from its left edge
-   (its -16 px margin inside the 24 px page padding). */
+/* Where Marketplace's header and Home's chip row sit once stuck (measured by theme.js). */
 .marketplace-header {
-  --void-backdrop-at: calc(-1 * var(--void-main-x, 0px) - 8px) calc(-1 * var(--void-main-y, 0px) - 64px);
+  --void-backdrop-at: calc(-1 * var(--void-mp-x, 0px)) calc(-1 * var(--void-mp-y, 0px));
 }
 
-/* Home's chip row sticks at the main view's top-left corner. */
 .main-home-filterChipsSection {
-  --void-backdrop-at: calc(-1 * var(--void-main-x, 0px)) calc(-1 * var(--void-main-y, 0px));
+  --void-backdrop-at: calc(-1 * var(--void-chips-x, 0px)) calc(-1 * var(--void-chips-y, 0px));
 }
 
 .main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4 {

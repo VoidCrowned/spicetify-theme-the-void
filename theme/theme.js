@@ -713,8 +713,7 @@
 
   // Each header's copy is shifted by its place on screen, so it lines up with the canvas (#89).
   // The headers don't move while scrolling (stuck or fixed); they are placed again when the
-  // layout changes: refresh (window size, settings), page change, panel size, the right
-  // sidebar's content.
+  // layout changes: refresh (window size, settings), page change, panel size.
   const BACKDROP_HEADERS = ".marketplace-header, .main-home-filterChipsSection, .main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4";
   // Where a header sits on screen; a sticky one where it sticks (its scroll area's top plus its
   // `top`), even while the page is still at the top and it hasn't stuck yet.
@@ -729,13 +728,29 @@
     }
     return { left: Math.round(r.left), top: Math.round(top), width: r.width };
   }
-  // The headers' places come from their panels' corners (user.css works out the rest)
+  // Each header's place, kept on :root (Spotify rebuilds the headers, which would drop it):
+  // measured when the layout changes, never on scroll. A header that isn't on the page keeps
+  // its last place.
   function placeBackdrops() {
     const vars = {};
-    for (const [key, sel] of [["main", ".Root__main-view"], ["right", ".Root__right-sidebar"]]) {
-      const r = document.querySelector(sel)?.getBoundingClientRect();
-      vars[`--void-${key}-x`] = `${Math.round(r?.left || 0)}px`;
-      vars[`--void-${key}-y`] = `${Math.round(r?.top || 0)}px`;
+    const put = (key, x, y) => {
+      vars[`--void-${key}-x`] = `${Math.round(x)}px`;
+      vars[`--void-${key}-y`] = `${Math.round(y)}px`;
+    };
+    const right = document.querySelector(".Root__right-sidebar")?.getBoundingClientRect();
+    if (right) put("right", right.left, right.top);
+    for (const [key, sel] of [["mp", ".marketplace-header"], ["chips", ".main-home-filterChipsSection"]]) {
+      const e = document.querySelector(sel);
+      const r = e && backdropPlace(e);
+      if (r?.width) put(key, r.left, r.top);
+    }
+    // The playlist column header's row, where it sits once stuck
+    const header = document.querySelector(".main-trackList-trackListHeader");
+    const row = header?.querySelector(".main-trackList-trackListHeaderRow");
+    if (row) {
+      const h = backdropPlace(header);
+      const rr = row.getBoundingClientRect();
+      put("tl", rr.left, h.top + (rr.top - header.getBoundingClientRect().top));
     }
     setRootVars(vars);
   }
@@ -2742,20 +2757,17 @@
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => scheduleRefresh(0), 250);
     });
-    // Header backdrops (#89): placed again when a page opens, a panel changes size or the right
-    // sidebar shows other content (never on scroll)
+    // Header backdrops (#89): placed again when a page opens (twice: pages render in steps) or
+    // a panel changes size (never on scroll)
     S.Platform.History?.listen?.(() => {
-      schedulePlaceBackdrops(300);
-      schedulePlaceBackdrops(1000);
+      setTimeout(placeBackdrops, 300);
+      setTimeout(placeBackdrops, 1200);
     });
     const panelsResized = new ResizeObserver(() => schedulePlaceBackdrops());
-    const sidebarChanged = new MutationObserver(() => schedulePlaceBackdrops(300));
     for (const sel of [".Root__main-view", ".Root__right-sidebar", ".Root__nav-bar"]) {
       const e = document.querySelector(sel);
       if (e) panelsResized.observe(e);
     }
-    const sidebar = document.querySelector(".Root__right-sidebar");
-    if (sidebar) sidebarChanged.observe(sidebar, { childList: true, subtree: true });
     new S.Topbar.Button("The Void settings", "brightness", openSettings);
     if (S.Menu?.Item) new S.Menu.Item("The Void settings", false, openSettings, "brightness").register();
     window.__void = {
