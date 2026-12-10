@@ -744,7 +744,7 @@ main .xCEkyVpabf3oVGmFQVej::after,
   transition: background-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
 }
 
-.void-input:hover:not(:disabled) {
+.void-input:hover:not(:disabled, :focus) {
   background: rgba(0, 0, 0, 0.5);
   box-shadow: inset 0 0 0 1px rgba(var(--spice-rgb-text), 0.1);
 }
@@ -1298,6 +1298,39 @@ body.void-solid {
   --os-handle-bg: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
   --os-handle-bg-hover: color-mix(in srgb, var(--spice-button) 50%, transparent) !important;
   --os-handle-bg-active: color-mix(in srgb, var(--spice-button) 70%, transparent) !important;
+}
+
+/* Popup windows (The Void settings, Marketplace) scroll with the browser's own scrollbar,
+   not OverlayScrollbars: the same thin accent handle, no arrow buttons. */
+.GenericModal ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+  background: transparent;
+}
+
+.GenericModal ::-webkit-scrollbar-button {
+  display: none;
+}
+
+.GenericModal ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.GenericModal ::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background-clip: padding-box;
+  background-color: color-mix(in srgb, var(--spice-button) 30%, transparent);
+}
+
+.GenericModal ::-webkit-scrollbar-thumb:hover {
+  border-width: 1px;
+  background-color: color-mix(in srgb, var(--spice-button) 50%, transparent);
+}
+
+.GenericModal ::-webkit-scrollbar-thumb:active {
+  border-width: 1px;
+  background-color: color-mix(in srgb, var(--spice-button) 70%, transparent);
 }
 
 /* Your Library's filter field: dark see-through like the search bar (#50), accent ring on focus. */

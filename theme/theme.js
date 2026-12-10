@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.6.0";
+  const VERSION = "1.6.1";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -2023,6 +2023,12 @@
       const fields = [...win.querySelectorAll(".void-input")].filter((f) => !f.matches(":hover, :focus"));
       const odd = fields.filter((f) => cs(f).backgroundColor !== "rgba(0, 0, 0, 0.35)" || cs(f).borderTopLeftRadius !== "6px");
       check("settings text fields like the search bar", fields.length > 0 && odd.length === 0, odd.slice(0, 3).map((f) => `${describe(f)} ${cs(f).backgroundColor} ${cs(f).borderTopLeftRadius}`));
+      // #85: the window's own scrollbar is the thin theme one (8 px, browser default ~15 px)
+      const scroller = [...(win.closest(".GenericModal")?.querySelectorAll("*") || [])].find((e) => e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(cs(e).overflowY));
+      if (scroller) {
+        const bar = scroller.offsetWidth - scroller.clientWidth - (parseFloat(cs(scroller).borderLeftWidth) || 0) - (parseFloat(cs(scroller).borderRightWidth) || 0);
+        check("settings window scrollbar is the thin theme one", bar <= 8, `${describe(scroller)} ${bar} px`, scroller);
+      }
       // #85: the colour picker, shown only while Accent is Custom
       const picker = win.querySelector(".void-picker");
       const custom = [...win.querySelectorAll('.void-seg button[aria-checked="true"]')].some((b) => b.textContent === "Custom");
