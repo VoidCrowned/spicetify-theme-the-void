@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.5.9";
+  const VERSION = "1.5.11";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -389,6 +389,26 @@
   ];
   const log = (...a) => console.log("[void]", ...a);
   const IS_WINDOWS = navigator.userAgent.includes("Windows");
+  // Every label the self-test button shows, with zeros for the counts (#77)
+  const testLabels = (digits) => {
+    const n = "0".repeat(digits);
+    return ["Self-test", `${n}/${n}`, `${n}/${n} passed`, "\u2713 Copied", "Copy failed", "Test failed"];
+  };
+  // Width of a button with each label: a hidden copy beside it, so it gets the same styles
+  function widestLabel(button, labels) {
+    const probe = button.cloneNode(false);
+    probe.removeAttribute("style");
+    probe.style.cssText = "position:absolute;visibility:hidden;pointer-events:none";
+    button.after(probe);
+    const widths = labels.map((label) => {
+      probe.textContent = label;
+      return probe.getBoundingClientRect().width;
+    });
+    probe.remove();
+    return Math.max(...widths);
+  }
+  // Spotify's developer mode (on after `spicetify enable-devtools`), as Spicetify passes it on (#77)
+  const isDeveloperMode = () => !!(window.Spicetify?.Platform?.isDeveloperMode ?? window.Spicetify?._platform?.isDeveloperMode);
 
   let settings = loadSettings();
   const state = { background: { drawn: false }, accent: {}, errors: [] };
@@ -848,24 +868,40 @@
       },
     });
 
-    // Buttons: Run self-test, Audit in 5 s (left), Reset (middle), Apply (right)
-    const testButton = el("button", { class: "void-button", type: "button", textContent: "Run self-test" });
+    // Buttons: Self-test, Audit in 5 s (left, developer mode only, #77), Reset (middle), Apply (right)
+    const testButton = el("button", { class: "void-button void-button-test", type: "button", textContent: "Self-test" });
     testButton.addEventListener("click", async () => {
       testButton.disabled = true;
-      testButton.textContent = "Testing";
       try {
-        const report = await runSelfTest({ onProgress: (done, total) => (testButton.textContent = `Testing ${done}/${total}`) });
+        const report = await runSelfTest({
+          onProgress: (done, total) => {
+            // Three-digit counts need a wider button
+            if (String(total).length > testDigits) fitTestButton(String(total).length);
+            testButton.textContent = `${done}/${total}`;
+          },
+        });
         const copied = await copyText(formatReport(report));
-        testButton.textContent = copied ? `Copied: ${report.summary}` : `${report.summary} (copy failed, see console)`;
+        // Short labels one after the other, so the button stays narrow (#77)
+        testButton.textContent = report.summary;
+        await wait(1500);
+        testButton.textContent = copied ? "\u2713 Copied" : "Copy failed";
+        await wait(1000);
       } catch (e) {
         noteError("self-test", e);
-        testButton.textContent = "Self-test failed (see console)";
+        testButton.textContent = "Test failed";
+        await wait(2500);
       }
-      setTimeout(() => {
-        testButton.disabled = false;
-        testButton.textContent = "Run self-test";
-      }, 3000);
+      testButton.disabled = false;
+      testButton.textContent = "Self-test";
     });
+
+    // The self-test button keeps the width of its widest label, so the other buttons don't move
+    // while it counts (#77). Digits are tabular (user.css), so zeros stand for every count.
+    let testDigits = 2;
+    function fitTestButton(digits) {
+      testDigits = digits;
+      testButton.style.minWidth = `${Math.ceil(widestLabel(testButton, testLabels(digits)))}px`;
+    }
 
     // Outlines, shadows and ::after borders: where a ring around an element comes from
     const ringOf = (h) => {
@@ -987,7 +1023,7 @@
           ),
         ),
       ),
-      el("div", { class: "void-buttons" }, testButton, auditButton, resetButton, applyButton),
+      el("div", { class: "void-buttons" }, testButton, ...(isDeveloperMode() ? [auditButton] : []), resetButton, applyButton),
     );
 
     function syncAll() {
@@ -1007,6 +1043,7 @@
     }
 
     Spicetify.PopupModal.display({ title: "The Void settings", content, isLarge: false });
+    fitTestButton(2); // in the page now, so the labels can be measured
     modal.open = true;
     modal.onRefresh = drawPreview; // a new song changes the album-cover preview
     syncAll();
@@ -1752,6 +1789,20 @@
       }
     }
     // #40: settings segments stay on one line (only while the settings window is open)
+    // #77: the self-test button is as wide as its widest label, whatever it shows right now
+    const testBtn = document.querySelector(".void-button-test");
+    if (testBtn) {
+      const labels = testLabels(Math.max(2, (testBtn.textContent.match(/\d+/g) || []).reduce((m, d) => Math.max(m, d.length), 0)));
+      const widest = Math.round(widestLabel(testBtn, labels));
+      const now = Math.round(testBtn.getBoundingClientRect().width);
+      check("self-test button keeps one width", Math.abs(now - widest) <= 1, `${now} px now, widest label ${widest} px`);
+    }
+    // #77: Audit in 5 s only in Spotify's developer mode
+    const buttonRow = document.querySelector(".void-buttons");
+    if (buttonRow) {
+      const hasAudit = [...buttonRow.children].some((b) => b.textContent === "Audit in 5 s");
+      check("Audit in 5 s only in developer mode", hasAudit === isDeveloperMode(), `developer mode ${isDeveloperMode() ? "on" : "off"}, button ${hasAudit ? "shown" : "hidden"}`);
+    }
     const segButtons = [...document.querySelectorAll(".void-seg button")];
     if (segButtons.length) {
       const heights = [...new Set(segButtons.map((b) => Math.round(b.getBoundingClientRect().height)))];
