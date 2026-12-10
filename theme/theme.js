@@ -2045,6 +2045,41 @@
           `${hexField.value} · ${rgb.join("/")} · ${swatchHex}`,
           picker,
         );
+        // The picker's controls work: typed hex → R/G/B, typed R/G/B → hex, a click on the square
+        // and the hue bar → a new colour. Only while it's shown (Accent is already Custom), and
+        // the colour is put back afterwards, so the draft ends as it was.
+        if (!picker.hidden) {
+          const was = hexField.value;
+          const focused = document.activeElement;
+          const rgbFields = [...picker.querySelectorAll(".void-pick-rgb input")];
+          const type = (f, v) => {
+            f.value = v;
+            f.dispatchEvent(new Event("input", { bubbles: true }));
+          };
+          const click = (area, fx, fy) => {
+            const r = area.getBoundingClientRect();
+            const at = { clientX: r.left + r.width * fx, clientY: r.top + r.height * fy, button: 0, bubbles: true, pointerId: 1 };
+            area.dispatchEvent(new PointerEvent("pointerdown", at));
+            area.dispatchEvent(new PointerEvent("pointerup", at));
+          };
+          const works = {};
+          try {
+            type(hexField, "#7a6be8");
+            works["hex → R/G/B"] = rgbFields.map((f) => f.value).join("/") === "122/107/232";
+            rgbFields.forEach((f, i) => (f.value = ["255", "0", "0"][i]));
+            rgbFields[2].dispatchEvent(new Event("input", { bubbles: true }));
+            works["R/G/B → hex"] = hexField.value === "#ff0000";
+            click(picker.querySelector(".void-hue"), 2 / 3, 0.5); // 240°: blue
+            works["hue bar"] = hexField.value === "#0000ff";
+            click(picker.querySelector(".void-sv"), 0, 0); // top left: white
+            works["square"] = hexField.value === "#ffffff";
+          } finally {
+            type(hexField, was);
+            focused?.focus?.({ preventScroll: true });
+          }
+          const broken = Object.keys(works).filter((k) => !works[k]);
+          check("colour picker controls work", broken.length === 0, broken.length ? broken : Object.keys(works).join(", "), picker);
+        }
       }
     }
     // #58: settings sliders drawn by the theme (no browser track), their fill matching the value

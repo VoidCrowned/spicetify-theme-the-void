@@ -2,10 +2,6 @@
 
 Mirrors the [milestones](https://github.com/VoidCrowned/spicetify-theme-the-void/milestones). Issues are the source of truth; this file follows them.
 
-## Done: v1.6 (10 Dec 2026)
-
-- [x] Settings: inline colour picker, text fields like the search bar ([#85](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/85))
-
 ## Done: v1.4 (9 Dec 2026)
 
 Tracking: [#51](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/51).
@@ -64,6 +60,7 @@ Tracking: [#4](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/4)
 
 ## Future
 
+- [x] Settings: inline colour picker, text fields like the search bar ([#85](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/85))
 - [ ] Spicetify Marketplace: manifest, preview images, jsDelivr loading
 - [ ] Theme presets on one base colour: Base (default), The Void, Greyscale, Red, Green, Yellow, Blue, Purple, Cyan, White ([#57](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/57))
 - [ ] Now Playing section background not the card colour (self-test) ([#81](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/81))
