@@ -1,6 +1,6 @@
 # Manual checks
 
-Everything else is covered by `./verify.sh` and the in-app **Run self-test**. These need eyes:
+Everything else is covered by `./verify.sh` and the in-app **Self-test**. These need eyes:
 
 1. Background: album cover blurred behind see-through panels. It changes with the song and fades smoothly.
 2. Settings: changes show in the preview first and only take effect with Apply. Reset needs Apply too. A broken URL shows an error.

@@ -712,6 +712,11 @@ main .xCEkyVpabf3oVGmFQVej::after,
   padding: 6px 16px;
 }
 
+/* Counts in the self-test button: every digit the same width, so its width is known (#77) */
+.void-button-test {
+  font-variant-numeric: tabular-nums;
+}
+
 .void-seg button:hover {
   background: var(--void-soft-hover);
 }
@@ -856,7 +861,7 @@ main .xCEkyVpabf3oVGmFQVej::after,
   color: #f5f5f5;
 }
 
-/* Run self-test and Audit in 5 s (left), Reset (middle), Apply (right) */
+/* Self-test and Audit in 5 s (left), Reset (middle), Apply (right) */
 .void-buttons {
   display: flex;
   gap: 10px;
