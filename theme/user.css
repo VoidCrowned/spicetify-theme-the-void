@@ -591,6 +591,16 @@ main .xCEkyVpabf3oVGmFQVej::after,
   --secondary-chip-overlap: 0px;
 }
 
+/* The same variable replaces the chip's own left padding (the home row uses Encore's newer chip,
+   padded on the chip itself), so at 0 the text lost 6 px on the left: Encore's padding again. */
+[data-encore-id="chip"][class*="-chip"]:not([class*="-legacy-chip"], [class*="-chip--graphic-only"], [class*="-chip--image"]) {
+  padding-inline-start: var(--encore-spacing-tighter-3) !important;
+}
+
+[data-encore-id="chip"][class*="-chip--medium"]:not([class*="-legacy-chip"], [class*="-chip--graphic-only"], [class*="-chip--image"]) {
+  padding-inline-start: var(--encore-spacing-tighter) !important;
+}
+
 /* Unselected home sub-filters paint a grey gradient that fades in behind the selected chip, and
    set their hover to transparent with !important; one more attribute lets the soft style win. */
 [data-encore-id="chip"] {
