@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.6.1";
+  const VERSION = "1.6.2";
 
   // ---------- Settings ----------
   const DEFAULTS = Object.freeze({
@@ -2027,7 +2027,7 @@
       const scroller = [...(win.closest(".GenericModal")?.querySelectorAll("*") || [])].find((e) => e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(cs(e).overflowY));
       if (scroller) {
         const bar = scroller.offsetWidth - scroller.clientWidth - (parseFloat(cs(scroller).borderLeftWidth) || 0) - (parseFloat(cs(scroller).borderRightWidth) || 0);
-        check("settings window scrollbar is the thin theme one", bar <= 8, `${describe(scroller)} ${bar} px`, scroller);
+        check("settings window scrollbar is the thin theme one", bar <= 8, `${describe(scroller)} ${bar} px, scrollbar-color ${cs(scroller).scrollbarColor}`, scroller);
       }
       // #85: the colour picker, shown only while Accent is Custom
       const picker = win.querySelector(".void-picker");

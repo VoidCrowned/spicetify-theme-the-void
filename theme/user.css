@@ -1301,7 +1301,14 @@ body.void-solid {
 }
 
 /* Popup windows (The Void settings, Marketplace) scroll with the browser's own scrollbar,
-   not OverlayScrollbars: the same thin accent handle, no arrow buttons. */
+   not OverlayScrollbars: the same thin accent handle, no arrow buttons. Spotify sets
+   scrollbar-color on the page, and Chromium ignores ::-webkit-scrollbar wherever that is
+   set, so popups put it back to auto (it inherits). */
+.GenericModal {
+  scrollbar-color: auto;
+  scrollbar-width: auto;
+}
+
 .GenericModal ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
