@@ -501,6 +501,12 @@ main .xCEkyVpabf3oVGmFQVej::after,
   background: transparent !important;
 }
 
+/* Its section rounds its corners with an 8 px ring in the base colour on a ::after layer, which
+   shows as square dark corners on the see-through panel (#89); the panel's own radius clips. */
+#Desktop_PanelContainer_Id > *::after {
+  box-shadow: none !important;
+}
+
 .main-contextMenu-menuItemButton:hover,
 .main-contextMenu-menuItemButton:focus,
 .main-contextMenu-menuItemButton[aria-expanded="true"],

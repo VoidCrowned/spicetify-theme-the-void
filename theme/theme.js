@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.7.9";
+  const VERSION = "1.7.10";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -2611,7 +2611,14 @@
       // Cover thumbnails keep Spotify's soft drop shadow: only surfaces count
       return sh !== "none" && sh !== ownShadow && !sh.includes("inset") && !e.matches('[class*="entityImage"]') && e.getClientRects().length;
     });
-    check("headers cast no black shadow", shadowed.length === 0, shadowed.slice(0, 3).map((e) => `${describe(e)} ${cs(e).boxShadow}`));
+    // …and no ring in the base colour on a ::before/::after layer (#89: Now Playing's square corners)
+    for (const e of document.querySelectorAll(".Root__nav-bar *, .Root__right-sidebar *"))
+      for (const p of ["::before", "::after"]) {
+        const sh = getComputedStyle(e, p).boxShadow;
+        if (sh !== "none" && !sh.includes("inset") && getComputedStyle(e, p).content !== "none") shadowed.push({ p, e, sh });
+      }
+    const shadowText = (x) => (x.e ? `${describe(x.e)}${x.p} ${x.sh}` : `${describe(x)} ${cs(x).boxShadow}`);
+    check("headers cast no black shadow", shadowed.length === 0, shadowed.slice(0, 3).map(shadowText));
     // #89: header padded on every side; its controls 32 px tall with their content centred
     if (mpHeader) {
       const pad = ["Top", "Right", "Bottom", "Left"].map((side) => cs(mpHeader)[`padding${side}`]).join(" ");
