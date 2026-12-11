@@ -64,6 +64,7 @@ Tracking: [#4](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/4)
 - [ ] Spicetify Marketplace: manifest, preview images, jsDelivr loading
 - [ ] Theme presets on one base colour: Base (default), The Void, Greyscale, Red, Green, Yellow, Blue, Purple, Cyan, White ([#57](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/57))
   - [x] Presets: Base and The Void on one base colour ([#87](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/87))
+  - [x] Presets: Greyscale and the colours; one picker for accent and base ([#105](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/105))
 - [x] Polish: Open queue, Create button, Confirm reset, Marketplace header ([#89](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/89))
 - [ ] Now Playing section background not the card colour (self-test) ([#81](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/81))
 - [x] Spotify settings: zoom radios and dropdowns ([#91](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/91))
