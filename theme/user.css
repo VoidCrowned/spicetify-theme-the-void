@@ -926,6 +926,8 @@ main .xCEkyVpabf3oVGmFQVej::after,
   gap: 10px;
   justify-content: space-between;
   margin-top: 8px;
+  font-size: 0.875rem; /* like the settings content, which the bar is moved out of (#107) */
+  white-space: nowrap;
 }
 
 /* #107: the bar is moved below the window's scrolling part (theme.js sets its side padding to

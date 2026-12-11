@@ -2328,6 +2328,16 @@
     if (buttonRow) {
       const hasAudit = [...buttonRow.children].some((b) => b.textContent === "Audit in 5 s");
       check("Audit in 5 s only in developer mode", hasAudit === isDeveloperMode(), `developer mode ${isDeveloperMode() ? "on" : "off"}, button ${hasAudit ? "shown" : "hidden"}`);
+      // #107: moved out of the settings content, the bar keeps its text size, one line
+      const settingsBox = document.querySelector(".void-settings");
+      const oneLine = [...buttonRow.children].every((b) => Math.round(b.getBoundingClientRect().height) <= 36);
+      if (settingsBox)
+        check(
+          "settings buttons in the settings text size, one line",
+          cs(buttonRow).fontSize === cs(settingsBox).fontSize && oneLine,
+          `${cs(buttonRow).fontSize} (settings ${cs(settingsBox).fontSize}), ${[...buttonRow.children].map((b) => Math.round(b.getBoundingClientRect().height)).join("/")} px tall`,
+          buttonRow,
+        );
       // #107: the button bar sits below the scrolling part, like the header: nothing scrolls
       // behind it, and it is inside the window and on screen
       const dialog = buttonRow.closest(".GenericModal");
