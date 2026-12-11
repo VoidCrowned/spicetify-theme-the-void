@@ -850,8 +850,15 @@
     if (!found) found = { hex: settings.accentColour, how: "custom (fallback)" };
     if (token !== accentToken) return;
     const hex = want === "custom" || want === "off" ? found.hex : ensureReadable(found.hex, settings.baseColour);
+    state.accent = { source: want, how: found.how, raw: found.hex, hex };
+    // An open settings window keeps previewing its draft accent (a new song refreshes too)
+    setRootVars(accentVars(modal.open && modal.previewAccent() || hex));
+  }
+
+  // Everything on :root that follows the accent
+  function accentVars(hex) {
     const rgb = hexToRgb(hex).join(",");
-    setRootVars({
+    return {
       "--spice-button": hex,
       "--spice-button-active": hex,
       "--spice-accent": hex,
@@ -861,8 +868,7 @@
       "--void-on-accent": onAccent(hex),
       "--void-on-accent-text": textOnAccent(hex),
       "--void-equaliser": `url("data:image/svg+xml,${encodeURIComponent(equaliserSvg(hex))}")`,
-    });
-    state.accent = { source: want, how: found.how, raw: found.hex, hex };
+    };
   }
 
   // ---------- Refresh ----------
@@ -895,7 +901,7 @@
 
   // ---------- Settings modal ----------
   // Controls edit a draft; the preview shows the draft. Apply saves it, closing discards it.
-  const modal = { open: false, onRefresh() {} };
+  const modal = { open: false, onRefresh() {}, previewAccent: () => null };
 
   function el(tag, props = {}, ...children) {
     const e = document.createElement(tag);
@@ -1044,7 +1050,7 @@
     controls.push({ sync: () => document.activeElement !== urlInput && (urlInput.value = draft.bgUrl) });
 
     // Colour picker (#85): an inline picker like Gradient Bars' (saturation/brightness square,
-    // eyedropper, swatch, hue bar, R/G/B, hex with a copy button). It edits the accent or the
+    // eyedropper, hue bar, R/G/B, hex with a copy button). It edits the accent or the
     // base colour, whichever of the two boxes above it is selected (#105); an accent edit makes
     // the accent Custom. `pickerHsv` is kept apart so the hue survives greys.
     let pickerTarget = "accent";
@@ -1069,7 +1075,6 @@
     const sv = el("div", { class: "void-sv", role: "slider", tabIndex: 0, "aria-label": "Saturation and brightness" }, svHandle);
     const hueHandle = el("div", { class: "void-hue-handle" });
     const hue = el("div", { class: "void-hue", role: "slider", tabIndex: 0, "aria-label": "Hue", "aria-valuemin": 0, "aria-valuemax": 360 }, hueHandle);
-    const swatch = el("div", { class: "void-swatch" });
     const eyedropper = window.EyeDropper
       ? el("button", { class: "void-eyedropper", type: "button", title: "Pick a colour from the screen", "aria-label": "Pick a colour from the screen", html: EYEDROPPER_ICON })
       : null;
@@ -1080,7 +1085,7 @@
       el(
         "div",
         { class: "void-pick-controls" },
-        el("div", { class: "void-pick-tools" }, eyedropper, swatch, hue),
+        el("div", { class: "void-pick-tools" }, eyedropper, hue),
         el("div", { class: "void-pick-rgb" }, ...rgbFields.map((f) => el("label", { class: "void-pick-channel" }, f, el("span", { textContent: f.getAttribute("aria-label")[0] })))),
         el(
           "div",
@@ -1199,7 +1204,6 @@
         sv.setAttribute("aria-valuetext", `Saturation ${Math.round(s * 100)}%, brightness ${Math.round(v * 100)}%`);
         hueHandle.style.left = `${(h / 360) * 100}%`;
         hue.setAttribute("aria-valuenow", String(Math.round(h)));
-        swatch.style.backgroundColor = c;
         if (pickerFrom !== "rgb" && !rgbFields.includes(document.activeElement))
           hexToRgb(c).forEach((n, i) => {
             rgbFields[i].value = String(n);
@@ -1431,18 +1435,10 @@
 
     function syncAll() {
       controls.forEach((c) => c.sync());
-      // #60: a custom or Off accent previews in this window straight away; Apply makes it stick
-      const previewHex = draft.accentSource === "custom" ? normaliseHex(draft.accentColour) : draft.accentSource === "off" ? SPOTIFY_GREEN : null;
-      for (const [name, value] of Object.entries({
-        "--spice-button": previewHex,
-        "--spice-button-active": previewHex,
-        "--void-on-accent-text": previewHex && textOnAccent(previewHex),
-      })) {
-        if (value) content.style.setProperty(name, value);
-        else content.style.removeProperty(name);
-      }
-      // #87: the base colour previews in the whole app behind the window straight away;
-      // Apply keeps it, closing the window without Apply puts the saved one back.
+      // #60, #105: a custom or Off accent and the base colour preview in the whole app behind
+      // the window straight away; Apply keeps them, closing without Apply puts the saved ones back.
+      // A cover or background accent shows once applied (it has to be found first).
+      setRootVars(accentVars(modal.previewAccent() || state.accent?.hex || SPOTIFY_GREEN));
       setRootVars(baseVars(draft.baseColour));
       panelOpacityControl.input.disabled = panelOpacityControl.number.disabled = draft.panels === "solid";
       applyButton.disabled = JSON.stringify(validateSettings(draft)) === JSON.stringify(settings);
@@ -1453,6 +1449,8 @@
     // #89: Reset as wide as "Confirm reset", so arming it doesn't move the other buttons
     resetButton.style.minWidth = `${Math.ceil(widestLabel(resetButton, RESET_LABELS))}px`;
     modal.open = true;
+    modal.previewAccent = () =>
+      draft.accentSource === "custom" ? normaliseHex(draft.accentColour) : draft.accentSource === "off" ? SPOTIFY_GREEN : null;
     modal.onRefresh = drawPreview; // a new song changes the album-cover preview
     syncAll();
     drawPreview();
@@ -1460,8 +1458,11 @@
     const watcher = setInterval(() => {
       if (!content.isConnected) {
         modal.open = false;
-        setRootVars(baseVars(settings.baseColour)); // drop an unapplied base colour preview
+        // drop an unapplied accent and base colour preview
+        setRootVars(baseVars(settings.baseColour));
+        if (state.accent?.hex) setRootVars(accentVars(state.accent.hex));
         modal.onRefresh = () => {};
+        modal.previewAccent = () => null;
         clearTimeout(copiedTimer);
         clearInterval(watcher);
       }
@@ -2347,11 +2348,13 @@
     // #50: icon tags (data-encore-id="tagIcon") in the accent at 10 %
     const tag = [...document.querySelectorAll('[data-encore-id="tagIcon"]')].find((t) => t.getClientRects().length);
     if (tag && a.hex) check("icon tags in the accent at 10 %", isAccentAt(cs(tag).backgroundColor, a.hex, 0.1), `${describe(tag)} ${cs(tag).backgroundColor}`, tag);
-    // #60: the settings window previews its draft accent (custom or Off), or uses the live one
+    // #60, #105: the settings window previews its draft accent (custom or Off) in the whole app,
+    // or the app keeps the live one
     const win = document.querySelector(".void-settings");
     if (win) {
-      const own = win.style.getPropertyValue("--spice-button");
-      check("settings window previews the draft accent", !own || normaliseHex(own) !== null, own || "live accent", win);
+      const want = modal.previewAccent() || state.accent?.hex;
+      const shown = normaliseHex(rootStyle.getPropertyValue("--spice-button"));
+      check("draft accent previews in the whole app", !!shown && shown === want, `${shown} (draft ${modal.previewAccent() || "cover/background: live " + want})`, win);
       // #85: text fields like the search bar (at rest: black at 35 %, a rounded box)
       const fields = [...win.querySelectorAll(".void-input")].filter((f) => !f.matches(":hover, :focus"));
       const odd = fields.filter((f) => cs(f).backgroundColor !== baseAt(0.35) || cs(f).borderTopLeftRadius !== "6px");
@@ -2373,15 +2376,16 @@
       const chosen = presets.filter((b) => b.getAttribute("aria-checked") === "true");
       check("preset grid shows every preset, one selected", presets.length === Object.keys(PRESETS).length && chosen.length === 1, `${presets.length} presets, ${chosen.length} selected: ${chosen.map((b) => b.textContent).join(", ")}`);
       if (picker) {
-        const swatch = picker.querySelector(".void-swatch");
+        // The selected box's swatch shows what the picker edits (#105: the picker has no swatch of its own)
+        const swatch = win.querySelector('.void-target[aria-checked="true"] .void-target-swatch');
         const hexField = picker.querySelector(".void-hex");
         const label = picker.querySelector('label[for="void-hex-input"]');
-        check("colour swatch is a rounded box", cs(swatch).borderTopLeftRadius === "6px", cs(swatch).borderTopLeftRadius, swatch);
+        check("colour swatch is a rounded box", !!swatch && cs(swatch).borderTopLeftRadius === "6px", swatch ? cs(swatch).borderTopLeftRadius : "missing", swatch);
         check("hex field has a HEX: label", label?.textContent === "HEX:" && label.control === hexField, label?.textContent);
         const h = normaliseHex(hexField.value);
         const rgb = [...picker.querySelectorAll(".void-pick-rgb input")].map((f) => Number(f.value));
         const swatchHex = (() => {
-          const c = parseCssColour(swatch.style.backgroundColor);
+          const c = swatch && parseCssColour(swatch.style.backgroundColor);
           return c && rgbToHex(c[0], c[1], c[2]);
         })();
         check(

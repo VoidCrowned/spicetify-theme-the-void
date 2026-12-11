@@ -1004,15 +1004,6 @@ main .xCEkyVpabf3oVGmFQVej::after,
   background-color: color-mix(in srgb, var(--spice-button) 15%, transparent);
 }
 
-.void-swatch {
-  flex: none;
-  box-sizing: border-box;
-  width: 36px;
-  height: 24px;
-  border: 1px solid rgba(var(--spice-rgb-text), 0.3);
-  border-radius: var(--void-control-radius);
-}
-
 .void-hue {
   position: relative;
   flex: 1;
