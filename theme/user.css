@@ -2106,6 +2106,13 @@ body:not(.void-solid) .Root__main-view:has(> .main-topBar-container) {
   top: var(--void-topbar-h, 0px) !important;
 }
 
+/* Queue and Recently played: the header (64 px) lies over the top of the scroll area, so the
+   scrollbar started behind it (#95). It starts below it, like Spotify does for Now Playing's
+   header (.main-nowPlayingView-mainContainerV2). */
+.main-nowPlayingView-headerContainer ~ .main-nowPlayingView-mainContainer > .os-scrollbar-vertical {
+  top: 64px !important;
+}
+
 body:not(.void-solid) .main-topBar-background,
 body:not(.void-solid) .main-topBar-overlay {
   background: transparent !important;
