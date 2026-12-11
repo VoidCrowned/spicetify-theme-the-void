@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.8.0";
+  const VERSION = "1.8.1";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -833,12 +833,22 @@
 
   async function updateAccent(loadedBg) {
     const token = ++accentToken;
-    const want = settings.accentSource;
+    const found = await findAccent(settings, loadedBg);
+    if (token !== accentToken) return;
+    state.accent = { source: settings.accentSource, ...found };
+    // An open settings window keeps previewing its draft accent (a new song refreshes too)
+    setRootVars(accentVars((modal.open && modal.previewAccent()) || found.hex));
+  }
+
+  // Settings (saved or a draft) and their loaded background → the accent: { hex (made readable
+  // on the base colour when found), raw, how }
+  async function findAccent(s, loadedBg) {
+    const want = s.accentSource;
     let found = null;
     if (want === "off") {
       found = { hex: SPOTIFY_GREEN, how: "off (Spotify green)" };
     } else if (want === "custom") {
-      found = { hex: settings.accentColour, how: "custom" };
+      found = { hex: s.accentColour, how: "custom" };
     } else if (want === "background" && loadedBg) {
       const hex = loadedBg.readable ? pixelAccent(loadedBg.img) : null;
       if (hex) found = { hex, how: "background pixels" };
@@ -847,12 +857,9 @@
       found = await coverAccent();
       if (found && want === "background") found.how += " (background image not readable or off)";
     }
-    if (!found) found = { hex: settings.accentColour, how: "custom (fallback)" };
-    if (token !== accentToken) return;
-    const hex = want === "custom" || want === "off" ? found.hex : ensureReadable(found.hex, settings.baseColour);
-    state.accent = { source: want, how: found.how, raw: found.hex, hex };
-    // An open settings window keeps previewing its draft accent (a new song refreshes too)
-    setRootVars(accentVars(modal.open && modal.previewAccent() || hex));
+    if (!found) found = { hex: s.accentColour, how: "custom (fallback)" };
+    const hex = want === "custom" || want === "off" ? found.hex : ensureReadable(found.hex, s.baseColour);
+    return { how: found.how, raw: found.hex, hex };
   }
 
   // Everything on :root that follows the accent
@@ -1054,10 +1061,9 @@
     // base colour, whichever of the two boxes above it is selected (#105); an accent edit makes
     // the accent Custom. `pickerHsv` is kept apart so the hue survives greys.
     let pickerTarget = "accent";
-    // The accent in use: Spotify's green when Off, the found one for cover/background (the
-    // applied one; a source picked without Apply shows once applied)
-    const accentInUse = () =>
-      draft.accentSource === "custom" ? draft.accentColour : draft.accentSource === "off" ? SPOTIFY_GREEN : state.accent?.hex || draft.accentColour;
+    // The accent in use: Spotify's green when Off, the one found for the draft's cover or
+    // background (#107; the applied one until it is found)
+    const accentInUse = () => modal.previewAccent() || state.accent?.hex || draft.accentColour;
     const targetColour = () => (pickerTarget === "base" ? draft.baseColour : accentInUse());
     let pickerHsv = hexToHsv(draft.accentColour);
     const field = (attrs) => el("input", { class: "void-input void-pick-field", type: "text", spellcheck: false, autocomplete: "off", ...attrs });
@@ -1195,6 +1201,9 @@
     controls.push({
       sync: () => {
         const c = targetColour();
+        // #107: an accent that is Off or found (cover, background) has nothing to pick: Custom
+        // shows the picker. The base colour always has it.
+        picker.hidden = pickerTarget === "accent" && draft.accentSource !== "custom";
         picker.setAttribute("aria-label", pickerTarget === "base" ? "Base colour" : "Accent colour");
         if (pickerFrom === null && hsvToHex(pickerHsv) !== c) pickerHsv = hexToHsv(c, pickerHsv.h); // Reset, or a new window
         const { h, s, v } = pickerHsv;
@@ -1377,6 +1386,8 @@
       syncAll();
     });
 
+    const buttonRow = el("div", { class: "void-buttons" }, testButton, ...(isDeveloperMode() ? [auditButton] : []), resetButton, applyButton);
+
     const panelOpacityRow = slider("Panel opacity", "panelOpacity", " %");
     const panelOpacityControl = controls[controls.length - 1];
 
@@ -1430,28 +1441,84 @@
           ),
         ),
       ),
-      el("div", { class: "void-buttons" }, testButton, ...(isDeveloperMode() ? [auditButton] : []), resetButton, applyButton),
+      buttonRow,
     );
 
     function syncAll() {
       controls.forEach((c) => c.sync());
-      // #60, #105: a custom or Off accent and the base colour preview in the whole app behind
-      // the window straight away; Apply keeps them, closing without Apply puts the saved ones back.
-      // A cover or background accent shows once applied (it has to be found first).
+      // #60, #105, #107: the draft's accent and base colour preview in the whole app behind the
+      // window straight away (a cover or background accent once it is found); Apply keeps them,
+      // closing without Apply puts the saved ones back.
+      findDraftAccent();
       setRootVars(accentVars(modal.previewAccent() || state.accent?.hex || SPOTIFY_GREEN));
       setRootVars(baseVars(draft.baseColour));
       panelOpacityControl.input.disabled = panelOpacityControl.number.disabled = draft.panels === "solid";
       applyButton.disabled = JSON.stringify(validateSettings(draft)) === JSON.stringify(settings);
     }
 
+    // The accent found for the draft's cover or background source (#107), keyed by what it
+    // depends on, so it is looked for again only when one of those changes or the song does
+    let draftFound = { key: null, hex: null };
+    const draftFoundKey = () => (["cover", "background"].includes(draft.accentSource) ? [draft.accentSource, draft.bgSource, draft.bgUrl, draft.baseColour, Spicetify.Player?.data?.item?.uri].join("|") : null);
+    async function findDraftAccent() {
+      const key = draftFoundKey();
+      if (!key || key === draftFound.key) return;
+      draftFound = { key, hex: null };
+      const url = draft.accentSource !== "background" ? null : draft.bgSource === "custom" ? draft.bgUrl || null : draft.bgSource === "cover" ? currentCoverUrl() : null;
+      let loaded = null;
+      try {
+        if (url) loaded = await loadBgImage(url);
+      } catch {
+        // unreadable: findAccent falls back to the cover, as when applied
+      }
+      const found = await findAccent(draft, loaded);
+      if (draftFound.key !== key || !modal.open) return; // the draft changed meanwhile, or the window closed
+      draftFound.hex = found.hex;
+      syncAll();
+    }
+
+    // The button bar sits below the scrolling part, like the header above it (#107)
+    function pinButtons() {
+      let scroller = content.parentElement;
+      while (scroller && !scroller.matches(".GenericModal") && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+      if (!scroller || scroller.matches(".GenericModal")) return; // nothing scrolls: the bar stays where it is
+      scroller.classList.add("void-settings-scroll"); // reserves the scrollbar's room (user.css)
+      scroller.parentElement.classList.add("void-settings-frame");
+      scroller.after(buttonRow);
+      const st = getComputedStyle(scroller);
+      // The bar lines up with the content: the same side padding, plus the scrollbar's room
+      const gutter = scroller.offsetWidth - scroller.clientWidth - (parseFloat(st.borderLeftWidth) || 0) - (parseFloat(st.borderRightWidth) || 0);
+      buttonRow.style.paddingLeft = st.paddingLeft;
+      buttonRow.style.paddingRight = `${(parseFloat(st.paddingRight) || 0) + gutter}px`;
+      buttonRow.classList.add("void-buttons-footer");
+      // The scrolling part keeps the height it has with the picker hidden, so showing the picker
+      // adds a scrollbar instead of growing the window (a small screen still shrinks it)
+      const wasHidden = picker.hidden;
+      picker.hidden = true;
+      const padY = st.boxSizing === "border-box" ? 0 : (parseFloat(st.paddingTop) || 0) + (parseFloat(st.paddingBottom) || 0);
+      scroller.style.height = `${scroller.scrollHeight - padY}px`;
+      picker.hidden = wasHidden;
+      pinned.scroller = scroller;
+    }
+    const pinned = { scroller: null };
+
     Spicetify.PopupModal.display({ title: "The Void settings", content, isLarge: false });
+    pinButtons();
     fitTestButton(2); // in the page now, so the labels can be measured
     // #89: Reset as wide as "Confirm reset", so arming it doesn't move the other buttons
     resetButton.style.minWidth = `${Math.ceil(widestLabel(resetButton, RESET_LABELS))}px`;
     modal.open = true;
     modal.previewAccent = () =>
-      draft.accentSource === "custom" ? normaliseHex(draft.accentColour) : draft.accentSource === "off" ? SPOTIFY_GREEN : null;
-    modal.onRefresh = drawPreview; // a new song changes the album-cover preview
+      draft.accentSource === "custom"
+        ? normaliseHex(draft.accentColour)
+        : draft.accentSource === "off"
+          ? SPOTIFY_GREEN
+          : (draftFound.key === draftFoundKey() && draftFound.hex) || null;
+    // A new song changes the album-cover preview and a cover accent
+    modal.onRefresh = () => {
+      drawPreview();
+      syncAll();
+    };
     syncAll();
     drawPreview();
     // PopupModal has no close callback: notice when our content leaves the page (the draft is dropped).
@@ -1463,6 +1530,10 @@
         if (state.accent?.hex) setRootVars(accentVars(state.accent.hex));
         modal.onRefresh = () => {};
         modal.previewAccent = () => null;
+        // Spicetify may reuse the window for another popup: take the bar and its classes away
+        buttonRow.remove();
+        pinned.scroller?.style.removeProperty("height");
+        document.querySelectorAll(".void-settings-frame, .void-settings-scroll").forEach((e) => e.classList.remove("void-settings-frame", "void-settings-scroll"));
         clearTimeout(copiedTimer);
         clearInterval(watcher);
       }
@@ -2266,9 +2337,56 @@
     }
     // #77: Audit in 5 s only in Spotify's developer mode
     const buttonRow = document.querySelector(".void-buttons");
+    const dialogOf = (e) => e.closest(".GenericModal");
     if (buttonRow) {
       const hasAudit = [...buttonRow.children].some((b) => b.textContent === "Audit in 5 s");
       check("Audit in 5 s only in developer mode", hasAudit === isDeveloperMode(), `developer mode ${isDeveloperMode() ? "on" : "off"}, button ${hasAudit ? "shown" : "hidden"}`);
+      // #107: moved out of the settings content, the bar keeps its text size, one line
+      const settingsBox = document.querySelector(".void-settings");
+      const oneLine = [...buttonRow.children].every((b) => Math.round(b.getBoundingClientRect().height) <= 36);
+      if (settingsBox)
+        check(
+          "settings buttons in the settings text size, one line",
+          cs(buttonRow).fontSize === cs(settingsBox).fontSize && oneLine,
+          `${cs(buttonRow).fontSize} (settings ${cs(settingsBox).fontSize}), ${[...buttonRow.children].map((b) => Math.round(b.getBoundingClientRect().height)).join("/")} px tall`,
+          buttonRow,
+        );
+      // #107: showing or hiding the picker doesn't move or resize the window
+      const baseBox = document.querySelector('.void-settings .void-target[data-target="base"]');
+      const accentBox = document.querySelector('.void-settings .void-target[data-target="accent"]');
+      const pick = document.querySelector(".void-settings .void-picker");
+      if (dialogOf(buttonRow) && baseBox && accentBox && pick) {
+        const before = document.querySelector('.void-settings .void-target[aria-checked="true"]');
+        const focused = document.activeElement;
+        const rectOf = () => {
+          const r = dialogOf(buttonRow).getBoundingClientRect();
+          return [r.left, r.top, r.width, r.height].map(Math.round).join(",");
+        };
+        const sizes = {};
+        try {
+          for (const [name, box] of [["base", baseBox], ["accent", accentBox]]) {
+            box.click();
+            sizes[`${name} (picker ${pick.hidden ? "hidden" : "shown"})`] = rectOf();
+          }
+        } finally {
+          before?.click();
+          focused?.focus?.({ preventScroll: true });
+        }
+        check("window keeps its size when the picker shows or hides", new Set(Object.values(sizes)).size === 1, sizes, buttonRow);
+      }
+      // #107: the button bar sits below the scrolling part, like the header: nothing scrolls
+      // behind it, and it is inside the window and on screen
+      const dialog = dialogOf(buttonRow);
+      let inScroller = null;
+      for (let e = buttonRow.parentElement; e && e !== dialog; e = e.parentElement) if (/auto|scroll/.test(cs(e).overflowY)) inScroller = e;
+      const bar = buttonRow.getBoundingClientRect();
+      const box = dialog?.getBoundingClientRect();
+      check(
+        "settings buttons below the scrolling part, in view",
+        !inScroller && !!box && bar.bottom <= Math.min(box.bottom, innerHeight) + 1 && bar.top >= box.top,
+        `${inScroller ? `inside ${describe(inScroller)}` : "outside the scroll area"}, bar ${Math.round(bar.top)}–${Math.round(bar.bottom)} px, window ${box ? `${Math.round(box.top)}–${Math.round(box.bottom)}` : "?"} px, screen ${innerHeight} px`,
+        buttonRow,
+      );
     }
     const segButtons = [...document.querySelectorAll(".void-seg button")];
     if (segButtons.length) {
@@ -2370,7 +2488,13 @@
       const custom = [...win.querySelectorAll('.void-seg button[aria-checked="true"]')].some((b) => b.textContent === "Custom");
       const targets = [...win.querySelectorAll(".void-target")];
       const target = targets.find((b) => b.getAttribute("aria-checked") === "true")?.dataset.target;
-      check("colour picker shown, editing the accent or the base", !!picker && !picker.hidden && targets.length === 2 && !!target, picker ? `hidden ${picker.hidden}, editing ${target}` : "missing");
+      // #107: hidden while it would edit an accent that isn't Custom
+      const pickerWanted = target === "base" || custom;
+      check(
+        "colour picker shown for the base or a Custom accent only",
+        !!picker && picker.hidden === !pickerWanted && (picker.hidden || picker.getClientRects().length > 0) && targets.length === 2 && !!target,
+        picker ? `hidden ${picker.hidden}, editing ${target}, accent ${custom ? "Custom" : "not Custom"}` : "missing",
+      );
       // #105: the preset grid: every preset once, the selected one is the draft's
       const presets = [...win.querySelectorAll(".void-presets .void-preset")];
       const chosen = presets.filter((b) => b.getAttribute("aria-checked") === "true");

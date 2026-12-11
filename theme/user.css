@@ -926,11 +926,39 @@ main .xCEkyVpabf3oVGmFQVej::after,
   gap: 10px;
   justify-content: space-between;
   margin-top: 8px;
+  font-size: 0.875rem; /* like the settings content, which the bar is moved out of (#107) */
+  white-space: nowrap;
+}
+
+/* #107: the bar is moved below the window's scrolling part (theme.js sets its side padding to
+   the scrolling part's), so it stays put like the header and nothing scrolls behind it. The
+   frame lays out header, scrolling part and bar in a column inside the window's height. */
+.void-settings-frame {
+  display: flex !important;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.void-settings-frame > * {
+  flex: none;
+}
+
+.void-settings-frame > .void-settings-scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+  scrollbar-gutter: stable; /* room for the scrollbar always, so it appearing moves nothing */
+}
+
+.void-buttons.void-buttons-footer {
+  margin-top: 0;
+  padding-top: 12px;
+  padding-bottom: 16px;
 }
 
 /* Custom accent colour picker (#85, layout from Gradient Bars): saturation/brightness square
-   on the left; eyedropper, swatch and hue bar, R/G/B and hex on the right. The square and the
-   swatch are rounded boxes; only the drag handles and the icon-only eyedropper are round. */
+   on the left; eyedropper and hue bar, R/G/B and hex on the right. The square is a rounded
+   box; only the drag handles and the icon-only eyedropper are round. Hidden for an accent that
+   isn't Custom (#107). */
 .void-picker {
   display: flex;
   flex-wrap: wrap;
