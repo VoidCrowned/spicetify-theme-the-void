@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.7.21";
+  const VERSION = "1.8.0";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -29,8 +29,36 @@
     base: Object.freeze({ ...SHARED, preset: "base", bgSource: "off", accentSource: "off", baseColour: "#0a0a0a" }),
     // The Void's own look: its background image, a violet accent and a violet-black base.
     "the-void": Object.freeze({ ...SHARED, preset: "the-void", bgSource: "custom", accentSource: "custom", baseColour: "#0a0514" }),
+    // Greyscale and the colours (#105): The Void's image without colour (the see-through panels
+    // in the base colour tint it), an accent from the void palette, a near-black tint as base.
+    ...Object.fromEntries(
+      [
+        ["greyscale", "#b3b3b3", "#0a0a0a"],
+        ["red", "#a0053f", "#140508"],
+        ["green", "#057a6c", "#05120a"],
+        ["yellow", "#ea8e05", "#121005"],
+        ["blue", "#058dea", "#050a14"],
+        ["purple", "#5d34ea", "#100514"],
+        ["cyan", "#05bcb9", "#051214"],
+        ["white", "#ada4e9", "#121212"],
+      ].map(([preset, accentColour, baseColour]) => [
+        preset,
+        Object.freeze({ ...SHARED, preset, bgSource: "custom", accentSource: "custom", accentColour, baseColour, saturation: 0 }),
+      ]),
+    ),
   });
-  const PRESET_NAMES = Object.freeze({ base: "Base", "the-void": "The Void" });
+  const PRESET_NAMES = Object.freeze({
+    base: "Base",
+    "the-void": "The Void",
+    greyscale: "Greyscale",
+    red: "Red",
+    green: "Green",
+    yellow: "Yellow",
+    blue: "Blue",
+    purple: "Purple",
+    cyan: "Cyan",
+    white: "White",
+  });
 
   const DEFAULTS = PRESETS.base; // first start
   const LEGACY_PRESET = "the-void"; // saved settings from before presets (1.6 and earlier) keep their look
@@ -428,6 +456,7 @@
     fromHazy,
     DEFAULTS,
     PRESETS,
+    PRESET_NAMES,
     LEGACY_PRESET,
     presetDefaults,
     fromSaved,
@@ -897,8 +926,8 @@
     function setDraft(patch) {
       draft = validateSettings({ ...draft, ...patch });
       syncAll();
-      // The accent doesn't change the background preview: dragging in the picker stays light
-      if (Object.keys(patch).some((k) => !k.startsWith("accent"))) drawPreview();
+      // Accent and base colour don't change the background preview: dragging in the picker stays light
+      if (Object.keys(patch).some((k) => !k.startsWith("accent") && k !== "baseColour")) drawPreview();
     }
 
     function segmented(label, key, options) {
@@ -1014,9 +1043,12 @@
     });
     controls.push({ sync: () => document.activeElement !== urlInput && (urlInput.value = draft.bgUrl) });
 
-    // Custom colour (#85): an inline picker like Gradient Bars' (saturation/brightness square,
-    // eyedropper, swatch, hue bar, R/G/B, hex with a copy button), shown while Accent is Custom.
-    // Every edit sets the draft accent; `pickerHsv` is kept apart so the hue survives greys.
+    // Colour picker (#85): an inline picker like Gradient Bars' (saturation/brightness square,
+    // eyedropper, swatch, hue bar, R/G/B, hex with a copy button). It edits the accent or the
+    // base colour, whichever of the two boxes above it is selected (#105); an accent edit makes
+    // the accent Custom. `pickerHsv` is kept apart so the hue survives greys.
+    let pickerTarget = "accent";
+    const targetKey = () => (pickerTarget === "base" ? "baseColour" : "accentColour");
     let pickerHsv = hexToHsv(draft.accentColour);
     const field = (attrs) => el("input", { class: "void-input void-pick-field", type: "text", spellcheck: false, autocomplete: "off", ...attrs });
     const hex = field({ class: "void-input void-pick-field void-hex", id: "void-hex-input", maxLength: 7, "aria-label": "Hex code" });
@@ -1039,7 +1071,7 @@
       : null;
     const picker = el(
       "div",
-      { class: "void-picker", role: "group", "aria-label": "Custom accent colour" },
+      { class: "void-picker", role: "group", "aria-label": "Accent colour" },
       sv,
       el(
         "div",
@@ -1061,7 +1093,7 @@
       if (from !== "hsv") pickerHsv = hexToHsv(h, pickerHsv.h);
       pickerFrom = from;
       try {
-        setDraft({ accentColour: h, accentSource: "custom" });
+        setDraft(pickerTarget === "base" ? { baseColour: h } : { accentColour: h, accentSource: "custom" });
       } finally {
         pickerFrom = null;
       }
@@ -1138,7 +1170,7 @@
     let copiedTimer = 0;
     hexCopy.addEventListener("mousedown", (e) => e.preventDefault()); // keep focus where it is
     hexCopy.addEventListener("click", async () => {
-      if (!(await copyText(draft.accentColour))) {
+      if (!(await copyText(draft[targetKey()]))) {
         hex.focus();
         hex.select(); // every way failed: Ctrl+C on the selected field still works
         return;
@@ -1153,8 +1185,8 @@
     });
     controls.push({
       sync: () => {
-        picker.hidden = draft.accentSource !== "custom";
-        const c = draft.accentColour;
+        const c = draft[targetKey()];
+        picker.setAttribute("aria-label", pickerTarget === "base" ? "Base colour" : "Accent colour");
         if (pickerFrom === null && hsvToHex(pickerHsv) !== c) pickerHsv = hexToHsv(c, pickerHsv.h); // Reset, or a new window
         const { h, s, v } = pickerHsv;
         sv.style.backgroundColor = `hsl(${h}, 100%, 50%)`;
@@ -1176,41 +1208,56 @@
       },
     });
 
-    // Preset (#87): fills in all of a preset's values; like Reset, it still needs Apply.
-    const presetButtons = Object.keys(PRESETS).map((id) =>
-      el("button", { type: "button", role: "radio", textContent: PRESET_NAMES[id], onclick: () => setDraft({ ...PRESETS[id] }) }),
-    );
+    // Preset (#87): fills in all of a preset's values; like Reset, it still needs Apply. A grid
+    // of swatches (#105): each shows its base colour with an accent stripe, its name below.
+    const presetButtons = Object.keys(PRESETS).map((id) => {
+      const p = PRESETS[id];
+      const sw = el("span", { class: "void-preset-swatch" });
+      sw.style.setProperty("--void-preset-base", p.baseColour);
+      sw.style.setProperty("--void-preset-accent", p.accentSource === "off" ? SPOTIFY_GREEN : p.accentColour);
+      return el(
+        "button",
+        { type: "button", role: "radio", class: "void-preset", onclick: () => setDraft({ ...PRESETS[id] }) },
+        sw,
+        el("span", { class: "void-preset-name", textContent: PRESET_NAMES[id] }),
+      );
+    });
     const presetRow = el(
       "div",
-      { class: "void-row void-seg-row" },
+      { class: "void-preset-row" },
       el("span", { class: "void-label", textContent: "Preset" }),
-      el("div", { class: "void-seg", role: "radiogroup", "aria-label": "Preset" }, ...presetButtons),
+      el("div", { class: "void-presets", role: "radiogroup", "aria-label": "Preset" }, ...presetButtons),
     );
     controls.push({ sync: () => Object.keys(PRESETS).forEach((id, i) => presetButtons[i].setAttribute("aria-checked", String(draft.preset === id))) });
 
-    // Base colour (#87): every black surface is made from it. A swatch and a hex field.
-    const baseSwatch = el("div", { class: "void-swatch" });
-    const baseHex = field({ class: "void-input void-pick-field void-base-hex", maxLength: 7, "aria-label": "Base colour hex code" });
-    baseHex.addEventListener("input", () => {
-      const h = normaliseHex(baseHex.value);
-      baseHex.setAttribute("aria-invalid", String(!h && baseHex.value.trim() !== ""));
-      if (h) setDraft({ baseColour: h });
-    });
-    baseHex.addEventListener("blur", () => syncAll());
-    baseHex.addEventListener("keydown", (e) => e.key === "Enter" && baseHex.blur());
-    const baseRow = el(
-      "div",
-      { class: "void-row" },
-      el("span", { class: "void-label void-grow", textContent: "Base colour" }),
-      el("span", { class: "void-base-colour" }, baseSwatch, baseHex),
+    // Which colour the picker edits (#105): two boxes in the colours they stand for. The accent
+    // box shows the accent in use (Spotify's green when Off, the found one for cover/background).
+    const targetSwatches = { accent: el("span", { class: "void-target-swatch" }), base: el("span", { class: "void-target-swatch" }) };
+    const targetButtons = ["accent", "base"].map((t) =>
+      el(
+        "button",
+        {
+          type: "button",
+          role: "radio",
+          class: "void-target",
+          "data-target": t,
+          onclick: () => {
+            pickerTarget = t;
+            syncAll();
+          },
+        },
+        targetSwatches[t],
+        el("span", { textContent: t === "base" ? "Base" : "Accent" }),
+      ),
     );
+    const targetRow = el("div", { class: "void-targets", role: "radiogroup", "aria-label": "Colour to edit" }, ...targetButtons);
+    const accentInUse = () =>
+      draft.accentSource === "custom" ? draft.accentColour : draft.accentSource === "off" ? SPOTIFY_GREEN : state.accent?.hex || draft.accentColour;
     controls.push({
       sync: () => {
-        baseSwatch.style.backgroundColor = draft.baseColour;
-        if (document.activeElement !== baseHex) {
-          baseHex.value = draft.baseColour;
-          baseHex.setAttribute("aria-invalid", "false");
-        }
+        targetButtons.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.target === pickerTarget)));
+        targetSwatches.accent.style.backgroundColor = accentInUse();
+        targetSwatches.base.style.backgroundColor = draft.baseColour;
       },
     });
 
@@ -1341,14 +1388,14 @@
         (v) => v === "see-through",
       ),
       panelOpacityRow,
-      baseRow,
-      el("div", { class: "void-section", textContent: "Accent colour" }),
+      el("div", { class: "void-section", textContent: "Colours" }),
       segmented("Accent", "accentSource", [
         ["off", "Off"],
         ["cover", "Album cover"],
         ["background", "Background"],
         ["custom", "Custom"],
       ]),
+      targetRow,
       picker,
       el("div", { class: "void-section", textContent: "Layout" }),
       // Two short switches side by side
@@ -2302,10 +2349,16 @@
         const bar = scroller.offsetWidth - scroller.clientWidth - (parseFloat(cs(scroller).borderLeftWidth) || 0) - (parseFloat(cs(scroller).borderRightWidth) || 0);
         check("settings window scrollbar is the thin theme one", bar <= 8, `${describe(scroller)} ${bar} px, scrollbar-color ${cs(scroller).scrollbarColor}`, scroller);
       }
-      // #85: the colour picker, shown only while Accent is Custom
+      // #85, #105: the colour picker, always shown; it edits the accent or the base colour
       const picker = win.querySelector(".void-picker");
       const custom = [...win.querySelectorAll('.void-seg button[aria-checked="true"]')].some((b) => b.textContent === "Custom");
-      check("colour picker shown only for a custom accent", !!picker && picker.hidden === !custom, picker ? `hidden ${picker.hidden}, custom ${custom}` : "missing");
+      const targets = [...win.querySelectorAll(".void-target")];
+      const target = targets.find((b) => b.getAttribute("aria-checked") === "true")?.dataset.target;
+      check("colour picker shown, editing the accent or the base", !!picker && !picker.hidden && targets.length === 2 && !!target, picker ? `hidden ${picker.hidden}, editing ${target}` : "missing");
+      // #105: the preset grid: every preset once, the selected one is the draft's
+      const presets = [...win.querySelectorAll(".void-presets .void-preset")];
+      const chosen = presets.filter((b) => b.getAttribute("aria-checked") === "true");
+      check("preset grid shows every preset, one selected", presets.length === Object.keys(PRESETS).length && chosen.length === 1, `${presets.length} presets, ${chosen.length} selected: ${chosen.map((b) => b.textContent).join(", ")}`);
       if (picker) {
         const swatch = picker.querySelector(".void-swatch");
         const hexField = picker.querySelector(".void-hex");
@@ -2325,9 +2378,9 @@
           picker,
         );
         // The picker's controls work: typed hex → R/G/B, typed R/G/B → hex, a click on the square
-        // and the hue bar → a new colour. Only while it's shown (Accent is already Custom), and
-        // the colour is put back afterwards, so the draft ends as it was.
-        if (!picker.hidden) {
+        // and the hue bar → a new colour. Not while it edits a non-Custom accent (an edit would
+        // make it Custom); the colour is put back afterwards, so the draft ends as it was.
+        if (target === "base" || custom) {
           const was = hexField.value;
           const focused = document.activeElement;
           const rgbFields = [...picker.querySelectorAll(".void-pick-rgb input")];
@@ -2361,25 +2414,31 @@
         }
       }
     }
-    // #87: typing a base colour previews it in the whole app; typing the old one back restores it
-    const baseField = document.querySelector(".void-settings .void-base-hex");
-    if (baseField && normaliseHex(baseField.value)) { // not while a half-typed hex is in it
-      const was = baseField.value;
+    // #87, #105: a base colour typed into the picker (Base selected) previews in the whole app;
+    // typing the old one back restores it, and the picker goes back to what it edited
+    const baseTarget = document.querySelector('.void-settings .void-target[data-target="base"]');
+    const pickHex = document.querySelector(".void-settings .void-picker .void-hex");
+    if (baseTarget && pickHex) {
+      const before = document.querySelector('.void-settings .void-target[aria-checked="true"]');
       const focused = document.activeElement;
       const main = () => rootStyle.getPropertyValue("--spice-main").trim().toLowerCase();
       const type = (v) => {
-        baseField.value = v;
-        baseField.dispatchEvent(new Event("input", { bubbles: true }));
+        pickHex.value = v;
+        pickHex.dispatchEvent(new Event("input", { bubbles: true }));
       };
       let previewed = "";
+      let was = "";
       try {
+        baseTarget.click();
+        was = pickHex.value;
         type("#140a05");
         previewed = main();
       } finally {
-        type(was);
+        if (normaliseHex(was)) type(was);
+        before?.click();
         focused?.focus?.({ preventScroll: true });
       }
-      check("base colour previews before Apply", previewed === "#140a05" && main() === normaliseHex(was), `typed #140a05 → ${previewed}, back to ${was} → ${main()}`, baseField);
+      check("base colour previews before Apply", previewed === "#140a05" && main() === normaliseHex(was), `typed #140a05 → ${previewed}, back to ${was} → ${main()}`, baseTarget);
     }
     // #58: settings sliders drawn by the theme (no browser track), their fill matching the value
     const range = document.querySelector(".void-settings .void-range");

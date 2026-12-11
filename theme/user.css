@@ -1081,17 +1081,89 @@ main .xCEkyVpabf3oVGmFQVej::after,
   font-family: ui-monospace, Consolas, monospace;
 }
 
-/* Base colour (#87): a swatch and a short hex field, right-aligned like the number fields */
-.void-base-colour {
+/* Presets (#105): a grid of 5 per row, each a swatch (its base colour with an accent stripe)
+   and its name; choices in the soft style: clear, 15 % on hover, 30 % when selected. */
+.void-preset-row {
   display: flex;
-  flex: none;
-  align-items: center;
+  flex-direction: column;
   gap: 8px;
 }
 
-.void-base-hex {
-  width: calc(7ch + 16px);
-  font-family: ui-monospace, Consolas, monospace;
+.void-presets {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+
+.void-preset,
+.void-target {
+  display: flex;
+  align-items: center;
+  border: 0;
+  border-radius: var(--void-control-radius);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  background: transparent;
+  box-shadow: none;
+  color: var(--spice-text);
+  transition: background-color 0.15s ease;
+}
+
+.void-preset {
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 4px;
+  min-width: 0;
+}
+
+.void-preset-swatch {
+  width: 100%;
+  max-width: 64px;
+  height: 28px;
+  border-radius: var(--void-control-radius);
+  /* The base colour with a stripe of the accent along its bottom */
+  background: linear-gradient(to top, var(--void-preset-accent) 0 6px, var(--void-preset-base) 6px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+}
+
+.void-preset-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+}
+
+/* Which colour the picker edits (#105): two boxes side by side, each in its colour */
+.void-targets {
+  display: flex;
+  gap: 8px;
+}
+
+.void-target {
+  gap: 8px;
+  height: 32px;
+  padding: 0 16px 0 6px;
+}
+
+.void-target-swatch {
+  width: 36px;
+  height: 20px;
+  border-radius: var(--void-control-radius);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+}
+
+.void-preset:hover,
+.void-target:hover {
+  background: var(--void-soft-hover);
+}
+
+.void-preset[aria-checked="true"],
+.void-preset:active,
+.void-target[aria-checked="true"],
+.void-target:active {
+  background: var(--void-soft-active);
 }
 
 .void-hex-copy {

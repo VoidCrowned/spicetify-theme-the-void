@@ -179,13 +179,36 @@ test("presets: Base is the first-start default, no background, accent off, plain
 });
 
 test("presets: every preset shares The Void's values except background, accent and base colour", () => {
-  const own = new Set(["preset", "bgSource", "accentSource", "baseColour"]);
+  const own = new Set(["preset", "bgSource", "accentSource", "accentColour", "baseColour", "saturation"]);
   const ref = core.PRESETS["the-void"];
   for (const p of Object.values(core.PRESETS)) {
     assert.deepEqual(Object.keys(p).sort(), Object.keys(ref).sort());
     for (const k of Object.keys(ref)) if (!own.has(k)) assert.deepEqual(p[k], ref[k], `${p.preset}.${k}`);
     assert.deepEqual(core.validateSettings(p), { ...p }, `${p.preset} is valid as it is`);
   }
+});
+
+test("presets: Greyscale and the colours (#105): The Void's image without colour, their accent and base", () => {
+  const want = {
+    greyscale: ["Greyscale", "#b3b3b3", "#0a0a0a"],
+    red: ["Red", "#a0053f", "#140508"],
+    green: ["Green", "#057a6c", "#05120a"],
+    yellow: ["Yellow", "#ea8e05", "#121005"],
+    blue: ["Blue", "#058dea", "#050a14"],
+    purple: ["Purple", "#5d34ea", "#100514"],
+    cyan: ["Cyan", "#05bcb9", "#051214"],
+    white: ["White", "#ada4e9", "#121212"],
+  };
+  assert.deepEqual(Object.keys(core.PRESETS), ["base", "the-void", ...Object.keys(want)]);
+  assert.deepEqual(Object.keys(core.PRESET_NAMES), Object.keys(core.PRESETS));
+  for (const [id, [name, accent, base]] of Object.entries(want)) {
+    const p = core.PRESETS[id];
+    assert.equal(core.PRESET_NAMES[id], name);
+    assert.deepEqual([p.preset, p.bgSource, p.bgUrl, p.saturation], [id, "custom", core.PRESETS["the-void"].bgUrl, 0], id);
+    assert.deepEqual([p.accentSource, p.accentColour, p.baseColour], ["custom", accent, base], id);
+  }
+  // Every base colour is dark enough for white text
+  for (const p of Object.values(core.PRESETS)) assert.ok(core.contrastRatio(p.baseColour, "#ffffff") >= 7, `${p.preset} base ${p.baseColour}`);
 });
 
 test("presetDefaults: Reset goes back to the selected preset, an unknown one to Base", () => {
