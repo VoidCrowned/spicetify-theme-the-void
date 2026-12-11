@@ -920,17 +920,24 @@ main .xCEkyVpabf3oVGmFQVej::after,
   color: #f5f5f5;
 }
 
-/* Self-test and Audit in 5 s (left), Reset (middle), Apply (right) */
+/* Self-test and Audit in 5 s (left), Reset (middle), Apply (right). Sticks to the bottom of
+   the window like its header (#107), in the window's colour laid twice, so nothing scrolling
+   under it shows through. */
 .void-buttons {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   display: flex;
   gap: 10px;
   justify-content: space-between;
-  margin-top: 8px;
+  padding: 8px 0;
+  background: linear-gradient(var(--void-elevated), var(--void-elevated)), var(--void-elevated);
 }
 
 /* Custom accent colour picker (#85, layout from Gradient Bars): saturation/brightness square
-   on the left; eyedropper, swatch and hue bar, R/G/B and hex on the right. The square and the
-   swatch are rounded boxes; only the drag handles and the icon-only eyedropper are round. */
+   on the left; eyedropper and hue bar, R/G/B and hex on the right. The square is a rounded
+   box; only the drag handles and the icon-only eyedropper are round. Hidden for an accent that
+   isn't Custom (#107). */
 .void-picker {
   display: flex;
   flex-wrap: wrap;

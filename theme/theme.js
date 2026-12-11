@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.8.0";
+  const VERSION = "1.8.1";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -1195,6 +1195,9 @@
     controls.push({
       sync: () => {
         const c = targetColour();
+        // #107: an accent that is Off or found (cover, background) has nothing to pick: Custom
+        // shows the picker. The base colour always has it.
+        picker.hidden = pickerTarget === "accent" && draft.accentSource !== "custom";
         picker.setAttribute("aria-label", pickerTarget === "base" ? "Base colour" : "Accent colour");
         if (pickerFrom === null && hsvToHex(pickerHsv) !== c) pickerHsv = hexToHsv(c, pickerHsv.h); // Reset, or a new window
         const { h, s, v } = pickerHsv;
@@ -2269,6 +2272,17 @@
     if (buttonRow) {
       const hasAudit = [...buttonRow.children].some((b) => b.textContent === "Audit in 5 s");
       check("Audit in 5 s only in developer mode", hasAudit === isDeveloperMode(), `developer mode ${isDeveloperMode() ? "on" : "off"}, button ${hasAudit ? "shown" : "hidden"}`);
+      // #107: the button bar sticks to the bottom of the window, opaque, so Apply needs no scrolling
+      const scroller = [...(buttonRow.closest(".GenericModal")?.querySelectorAll("*") || [])].find((e) => e.contains(buttonRow) && e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(cs(e).overflowY));
+      const barBottom = Math.round(buttonRow.getBoundingClientRect().bottom);
+      const viewBottom = scroller ? Math.round(scroller.getBoundingClientRect().bottom) : barBottom;
+      const alpha = parseCssColour(cs(buttonRow).backgroundColor)?.[3] ?? 1;
+      check(
+        "settings buttons stick to the bottom, opaque",
+        cs(buttonRow).position === "sticky" && barBottom <= viewBottom + 1 && alpha >= 0.95,
+        `${cs(buttonRow).position}, bottom ${barBottom} px of ${viewBottom} px${scroller ? "" : " (window doesn't scroll)"}, background ${cs(buttonRow).backgroundColor}`,
+        buttonRow,
+      );
     }
     const segButtons = [...document.querySelectorAll(".void-seg button")];
     if (segButtons.length) {
@@ -2370,7 +2384,13 @@
       const custom = [...win.querySelectorAll('.void-seg button[aria-checked="true"]')].some((b) => b.textContent === "Custom");
       const targets = [...win.querySelectorAll(".void-target")];
       const target = targets.find((b) => b.getAttribute("aria-checked") === "true")?.dataset.target;
-      check("colour picker shown, editing the accent or the base", !!picker && !picker.hidden && targets.length === 2 && !!target, picker ? `hidden ${picker.hidden}, editing ${target}` : "missing");
+      // #107: hidden while it would edit an accent that isn't Custom
+      const pickerWanted = target === "base" || custom;
+      check(
+        "colour picker shown for the base or a Custom accent only",
+        !!picker && picker.hidden === !pickerWanted && (picker.hidden || picker.getClientRects().length > 0) && targets.length === 2 && !!target,
+        picker ? `hidden ${picker.hidden}, editing ${target}, accent ${custom ? "Custom" : "not Custom"}` : "missing",
+      );
       // #105: the preset grid: every preset once, the selected one is the draft's
       const presets = [...win.querySelectorAll(".void-presets .void-preset")];
       const chosen = presets.filter((b) => b.getAttribute("aria-checked") === "true");
