@@ -2574,6 +2574,7 @@
     const videoSwitch = document.querySelector(".hoL3XVhjiRp6WjlHfhO4");
     if (videoSwitch && a.hex && !videoSwitch.matches(":hover, :active"))
       check("Switch to video is the accent at 15 % at rest", isAccentAt(cs(videoSwitch).backgroundColor, a.hex, 0.15), cs(videoSwitch).backgroundColor, videoSwitch);
+    if (videoSwitch) check("Switch to video fades its colour like the other buttons", /background-color/.test(cs(videoSwitch).transitionProperty), cs(videoSwitch).transitionProperty, videoSwitch);
     // #95: the Queue's scrollbar starts below its header, not behind it
     const sideBar = panelHead?.parentElement?.querySelector(":scope > .main-nowPlayingView-mainContainer > .os-scrollbar-vertical");
     if (sideBar) {

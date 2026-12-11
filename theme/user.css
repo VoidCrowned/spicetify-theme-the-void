@@ -2156,6 +2156,9 @@ body:not(.void-solid) :is(.marketplace-header, .main-home-filterChipsSection, .R
 .hoL3XVhjiRp6WjlHfhO4 {
   background: var(--void-soft-hover) !important;
   border-radius: var(--void-control-radius) !important;
+  /* Spotify fades only its opacity and hover zoom: the colour fades like the other buttons'
+     (0.15 s), in every state (its :hover sets a transition of its own) */
+  transition: background-color 0.15s ease, opacity 0.3s ease-in, transform 0.15s ease !important;
 }
 
 .hoL3XVhjiRp6WjlHfhO4:is(:hover, :active) {
