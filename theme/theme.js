@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.7.16";
+  const VERSION = "1.7.17";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -2570,6 +2570,13 @@
     // see-through panels its picture copy is checked with the other headers below)
     const panelHead = document.querySelector(".Root__right-sidebar .main-nowPlayingView-headerContainer");
     if (panelHead && settings.panels === "solid") check("sidebar header in the sticky colour", cs(panelHead).backgroundColor === resolveColour("var(--void-sticky)"), cs(panelHead).backgroundColor, panelHead);
+    // #95: the Queue's scrollbar starts below its header, not behind it
+    const sideBar = panelHead?.parentElement?.querySelector(":scope > .main-nowPlayingView-mainContainer > .os-scrollbar-vertical");
+    if (sideBar) {
+      const barTop = Math.round(sideBar.getBoundingClientRect().top);
+      const headBottom = Math.round(panelHead.getBoundingClientRect().bottom);
+      check("sidebar scrollbar starts below its header", barTop >= headBottom - 1, `bar at ${barTop}, header ends at ${headBottom}`, sideBar);
+    }
     // #68: home button, profile picture and search bar 32 px tall like the other top-bar buttons
     const tall = [".Root__globalNav .main-globalNav-navLink", ".main-userWidget-box", ".main-globalNav-searchInputContainer .main-topBar-searchBar"]
       .map((sel) => document.querySelector(sel))
@@ -2643,7 +2650,9 @@
     // #89: nothing in the right sidebar paints a solid square in the base colour (collapsed Now
     // Playing's faux main-view end showed as a dark strip on hover)
     const base = resolveColour("var(--void-base)");
-    const solid = [...document.querySelectorAll(".Root__right-sidebar *")].filter((e) => cs(e).backgroundColor === base && e.getClientRects().length);
+    // Headers with a copy of the picture (#93) have the base colour as their bottom layer, under
+    // the picture and the panel colour: not a solid piece
+    const solid = [...document.querySelectorAll(".Root__right-sidebar *")].filter((e) => cs(e).backgroundColor === base && e.getClientRects().length && !e.matches(BACKDROP_HEADERS));
     check("right sidebar paints no solid base-colour pieces", solid.length === 0, solid.slice(0, 3).map((e) => `${describe(e)} ${Math.round(e.getBoundingClientRect().width)}×${Math.round(e.getBoundingClientRect().height)}`));
     // #89: the right sidebar's colour on its inner box: the sidebar's size when open, out to the
     // window's edge when collapsed (where the strip's content ends)
