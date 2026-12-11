@@ -1048,7 +1048,11 @@
     // base colour, whichever of the two boxes above it is selected (#105); an accent edit makes
     // the accent Custom. `pickerHsv` is kept apart so the hue survives greys.
     let pickerTarget = "accent";
-    const targetKey = () => (pickerTarget === "base" ? "baseColour" : "accentColour");
+    // The accent in use: Spotify's green when Off, the found one for cover/background (the
+    // applied one; a source picked without Apply shows once applied)
+    const accentInUse = () =>
+      draft.accentSource === "custom" ? draft.accentColour : draft.accentSource === "off" ? SPOTIFY_GREEN : state.accent?.hex || draft.accentColour;
+    const targetColour = () => (pickerTarget === "base" ? draft.baseColour : accentInUse());
     let pickerHsv = hexToHsv(draft.accentColour);
     const field = (attrs) => el("input", { class: "void-input void-pick-field", type: "text", spellcheck: false, autocomplete: "off", ...attrs });
     const hex = field({ class: "void-input void-pick-field void-hex", id: "void-hex-input", maxLength: 7, "aria-label": "Hex code" });
@@ -1170,7 +1174,7 @@
     let copiedTimer = 0;
     hexCopy.addEventListener("mousedown", (e) => e.preventDefault()); // keep focus where it is
     hexCopy.addEventListener("click", async () => {
-      if (!(await copyText(draft[targetKey()]))) {
+      if (!(await copyText(targetColour()))) {
         hex.focus();
         hex.select(); // every way failed: Ctrl+C on the selected field still works
         return;
@@ -1185,7 +1189,7 @@
     });
     controls.push({
       sync: () => {
-        const c = draft[targetKey()];
+        const c = targetColour();
         picker.setAttribute("aria-label", pickerTarget === "base" ? "Base colour" : "Accent colour");
         if (pickerFrom === null && hsvToHex(pickerHsv) !== c) pickerHsv = hexToHsv(c, pickerHsv.h); // Reset, or a new window
         const { h, s, v } = pickerHsv;
@@ -1208,6 +1212,19 @@
       },
     });
 
+    // Arrow keys move between a radiogroup's buttons and choose (#105)
+    function arrowKeys(group, buttons) {
+      group.addEventListener("keydown", (e) => {
+        const d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+        const i = buttons.indexOf(document.activeElement);
+        if (!d || i < 0) return;
+        e.preventDefault();
+        const next = buttons[(i + d + buttons.length) % buttons.length];
+        next.focus();
+        next.click();
+      });
+    }
+
     // Preset (#87): fills in all of a preset's values; like Reset, it still needs Apply. A grid
     // of swatches (#105): each shows its base colour with an accent stripe, its name below.
     const presetButtons = Object.keys(PRESETS).map((id) => {
@@ -1222,12 +1239,9 @@
         el("span", { class: "void-preset-name", textContent: PRESET_NAMES[id] }),
       );
     });
-    const presetRow = el(
-      "div",
-      { class: "void-preset-row" },
-      el("span", { class: "void-label", textContent: "Preset" }),
-      el("div", { class: "void-presets", role: "radiogroup", "aria-label": "Preset" }, ...presetButtons),
-    );
+    const presetGrid = el("div", { class: "void-presets", role: "radiogroup", "aria-label": "Preset" }, ...presetButtons);
+    arrowKeys(presetGrid, presetButtons);
+    const presetRow = el("div", { class: "void-preset-row" }, el("span", { class: "void-label", textContent: "Preset" }), presetGrid);
     controls.push({ sync: () => Object.keys(PRESETS).forEach((id, i) => presetButtons[i].setAttribute("aria-checked", String(draft.preset === id))) });
 
     // Which colour the picker edits (#105): two boxes in the colours they stand for. The accent
@@ -1251,8 +1265,7 @@
       ),
     );
     const targetRow = el("div", { class: "void-targets", role: "radiogroup", "aria-label": "Colour to edit" }, ...targetButtons);
-    const accentInUse = () =>
-      draft.accentSource === "custom" ? draft.accentColour : draft.accentSource === "off" ? SPOTIFY_GREEN : state.accent?.hex || draft.accentColour;
+    arrowKeys(targetRow, targetButtons);
     controls.push({
       sync: () => {
         targetButtons.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.target === pickerTarget)));
