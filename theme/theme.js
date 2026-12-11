@@ -2650,7 +2650,9 @@
     // #89: nothing in the right sidebar paints a solid square in the base colour (collapsed Now
     // Playing's faux main-view end showed as a dark strip on hover)
     const base = resolveColour("var(--void-base)");
-    const solid = [...document.querySelectorAll(".Root__right-sidebar *")].filter((e) => cs(e).backgroundColor === base && e.getClientRects().length);
+    // Headers with a copy of the picture (#93) have the base colour as their bottom layer, under
+    // the picture and the panel colour: not a solid piece
+    const solid = [...document.querySelectorAll(".Root__right-sidebar *")].filter((e) => cs(e).backgroundColor === base && e.getClientRects().length && !e.matches(BACKDROP_HEADERS));
     check("right sidebar paints no solid base-colour pieces", solid.length === 0, solid.slice(0, 3).map((e) => `${describe(e)} ${Math.round(e.getBoundingClientRect().width)}×${Math.round(e.getBoundingClientRect().height)}`));
     // #89: the right sidebar's colour on its inner box: the sidebar's size when open, out to the
     // window's edge when collapsed (where the strip's content ends)
