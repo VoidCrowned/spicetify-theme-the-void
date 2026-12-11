@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.7.17";
+  const VERSION = "1.7.18";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -2531,7 +2531,7 @@
     {
       const textButtons = [
         ...document.querySelectorAll(
-          '[data-encore-id="chip"], :not([aria-label]) > [class*="-button-primary__inner"], .ReactModalPortal [data-encore-id="buttonPrimary"]:not([data-is-icon-only]) > [class*="-button-primary__inner"], [class*="-button-primary__inner"].encore-negative-set, [class*="-button-primary__inner"][class*="-button--"], [data-encore-id="buttonSecondary"]:not([aria-label]), .ReactModalPortal [data-encore-id="buttonTertiary"]:not([aria-label]), .void-button, .void-seg button, .marketplace-tabBar-headerItemLink, [class*="button-module__button___"][class*="_marketplace"]:not([class*="circle"])'
+          '[data-encore-id="chip"], :not([aria-label]) > [class*="-button-primary__inner"], .ReactModalPortal [data-encore-id="buttonPrimary"]:not([data-is-icon-only]) > [class*="-button-primary__inner"], [class*="-button-primary__inner"].encore-negative-set, [class*="-button-primary__inner"][class*="-button--"], [data-encore-id="buttonSecondary"]:not([aria-label]), .ReactModalPortal [data-encore-id="buttonTertiary"]:not([aria-label]), .void-button, .void-seg button, .marketplace-tabBar-headerItemLink, [class*="button-module__button___"][class*="_marketplace"]:not([class*="circle"]), .hoL3XVhjiRp6WjlHfhO4'
         ),
       ].filter((b) => b.getClientRects().length && b.textContent.trim());
       const shape = (b) => {
@@ -2570,6 +2570,11 @@
     // see-through panels its picture copy is checked with the other headers below)
     const panelHead = document.querySelector(".Root__right-sidebar .main-nowPlayingView-headerContainer");
     if (panelHead && settings.panels === "solid") check("sidebar header in the sticky colour", cs(panelHead).backgroundColor === resolveColour("var(--void-sticky)"), cs(panelHead).backgroundColor, panelHead);
+    // #97: Switch to video in the soft style: the accent at 15 % at rest
+    const videoSwitch = document.querySelector(".hoL3XVhjiRp6WjlHfhO4");
+    if (videoSwitch && a.hex && !videoSwitch.matches(":hover, :active"))
+      check("Switch to video is the accent at 15 % at rest", isAccentAt(cs(videoSwitch).backgroundColor, a.hex, 0.15), cs(videoSwitch).backgroundColor, videoSwitch);
+    if (videoSwitch) check("Switch to video fades its colour like the other buttons", /background-color/.test(cs(videoSwitch).transitionProperty), cs(videoSwitch).transitionProperty, videoSwitch);
     // #95: the Queue's scrollbar starts below its header, not behind it
     const sideBar = panelHead?.parentElement?.querySelector(":scope > .main-nowPlayingView-mainContainer > .os-scrollbar-vertical");
     if (sideBar) {
