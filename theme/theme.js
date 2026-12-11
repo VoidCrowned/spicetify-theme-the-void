@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.7.18";
+  const VERSION = "1.7.19";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -2570,6 +2570,26 @@
     // see-through panels its picture copy is checked with the other headers below)
     const panelHead = document.querySelector(".Root__right-sidebar .main-nowPlayingView-headerContainer");
     if (panelHead && settings.panels === "solid") check("sidebar header in the sticky colour", cs(panelHead).backgroundColor === resolveColour("var(--void-sticky)"), cs(panelHead).backgroundColor, panelHead);
+    // #99: play buttons (the bright-accent colour set) keep their lighter hover colour inside
+    // the panels, whose own hover colour is set on every colour set
+    {
+      const want = resolveColour("color-mix(in srgb, var(--spice-button) 85%, #ffffff)");
+      const off = [".Root__main-view", ".Root__nav-bar", ".Root__right-sidebar"].flatMap((sel) => {
+        const host = document.querySelector(sel);
+        if (!host) return [];
+        const set = document.createElement("div");
+        set.className = "encore-bright-accent-set";
+        set.hidden = true;
+        const probe = document.createElement("div");
+        probe.style.backgroundColor = "var(--background-highlight)";
+        set.append(probe);
+        host.append(set);
+        const got = cs(probe).backgroundColor;
+        set.remove();
+        return got === want ? [] : [`${sel} ${got}`];
+      });
+      check("play buttons hover lighter in every panel", off.length === 0, off.length ? off : want);
+    }
     // #97: Switch to video in the soft style: the accent at 15 % at rest
     const videoSwitch = document.querySelector(".hoL3XVhjiRp6WjlHfhO4");
     if (videoSwitch && a.hex && !videoSwitch.matches(":hover, :active"))
