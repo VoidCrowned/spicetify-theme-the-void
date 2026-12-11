@@ -833,12 +833,22 @@
 
   async function updateAccent(loadedBg) {
     const token = ++accentToken;
-    const want = settings.accentSource;
+    const found = await findAccent(settings, loadedBg);
+    if (token !== accentToken) return;
+    state.accent = { source: settings.accentSource, ...found };
+    // An open settings window keeps previewing its draft accent (a new song refreshes too)
+    setRootVars(accentVars((modal.open && modal.previewAccent()) || found.hex));
+  }
+
+  // Settings (saved or a draft) and their loaded background → the accent: { hex (made readable
+  // on the base colour when found), raw, how }
+  async function findAccent(s, loadedBg) {
+    const want = s.accentSource;
     let found = null;
     if (want === "off") {
       found = { hex: SPOTIFY_GREEN, how: "off (Spotify green)" };
     } else if (want === "custom") {
-      found = { hex: settings.accentColour, how: "custom" };
+      found = { hex: s.accentColour, how: "custom" };
     } else if (want === "background" && loadedBg) {
       const hex = loadedBg.readable ? pixelAccent(loadedBg.img) : null;
       if (hex) found = { hex, how: "background pixels" };
@@ -847,12 +857,9 @@
       found = await coverAccent();
       if (found && want === "background") found.how += " (background image not readable or off)";
     }
-    if (!found) found = { hex: settings.accentColour, how: "custom (fallback)" };
-    if (token !== accentToken) return;
-    const hex = want === "custom" || want === "off" ? found.hex : ensureReadable(found.hex, settings.baseColour);
-    state.accent = { source: want, how: found.how, raw: found.hex, hex };
-    // An open settings window keeps previewing its draft accent (a new song refreshes too)
-    setRootVars(accentVars(modal.open && modal.previewAccent() || hex));
+    if (!found) found = { hex: s.accentColour, how: "custom (fallback)" };
+    const hex = want === "custom" || want === "off" ? found.hex : ensureReadable(found.hex, s.baseColour);
+    return { how: found.how, raw: found.hex, hex };
   }
 
   // Everything on :root that follows the accent
@@ -1054,10 +1061,9 @@
     // base colour, whichever of the two boxes above it is selected (#105); an accent edit makes
     // the accent Custom. `pickerHsv` is kept apart so the hue survives greys.
     let pickerTarget = "accent";
-    // The accent in use: Spotify's green when Off, the found one for cover/background (the
-    // applied one; a source picked without Apply shows once applied)
-    const accentInUse = () =>
-      draft.accentSource === "custom" ? draft.accentColour : draft.accentSource === "off" ? SPOTIFY_GREEN : state.accent?.hex || draft.accentColour;
+    // The accent in use: Spotify's green when Off, the one found for the draft's cover or
+    // background (#107; the applied one until it is found)
+    const accentInUse = () => modal.previewAccent() || state.accent?.hex || draft.accentColour;
     const targetColour = () => (pickerTarget === "base" ? draft.baseColour : accentInUse());
     let pickerHsv = hexToHsv(draft.accentColour);
     const field = (attrs) => el("input", { class: "void-input void-pick-field", type: "text", spellcheck: false, autocomplete: "off", ...attrs });
@@ -1380,6 +1386,8 @@
       syncAll();
     });
 
+    const buttonRow = el("div", { class: "void-buttons" }, testButton, ...(isDeveloperMode() ? [auditButton] : []), resetButton, applyButton);
+
     const panelOpacityRow = slider("Panel opacity", "panelOpacity", " %");
     const panelOpacityControl = controls[controls.length - 1];
 
@@ -1433,28 +1441,73 @@
           ),
         ),
       ),
-      el("div", { class: "void-buttons" }, testButton, ...(isDeveloperMode() ? [auditButton] : []), resetButton, applyButton),
+      buttonRow,
     );
 
     function syncAll() {
       controls.forEach((c) => c.sync());
-      // #60, #105: a custom or Off accent and the base colour preview in the whole app behind
-      // the window straight away; Apply keeps them, closing without Apply puts the saved ones back.
-      // A cover or background accent shows once applied (it has to be found first).
+      // #60, #105, #107: the draft's accent and base colour preview in the whole app behind the
+      // window straight away (a cover or background accent once it is found); Apply keeps them,
+      // closing without Apply puts the saved ones back.
+      findDraftAccent();
       setRootVars(accentVars(modal.previewAccent() || state.accent?.hex || SPOTIFY_GREEN));
       setRootVars(baseVars(draft.baseColour));
       panelOpacityControl.input.disabled = panelOpacityControl.number.disabled = draft.panels === "solid";
       applyButton.disabled = JSON.stringify(validateSettings(draft)) === JSON.stringify(settings);
     }
 
+    // The accent found for the draft's cover or background source (#107), keyed by what it
+    // depends on, so it is looked for again only when one of those changes or the song does
+    let draftFound = { key: null, hex: null };
+    const draftFoundKey = () => (["cover", "background"].includes(draft.accentSource) ? [draft.accentSource, draft.bgSource, draft.bgUrl, draft.baseColour, Spicetify.Player?.data?.item?.uri].join("|") : null);
+    async function findDraftAccent() {
+      const key = draftFoundKey();
+      if (!key || key === draftFound.key) return;
+      draftFound = { key, hex: null };
+      const url = draft.accentSource !== "background" ? null : draft.bgSource === "custom" ? draft.bgUrl || null : draft.bgSource === "cover" ? currentCoverUrl() : null;
+      let loaded = null;
+      try {
+        if (url) loaded = await loadBgImage(url);
+      } catch {
+        // unreadable: findAccent falls back to the cover, as when applied
+      }
+      const found = await findAccent(draft, loaded);
+      if (draftFound.key !== key || !modal.open) return; // the draft changed meanwhile, or the window closed
+      draftFound.hex = found.hex;
+      syncAll();
+    }
+
+    // The button bar sits below the scrolling part, like the header above it (#107)
+    function pinButtons() {
+      let scroller = content.parentElement;
+      while (scroller && !scroller.matches(".GenericModal") && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+      if (!scroller || scroller.matches(".GenericModal")) return; // nothing scrolls: the bar stays where it is
+      const st = getComputedStyle(scroller);
+      buttonRow.style.paddingLeft = st.paddingLeft;
+      buttonRow.style.paddingRight = st.paddingRight;
+      buttonRow.classList.add("void-buttons-footer");
+      scroller.classList.add("void-settings-scroll");
+      scroller.parentElement.classList.add("void-settings-frame");
+      scroller.after(buttonRow);
+    }
+
     Spicetify.PopupModal.display({ title: "The Void settings", content, isLarge: false });
+    pinButtons();
     fitTestButton(2); // in the page now, so the labels can be measured
     // #89: Reset as wide as "Confirm reset", so arming it doesn't move the other buttons
     resetButton.style.minWidth = `${Math.ceil(widestLabel(resetButton, RESET_LABELS))}px`;
     modal.open = true;
     modal.previewAccent = () =>
-      draft.accentSource === "custom" ? normaliseHex(draft.accentColour) : draft.accentSource === "off" ? SPOTIFY_GREEN : null;
-    modal.onRefresh = drawPreview; // a new song changes the album-cover preview
+      draft.accentSource === "custom"
+        ? normaliseHex(draft.accentColour)
+        : draft.accentSource === "off"
+          ? SPOTIFY_GREEN
+          : (draftFound.key === draftFoundKey() && draftFound.hex) || null;
+    // A new song changes the album-cover preview and a cover accent
+    modal.onRefresh = () => {
+      drawPreview();
+      syncAll();
+    };
     syncAll();
     drawPreview();
     // PopupModal has no close callback: notice when our content leaves the page (the draft is dropped).
@@ -1466,6 +1519,9 @@
         if (state.accent?.hex) setRootVars(accentVars(state.accent.hex));
         modal.onRefresh = () => {};
         modal.previewAccent = () => null;
+        // Spicetify may reuse the window for another popup: take the bar and its classes away
+        buttonRow.remove();
+        document.querySelectorAll(".void-settings-frame, .void-settings-scroll").forEach((e) => e.classList.remove("void-settings-frame", "void-settings-scroll"));
         clearTimeout(copiedTimer);
         clearInterval(watcher);
       }
@@ -2272,15 +2328,17 @@
     if (buttonRow) {
       const hasAudit = [...buttonRow.children].some((b) => b.textContent === "Audit in 5 s");
       check("Audit in 5 s only in developer mode", hasAudit === isDeveloperMode(), `developer mode ${isDeveloperMode() ? "on" : "off"}, button ${hasAudit ? "shown" : "hidden"}`);
-      // #107: the button bar sticks to the bottom of the window, opaque, so Apply needs no scrolling
-      const scroller = [...(buttonRow.closest(".GenericModal")?.querySelectorAll("*") || [])].find((e) => e.contains(buttonRow) && e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(cs(e).overflowY));
-      const barBottom = Math.round(buttonRow.getBoundingClientRect().bottom);
-      const viewBottom = scroller ? Math.round(scroller.getBoundingClientRect().bottom) : barBottom;
-      const alpha = parseCssColour(cs(buttonRow).backgroundColor)?.[3] ?? 1;
+      // #107: the button bar sits below the scrolling part, like the header: nothing scrolls
+      // behind it, and it is inside the window and on screen
+      const dialog = buttonRow.closest(".GenericModal");
+      let inScroller = null;
+      for (let e = buttonRow.parentElement; e && e !== dialog; e = e.parentElement) if (/auto|scroll/.test(cs(e).overflowY)) inScroller = e;
+      const bar = buttonRow.getBoundingClientRect();
+      const box = dialog?.getBoundingClientRect();
       check(
-        "settings buttons stick to the bottom, opaque",
-        cs(buttonRow).position === "sticky" && barBottom <= viewBottom + 1 && alpha >= 0.95,
-        `${cs(buttonRow).position}, bottom ${barBottom} px of ${viewBottom} px${scroller ? "" : " (window doesn't scroll)"}, background ${cs(buttonRow).backgroundColor}`,
+        "settings buttons below the scrolling part, in view",
+        !inScroller && !!box && bar.bottom <= Math.min(box.bottom, innerHeight) + 1 && bar.top >= box.top,
+        `${inScroller ? `inside ${describe(inScroller)}` : "outside the scroll area"}, bar ${Math.round(bar.top)}–${Math.round(bar.bottom)} px, window ${box ? `${Math.round(box.top)}–${Math.round(box.bottom)}` : "?"} px, screen ${innerHeight} px`,
         buttonRow,
       );
     }

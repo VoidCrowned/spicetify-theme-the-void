@@ -920,18 +920,36 @@ main .xCEkyVpabf3oVGmFQVej::after,
   color: #f5f5f5;
 }
 
-/* Self-test and Audit in 5 s (left), Reset (middle), Apply (right). Sticks to the bottom of
-   the window like its header (#107), in the window's colour laid twice, so nothing scrolling
-   under it shows through. */
+/* Self-test and Audit in 5 s (left), Reset (middle), Apply (right) */
 .void-buttons {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
   display: flex;
   gap: 10px;
   justify-content: space-between;
-  padding: 8px 0;
-  background: linear-gradient(var(--void-elevated), var(--void-elevated)), var(--void-elevated);
+  margin-top: 8px;
+}
+
+/* #107: the bar is moved below the window's scrolling part (theme.js sets its side padding to
+   the scrolling part's), so it stays put like the header and nothing scrolls behind it. The
+   frame lays out header, scrolling part and bar in a column inside the window's height. */
+.void-settings-frame {
+  display: flex !important;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.void-settings-frame > * {
+  flex: none;
+}
+
+.void-settings-frame > .void-settings-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.void-buttons.void-buttons-footer {
+  margin-top: 0;
+  padding-top: 12px;
+  padding-bottom: 16px;
 }
 
 /* Custom accent colour picker (#85, layout from Gradient Bars): saturation/brightness square
