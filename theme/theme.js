@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.7.15";
+  const VERSION = "1.7.16";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -714,7 +714,7 @@
   // Each header's copy is shifted by its place on screen, so it lines up with the canvas (#89).
   // The headers don't move while scrolling (stuck or fixed); they are placed again when the
   // layout changes: refresh (window size, settings), page change, panel size.
-  const BACKDROP_HEADERS = ".marketplace-header, .main-home-filterChipsSection, .main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4";
+  const BACKDROP_HEADERS = ".marketplace-header, .main-home-filterChipsSection, .Root__right-sidebar .main-nowPlayingView-headerContainer";
   // Where a header sits on screen; a sticky one where it sticks (its scroll area's top plus its
   // `top`), even while the page is still at the top and it hasn't stuck yet.
   function backdropPlace(e) {
@@ -2566,9 +2566,10 @@
         .filter((s) => cs(s).backgroundColor !== "rgba(0, 0, 0, 0)" || cs(s).borderTopLeftRadius !== "6px");
       check("Spotify's dropdowns are clear rounded boxes at rest", odd.length === 0, odd.slice(0, 3).map((s) => `${describe(s)} ${cs(s).backgroundColor}, ${cs(s).borderTopLeftRadius}`));
     }
-    // #68: the Queue / Recently played header, once the list is scrolled, in the sticky colour
-    const panelHead = document.querySelector(".Root__right-sidebar .main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4");
-    if (panelHead) check("sidebar header in the sticky colour once scrolled", cs(panelHead).backgroundColor === resolveColour("var(--void-sticky)"), cs(panelHead).backgroundColor, panelHead);
+    // #68, #93: the Queue / Recently played header in the sticky colour, scrolled or not (with
+    // see-through panels its picture copy is checked with the other headers below)
+    const panelHead = document.querySelector(".Root__right-sidebar .main-nowPlayingView-headerContainer");
+    if (panelHead && settings.panels === "solid") check("sidebar header in the sticky colour", cs(panelHead).backgroundColor === resolveColour("var(--void-sticky)"), cs(panelHead).backgroundColor, panelHead);
     // #68: home button, profile picture and search bar 32 px tall like the other top-bar buttons
     const tall = [".Root__globalNav .main-globalNav-navLink", ".main-userWidget-box", ".main-globalNav-searchInputContainer .main-topBar-searchBar"]
       .map((sel) => document.querySelector(sel))

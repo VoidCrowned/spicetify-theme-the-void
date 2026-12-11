@@ -2077,10 +2077,11 @@ generic-modal .GenericModal {
 }
 
 /* ---------- Right sidebar header and top bar (#68) ---------- */
-/* Queue and Recently played: the panel header (tabs and ×) is see-through, so rows scrolled
-   under it showed through. Once the list is scrolled (Spotify adds its shadow class), it takes
-   the sticky colour like the main view's headers. */
-.main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4 {
+/* Queue and Recently played: the panel header (tabs and ×) takes the sticky colour like the
+   main view's headers (with the background on: a copy of the picture, below). Always, not only
+   once the list is scrolled (Spotify's shadow class): each toggle painted the copy again, and
+   the solid colour under it flashed for a frame (#93). */
+.Root__right-sidebar .main-nowPlayingView-headerContainer {
   background-color: var(--void-sticky) !important;
 }
 
@@ -2118,7 +2119,7 @@ body:not(.void-solid) .main-topBar-overlay {
    like), so it survives Spotify rebuilding the header.
    --void-backdrop-under: the base colour while the background is off, the sticky colour when
    the picture can't be copied. The self-test checks that each copy lines up. */
-body:not(.void-solid) :is(.marketplace-header, .main-home-filterChipsSection, .main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4) {
+body:not(.void-solid) :is(.marketplace-header, .main-home-filterChipsSection, .Root__right-sidebar .main-nowPlayingView-headerContainer) {
   background: linear-gradient(var(--void-panel), var(--void-panel)), var(--void-backdrop, none) var(--void-backdrop-at, 0 0) / 100vw 100vh no-repeat, var(--void-backdrop-under, var(--void-sticky)) !important;
 }
 
@@ -2131,7 +2132,7 @@ body:not(.void-solid) :is(.marketplace-header, .main-home-filterChipsSection, .m
   --void-backdrop-at: calc(-1 * var(--void-chips-x, 0px)) calc(-1 * var(--void-chips-y, 0px));
 }
 
-.main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4 {
+.Root__right-sidebar .main-nowPlayingView-headerContainer {
   --void-backdrop-at: calc(-1 * var(--void-right-x, 0px)) calc(-1 * var(--void-right-y, 0px));
 }
 
@@ -2139,6 +2140,12 @@ body:not(.void-solid) :is(.marketplace-header, .main-home-filterChipsSection, .m
    from the artwork (inline, e.g. dark red); they keep The Void's card colour (#44, #89). */
 .Root__right-sidebar .main-nowPlayingView-section {
   background-color: var(--void-card) !important;
+}
+
+/* Concert date tiles (On tour; Spotify 1.3.x hashed name, <time>): the accent at 10 % like
+   tags (Spotify: --background-base, the solid base colour in Now Playing's cards; #93). */
+time.x4f6dlZY4n_hLLJB5VWq {
+  background: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
 }
 
 /* Now Playing's title bar sits above its scroll area, like Your Library's header: nothing
@@ -2150,7 +2157,7 @@ body:not(.void-solid) .main-nowPlayingView-headerContainerV2 {
 /* Their top corners follow the panel's rounded corners, and none casts Spotify's black shadow;
    neither does Your Library's header (#89). */
 .main-nowPlayingView-headerContainerV2,
-.main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4 {
+.Root__right-sidebar .main-nowPlayingView-headerContainer {
   border-radius: var(--void-radius) var(--void-radius) 0 0;
 }
 
