@@ -1458,8 +1458,8 @@ button[data-testid^="overflow-button-"]:hover {
   background-color: var(--spice-button-active) !important;
 }
 
-/* Settings (#50): toggles dark see-through when off and in the accent when on; the zoom
-   switch's track dark see-through (Spotify: greys). */
+/* Settings (#50): toggles dark see-through when off and in the accent when on (Spotify:
+   greys). */
 .x-toggle-indicatorWrapper {
   background-color: rgba(var(--void-base-rgb), 0.35) !important;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
@@ -1470,8 +1470,139 @@ button[data-testid^="overflow-button-"]:hover {
   box-shadow: none;
 }
 
+/* Zoom (#91): Spotify paints the container, each radio (a label and the div inside it) and
+   each circle with --background-highlight, one opaque grey, so the radios hide the line
+   that runs through the group. Here that colour is the accent at 10 %, see-through: it
+   stacked into a box behind every circle, and the line showed through. The radios and
+   circles are clear; a faint line (like Spotify's --decorative-subdued) runs only between
+   the circles, 4 px off each one. The selected circle is the ring with an accent dot. */
+.x-settings-zoomRadioWrapper,
+.x-settings-zoomRadioCircle {
+  background: transparent !important;
+}
+
+.x-settings-zoomRadioCircle::before {
+  background-color: var(--spice-button) !important;
+}
+
+.x-settings-zoomRadioGroup {
+  /* 100cqi below: the group's width */
+  container-type: inline-size;
+}
+
 .x-settings-zoomRadioGroup::before {
-  background-color: rgba(var(--void-base-rgb), 0.35) !important;
+  display: none;
+}
+
+/* Radios are 3ch wide and spread out (space-between), seven of them: circle centres are
+   (100cqi - 3ch) / 6 apart; a segment leaves out the circle (18 px) and 4 px either side. */
+.x-settings-zoomRadioGroup > .x-settings-zoomRadioWrapper:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-start: calc(50% + 13px);
+  inline-size: calc((100cqi - 3ch) / 6 - 26px);
+  block-size: 1px;
+  background-color: rgba(255, 255, 255, 0.1);
+  pointer-events: none;
+}
+
+/* Spotify's dropdowns (#91: Language, Equaliser presets, Output device, Standard/Minimised)
+   are native <select>s: their list was the system's popup, which CSS can't style (white,
+   then dark; as wide as its longest option). With base-select the list is part of the page:
+   styled like Marketplace's sort box and its menu (.Dropdown-control, .Dropdown-menu),
+   clear at rest, the accent at 15 % on hover and 30 % while open; the list as wide as its
+   button, rows hover in the accent at 10 %, the chosen one at 30 %
+   (Spotify: near-black box with grey text, 4 px corners). */
+.main-dropDown-dropDown,
+.main-dropDown-dropDown::picker(select) {
+  appearance: base-select;
+}
+
+.main-dropDown-dropDown {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 12px 0 16px !important;
+  border: 0 !important;
+  border-radius: var(--void-control-radius) !important;
+  background-color: transparent !important;
+  color: var(--spice-text) !important;
+  font-weight: 700 !important;
+  transition: background-color 0.15s ease;
+}
+
+.main-dropDown-dropDown:hover:not(:disabled) {
+  background-color: var(--void-soft-hover) !important;
+}
+
+.main-dropDown-dropDown:open {
+  background-color: var(--void-soft-active) !important;
+}
+
+.main-dropDown-dropDown:disabled {
+  color: var(--spice-subtext) !important;
+  opacity: 0.6;
+}
+
+.main-dropDown-dropDown::picker-icon {
+  color: var(--spice-text);
+  transition: transform 0.15s ease;
+}
+
+.main-dropDown-dropDown:open::picker-icon {
+  transform: rotate(180deg);
+}
+
+.main-dropDown-dropDown::picker(select) {
+  inline-size: anchor-size(inline);
+  min-inline-size: 0;
+  max-block-size: min(60vh, 420px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0 0 var(--void-radius) var(--void-radius);
+  background-color: var(--void-elevated);
+  color: var(--spice-text);
+  box-shadow: var(--void-shadow);
+  scrollbar-color: color-mix(in srgb, var(--spice-button) 30%, transparent) transparent;
+  scrollbar-width: thin;
+}
+
+.main-dropDown-dropDown option {
+  padding: 8px 16px;
+  color: var(--spice-text);
+  font-weight: 400;
+  white-space: normal;
+  background-color: transparent;
+}
+
+.main-dropDown-dropDown option:is(:hover, :focus-visible) {
+  background-color: color-mix(in srgb, var(--spice-button) 10%, transparent);
+  outline: none;
+}
+
+.main-dropDown-dropDown option:checked {
+  background-color: color-mix(in srgb, var(--spice-button) 30%, transparent);
+}
+
+.main-dropDown-dropDown option::checkmark {
+  display: none;
+}
+
+/* Without base-select the system draws the list: at least dark from the start. */
+@supports not (appearance: base-select) {
+  .main-dropDown-dropDown {
+    color-scheme: dark;
+  }
+
+  .main-dropDown-dropDown option {
+    background-color: var(--spice-main);
+    color: var(--spice-text);
+  }
 }
 
 /* Tinted boxes in the main view (#50: the top search result card): The Void's card colour,

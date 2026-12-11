@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.7.14";
+  const VERSION = "1.7.15";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -2545,6 +2545,26 @@
         check("buttons are rounded boxes, not pills", pills.length === 0, pills.slice(0, 3).map((x) => `${describe(x.b)} ${x.radius}px on ${x.h}px`));
         check("text buttons at most 36 px tall", big.length === 0, big.slice(0, 3).map((x) => `${describe(x.b)} ${x.h}px`));
       }
+    }
+    // #91, on Spotify's settings page when it is open: zoom radios clear, the line only
+    // between the circles; dropdowns with a styleable list, clear at rest, rounded boxes
+    const zoomGroup = document.querySelector(".x-settings-zoomRadioGroup");
+    if (zoomGroup) {
+      const radios = [...zoomGroup.children].filter((e) => e.matches(".x-settings-zoomRadioWrapper"));
+      const filled = [...zoomGroup.querySelectorAll(".x-settings-zoomRadioWrapper, .x-settings-zoomRadioCircle")].filter((e) => cs(e).backgroundColor !== "rgba(0, 0, 0, 0)");
+      check("zoom radios have no box behind them", filled.length === 0, filled.slice(0, 3).map((e) => `${describe(e)} ${cs(e).backgroundColor}`));
+      const segments = radios.filter((r) => getComputedStyle(r, "::after").content !== "none");
+      const lineGone = getComputedStyle(zoomGroup, "::before").display === "none";
+      check("zoom line only between the circles", lineGone && radios.length === 7 && segments.length === 6, `${radios.length} radios, ${segments.length} segments, full line ${lineGone ? "gone" : "shown"}`, zoomGroup);
+    }
+    const selects = [...document.querySelectorAll("select.main-dropDown-dropDown")].filter((s) => s.getClientRects().length);
+    if (selects.length) {
+      const native = CSS.supports("appearance", "base-select") ? selects.filter((s) => cs(s).appearance !== "base-select") : selects;
+      check("Spotify's dropdowns open a themed list (base-select)", native.length === 0, native.length ? `${native.length} of ${selects.length} native${CSS.supports("appearance", "base-select") ? "" : ": base-select not supported"}` : `${selects.length} dropdowns`);
+      const odd = selects
+        .filter((s) => !s.matches(":hover, :disabled") && !(CSS.supports("selector(:open)") && s.matches(":open")))
+        .filter((s) => cs(s).backgroundColor !== "rgba(0, 0, 0, 0)" || cs(s).borderTopLeftRadius !== "6px");
+      check("Spotify's dropdowns are clear rounded boxes at rest", odd.length === 0, odd.slice(0, 3).map((s) => `${describe(s)} ${cs(s).backgroundColor}, ${cs(s).borderTopLeftRadius}`));
     }
     // #68: the Queue / Recently played header, once the list is scrolled, in the sticky colour
     const panelHead = document.querySelector(".Root__right-sidebar .main-nowPlayingView-headerContainer.KUVZt1zexrM6Da3wfIu4");
