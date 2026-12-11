@@ -104,8 +104,11 @@ body.void-bg-off .void-bg {
   --essential-bright-accent: var(--spice-button);
 }
 
+/* The panels' own hover and press colours (the accent at 10 % and 30 %, below) are set on every
+   colour set inside them and would reach this one too: the play buttons faded on hover (#99). */
 .encore-dark-theme .encore-bright-accent-set,
-.encore-bright-accent-set {
+.encore-bright-accent-set,
+:is(.Root__nav-bar, .Root__right-sidebar, .Root__main-view) [class*="encore-"][class*="-set"].encore-bright-accent-set {
   --background-base: var(--spice-button) !important;
   --background-highlight: color-mix(in srgb, var(--spice-button) 85%, #ffffff) !important;
   --background-press: color-mix(in srgb, var(--spice-button) 85%, #000000) !important;
