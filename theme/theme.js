@@ -1482,14 +1482,25 @@
       let scroller = content.parentElement;
       while (scroller && !scroller.matches(".GenericModal") && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
       if (!scroller || scroller.matches(".GenericModal")) return; // nothing scrolls: the bar stays where it is
-      const st = getComputedStyle(scroller);
-      buttonRow.style.paddingLeft = st.paddingLeft;
-      buttonRow.style.paddingRight = st.paddingRight;
-      buttonRow.classList.add("void-buttons-footer");
-      scroller.classList.add("void-settings-scroll");
+      scroller.classList.add("void-settings-scroll"); // reserves the scrollbar's room (user.css)
       scroller.parentElement.classList.add("void-settings-frame");
       scroller.after(buttonRow);
+      const st = getComputedStyle(scroller);
+      // The bar lines up with the content: the same side padding, plus the scrollbar's room
+      const gutter = scroller.offsetWidth - scroller.clientWidth - (parseFloat(st.borderLeftWidth) || 0) - (parseFloat(st.borderRightWidth) || 0);
+      buttonRow.style.paddingLeft = st.paddingLeft;
+      buttonRow.style.paddingRight = `${(parseFloat(st.paddingRight) || 0) + gutter}px`;
+      buttonRow.classList.add("void-buttons-footer");
+      // The scrolling part keeps the height it has with the picker hidden, so showing the picker
+      // adds a scrollbar instead of growing the window (a small screen still shrinks it)
+      const wasHidden = picker.hidden;
+      picker.hidden = true;
+      const padY = st.boxSizing === "border-box" ? 0 : (parseFloat(st.paddingTop) || 0) + (parseFloat(st.paddingBottom) || 0);
+      scroller.style.height = `${scroller.scrollHeight - padY}px`;
+      picker.hidden = wasHidden;
+      pinned.scroller = scroller;
     }
+    const pinned = { scroller: null };
 
     Spicetify.PopupModal.display({ title: "The Void settings", content, isLarge: false });
     pinButtons();
@@ -1521,6 +1532,7 @@
         modal.previewAccent = () => null;
         // Spicetify may reuse the window for another popup: take the bar and its classes away
         buttonRow.remove();
+        pinned.scroller?.style.removeProperty("height");
         document.querySelectorAll(".void-settings-frame, .void-settings-scroll").forEach((e) => e.classList.remove("void-settings-frame", "void-settings-scroll"));
         clearTimeout(copiedTimer);
         clearInterval(watcher);
@@ -2325,6 +2337,7 @@
     }
     // #77: Audit in 5 s only in Spotify's developer mode
     const buttonRow = document.querySelector(".void-buttons");
+    const dialogOf = (e) => e.closest(".GenericModal");
     if (buttonRow) {
       const hasAudit = [...buttonRow.children].some((b) => b.textContent === "Audit in 5 s");
       check("Audit in 5 s only in developer mode", hasAudit === isDeveloperMode(), `developer mode ${isDeveloperMode() ? "on" : "off"}, button ${hasAudit ? "shown" : "hidden"}`);
@@ -2338,9 +2351,32 @@
           `${cs(buttonRow).fontSize} (settings ${cs(settingsBox).fontSize}), ${[...buttonRow.children].map((b) => Math.round(b.getBoundingClientRect().height)).join("/")} px tall`,
           buttonRow,
         );
+      // #107: showing or hiding the picker doesn't move or resize the window
+      const baseBox = document.querySelector('.void-settings .void-target[data-target="base"]');
+      const accentBox = document.querySelector('.void-settings .void-target[data-target="accent"]');
+      const pick = document.querySelector(".void-settings .void-picker");
+      if (dialogOf(buttonRow) && baseBox && accentBox && pick) {
+        const before = document.querySelector('.void-settings .void-target[aria-checked="true"]');
+        const focused = document.activeElement;
+        const rectOf = () => {
+          const r = dialogOf(buttonRow).getBoundingClientRect();
+          return [r.left, r.top, r.width, r.height].map(Math.round).join(",");
+        };
+        const sizes = {};
+        try {
+          for (const [name, box] of [["base", baseBox], ["accent", accentBox]]) {
+            box.click();
+            sizes[`${name} (picker ${pick.hidden ? "hidden" : "shown"})`] = rectOf();
+          }
+        } finally {
+          before?.click();
+          focused?.focus?.({ preventScroll: true });
+        }
+        check("window keeps its size when the picker shows or hides", new Set(Object.values(sizes)).size === 1, sizes, buttonRow);
+      }
       // #107: the button bar sits below the scrolling part, like the header: nothing scrolls
       // behind it, and it is inside the window and on screen
-      const dialog = buttonRow.closest(".GenericModal");
+      const dialog = dialogOf(buttonRow);
       let inScroller = null;
       for (let e = buttonRow.parentElement; e && e !== dialog; e = e.parentElement) if (/auto|scroll/.test(cs(e).overflowY)) inScroller = e;
       const bar = buttonRow.getBoundingClientRect();

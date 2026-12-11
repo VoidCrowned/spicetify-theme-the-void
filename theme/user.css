@@ -944,8 +944,9 @@ main .xCEkyVpabf3oVGmFQVej::after,
 }
 
 .void-settings-frame > .void-settings-scroll {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-height: 0;
+  scrollbar-gutter: stable; /* room for the scrollbar always, so it appearing moves nothing */
 }
 
 .void-buttons.void-buttons-footer {
