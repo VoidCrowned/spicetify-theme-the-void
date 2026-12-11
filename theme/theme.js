@@ -1858,7 +1858,7 @@
           const parts = [["", getComputedStyle(e)]];
           for (const p of ["::before", "::after"]) {
             const ps = getComputedStyle(e, p);
-            if (ps.content !== "none") parts.push([p, ps]);
+            if (ps.content !== "none" && ps.display !== "none") parts.push([p, ps]); // hidden layers paint nothing
           }
           for (const [part, st] of parts) {
             if (st.visibility === "hidden" || st.opacity === "0") continue;
