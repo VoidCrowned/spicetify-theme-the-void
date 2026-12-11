@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.7.20";
+  const VERSION = "1.7.21";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -715,9 +715,10 @@
   // The headers don't move while scrolling (stuck or fixed); they are placed again when the
   // layout changes: refresh (window size, settings), page change, panel size.
   const BACKDROP_HEADERS = ".marketplace-header, .main-home-filterChipsSection, .Root__right-sidebar .main-nowPlayingView-headerContainer, .WLAk85ZDVJOveF8S8x2S";
-  // Search results' filter row (Spotify 1.3.x hashed name, #101): the main view's scrollbar
-  // starts below it
+  // Search results' filter row (Spotify 1.3.x hashed name, #101) and Home's chip row (its
+  // background layer, #103): the main view's scrollbar starts below them
   const SEARCH_HEAD = ".Root__main-view .WLAk85ZDVJOveF8S8x2S";
+  const SCROLL_HEADS = `${SEARCH_HEAD}, .Root__main-view .main-home-filterChipsSection`;
   // Where a header sits on screen; a sticky one where it sticks (its scroll area's top plus its
   // `top`), even while the page is still at the top and it hasn't stuck yet.
   function backdropPlace(e) {
@@ -755,8 +756,8 @@
       const rr = row.getBoundingClientRect();
       put("tl", rr.left, h.top + (rr.top - header.getBoundingClientRect().top));
     }
-    const searchHead = document.querySelector(SEARCH_HEAD);
-    vars["--void-scroll-head-h"] = searchHead ? `${Math.round(searchHead.getBoundingClientRect().height)}px` : "0px";
+    const scrollHead = document.querySelector(SCROLL_HEADS);
+    vars["--void-scroll-head-h"] = scrollHead ? `${Math.round(scrollHead.getBoundingClientRect().height)}px` : "0px";
     setRootVars(vars);
   }
   let placeTimer = 0;
@@ -2610,6 +2611,20 @@
         check("search page scrollbar starts below the filter row", barTop >= headBottom - 1, `bar at ${barTop}, row ends at ${headBottom}`, mainBar);
       }
     }
+    // #103: Home's chip row is opaque from the start, sits at the top of the main view (where
+    // its picture copy is placed), and the scrollbar starts below it
+    const homeChips = document.querySelector(".Root__main-view .main-home-filterChipsSection");
+    if (homeChips && homeChips.getClientRects().length) {
+      const mainTop = Math.round(document.querySelector(".Root__main-view").getBoundingClientRect().top);
+      const chipsRect = homeChips.getBoundingClientRect();
+      check("Home chip row is opaque", cs(homeChips).opacity === "1", cs(homeChips).opacity, homeChips);
+      check("Home chip row sits at the top of the main view", Math.abs(Math.round(chipsRect.top) - mainTop) <= 1, `row at ${Math.round(chipsRect.top)}, main view at ${mainTop}, scrolled ${document.querySelector(".main-view-container__scroll-node [data-overlayscrollbars-viewport]")?.scrollTop}`, homeChips);
+      const mainBar = document.querySelector(".main-view-container__scroll-node > .os-scrollbar-vertical");
+      if (mainBar) {
+        const barTop = Math.round(mainBar.getBoundingClientRect().top);
+        check("Home scrollbar starts below the chip row", barTop >= Math.round(chipsRect.bottom) - 1, `bar at ${barTop}, row ends at ${Math.round(chipsRect.bottom)}`, mainBar);
+      }
+    }
     const homeShortcut = document.querySelector(".view-homeShortcutsGrid-shortcut");
     if (homeShortcut) check("Home shortcuts don't zoom on hover", !/transform|all/.test(cs(homeShortcut).transitionProperty), cs(homeShortcut).transitionProperty, homeShortcut);
     // #97: Switch to video in the soft style: the accent at 15 % at rest
@@ -2884,8 +2899,8 @@
     // hears of, and a long playlist draws its header seconds late: a check every second catches
     // those (a few measurements; :root only changes when a place does).
     S.Platform.History?.listen?.((loc) => {
-      // Leaving the search results: the scrollbar's offset goes at once, not after the measurement
-      if (!/^\/search\/./.test(loc?.pathname ?? loc?.location?.pathname ?? "")) setRootVars({ "--void-scroll-head-h": "0px" });
+      // Leaving the search results or Home: the scrollbar's offset goes at once, not after the measurement
+      if (!/^\/(search\/.|$)/.test(loc?.pathname ?? loc?.location?.pathname ?? "")) setRootVars({ "--void-scroll-head-h": "0px" });
       schedulePlaceBackdrops(300);
     });
     const panelsResized = new ResizeObserver(() => schedulePlaceBackdrops());

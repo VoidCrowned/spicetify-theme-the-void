@@ -1271,10 +1271,13 @@ body.void-solid {
   background-color: transparent !important;
 }
 
-/* The chip row's background layer: Spotify fades it in once the row sticks to the top. It
-   takes The Void's sticky colour, like the top bar above it (#31). */
+/* The chip row's background layer: Spotify fades it in with scrolling (opacity 0 at first).
+   It takes The Void's sticky colour, like the top bar above it (#31), and is always fully
+   opaque, like the search page's filter row (#103). */
 .main-home-filterChipsSection {
   background: var(--void-sticky) !important;
+  opacity: 1 !important;
+  transition: none !important;
 }
 
 /* Home shortcuts: dark see-through cards, 3 per row, the first 6 (like Hazy). */
@@ -2105,8 +2108,8 @@ body:not(.void-solid) .Root__main-view:has(> .main-topBar-container) {
 }
 
 /* The scrollbar starts below the top bar too, instead of running up behind it; on the search
-   results page (no top bar) below the filter row, whose height theme.js keeps in
-   --void-scroll-head-h (#101). */
+   results page and Home (no top bar) below the filter or chip row, whose height theme.js keeps
+   in --void-scroll-head-h (#101, #103). */
 .main-view-container__scroll-node > .os-scrollbar-vertical {
   top: max(var(--void-topbar-h, 0px), var(--void-scroll-head-h, 0px)) !important;
 }
