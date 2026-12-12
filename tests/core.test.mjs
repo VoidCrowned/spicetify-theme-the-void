@@ -96,6 +96,10 @@ test("showsWhole / containRect: a square cover on a wide window is shown whole a
   assert.equal(core.showsWhole(640, 640, 1922 / 1050), true);
   assert.equal(core.showsWhole(1920, 1080, 1922 / 1050), false);
   assert.equal(core.showsWhole(1600, 1000, 1922 / 1050), false);
+  // A wide picture in a small, squarer window fills it: no bands above and below (#109)
+  assert.equal(core.showsWhole(1920, 1080, 887 / 764), false);
+  assert.equal(core.showsWhole(1920, 1080, 1107 / 900), false);
+  assert.equal(core.showsWhole(1920, 1080, 600 / 900), false);
   const r = core.containRect(640, 640, 1922, 1050);
   assert.deepEqual([r.w, r.h, r.y], [1050, 1050, 0]);
   assert.equal(r.x + r.w / 2, 961);

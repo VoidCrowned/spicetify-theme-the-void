@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.8.1";
+  const VERSION = "1.8.2";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -333,13 +333,13 @@
   // ---------- Drawing helpers ----------
   // Where to draw an image so it covers a cw×ch canvas, with `pad` extra on every side
   // (a blurred edge would otherwise fade to transparent).
-  // A picture whose shape is far from the window's (a square cover on a wide window: more than
-  // 15 % apart) is shown whole, centred at full height or width, over a blurred copy that
-  // fills the window (#89). A picture close to the window's shape just fills it.
+  // A picture much narrower than the window (a square cover on a wide window: more than 15 %
+  // apart) is shown whole, centred at full height, over a blurred copy that fills the window
+  // (#89). A wider picture always fills the window: shown whole, it left dark bands above and
+  // below the picture that cut across the panels in a small window (#109).
   const WHOLE_PICTURE_RATIO = 1.15;
   function showsWhole(iw, ih, windowAspect) {
-    const a = iw / ih;
-    return Math.max(a / windowAspect, windowAspect / a) > WHOLE_PICTURE_RATIO;
+    return windowAspect / (iw / ih) > WHOLE_PICTURE_RATIO;
   }
   function containRect(iw, ih, cw, ch) {
     const scale = Math.min(cw / iw, ch / ih);
@@ -2115,6 +2115,12 @@
       const shown = document.querySelectorAll("canvas.void-bg.void-bg-shown");
       check("background drawn", state.background.drawn, state.background);
       check("one background canvas shown", shown.length >= 1, shown.length);
+      const img = bg.loaded?.img;
+      if (img) {
+        const whole = showsWhole(img.naturalWidth, img.naturalHeight, innerWidth / innerHeight);
+        const bands = whole && img.naturalWidth / img.naturalHeight > innerWidth / innerHeight;
+        check("background has no bands above or below the picture", !bands, `${img.naturalWidth}x${img.naturalHeight} in ${innerWidth}x${innerHeight}`);
+      }
       for (const s of ["body", "#main", ".Root", ".Root__top-container"]) {
         const e = document.querySelector(s);
         if (e) check(`${s} is transparent`, cs(e).backgroundColor === "rgba(0, 0, 0, 0)", cs(e).backgroundColor, e);
