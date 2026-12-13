@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.8.6";
+  const VERSION = "1.8.7";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -525,6 +525,7 @@
   }
 
   const KEY = "void:settings"; // internal names keep the short "void" prefix
+  const PRESETS_OPEN_KEY = "void:presets-open"; // the settings window's preset grid open (#118)
   const THEME_FOLDER = "the-void"; // Spicetify Themes folder and current_theme
   const MAIN_SCROLL = [
     ".Root__main-view [data-overlayscrollbars-viewport]",
@@ -1274,10 +1275,37 @@
         el("span", { class: "void-preset-name", textContent: PRESET_NAMES[id] }),
       );
     });
-    const presetGrid = el("div", { class: "void-presets", role: "radiogroup", "aria-label": "Preset" }, ...presetButtons);
+    const presetGrid = el("div", { class: "void-presets", id: "void-presets", role: "radiogroup", "aria-label": "Preset" }, ...presetButtons);
     arrowKeys(presetGrid, presetButtons);
-    const presetRow = el("div", { class: "void-preset-row" }, el("span", { class: "void-label", textContent: "Preset" }), presetGrid);
-    controls.push({ sync: () => Object.keys(PRESETS).forEach((id, i) => presetButtons[i].setAttribute("aria-checked", String(draft.preset === id))) });
+    // #118: the grid collapses behind a header that shows the selected preset; collapsed by
+    // default, it stays open or closed the way it was left (only the window's own state).
+    const presetSwatch = el("span", { class: "void-preset-swatch" });
+    const presetName = el("span", { class: "void-preset-current" });
+    const presetToggle = el(
+      "button",
+      { type: "button", class: "void-preset-toggle", "aria-controls": "void-presets" },
+      el("span", { class: "void-label", textContent: "Preset" }),
+      presetSwatch,
+      presetName,
+      el("span", { class: "void-chevron", "aria-hidden": "true" }),
+    );
+    const setPresetsOpen = (open) => {
+      presetGrid.hidden = !open;
+      presetToggle.setAttribute("aria-expanded", String(open));
+      localStorage.setItem(PRESETS_OPEN_KEY, open ? "1" : "0");
+    };
+    presetToggle.addEventListener("click", () => setPresetsOpen(presetGrid.hidden));
+    setPresetsOpen(localStorage.getItem(PRESETS_OPEN_KEY) === "1");
+    const presetRow = el("div", { class: "void-preset-row" }, presetToggle, presetGrid);
+    controls.push({
+      sync: () => {
+        Object.keys(PRESETS).forEach((id, i) => presetButtons[i].setAttribute("aria-checked", String(draft.preset === id)));
+        const p = PRESETS[draft.preset];
+        presetSwatch.style.setProperty("--void-preset-base", p.baseColour);
+        presetSwatch.style.setProperty("--void-preset-accent", p.accentSource === "off" ? SPOTIFY_GREEN : p.accentColour);
+        presetName.textContent = PRESET_NAMES[draft.preset];
+      },
+    });
 
     // Which colour the picker edits (#105): two boxes in the colours they stand for. The accent
     // box shows the accent in use (Spotify's green when Off, the found one for cover/background).
@@ -1417,6 +1445,24 @@
       "div",
       { class: "void-settings" },
       presetRow,
+      // #118: Layout between the presets and the background settings
+      el("div", { class: "void-section", textContent: "Layout" }),
+      // Two short switches side by side
+      el(
+        "div",
+        { class: "void-pair" },
+        el("div", {}, ...switchRow("Hide now-playing sidebar", "hideNowPlaying", "Hides the sidebar strip Spotify leaves when it's closed.")),
+        el(
+          "div",
+          {},
+          ...switchRow(
+            "Transparent window controls",
+            "windowControls",
+            IS_WINDOWS ? "Brightens the strip behind the minimise, maximise and close buttons." : "Windows only.",
+          ),
+        ),
+      ),
+      el("div", { class: "void-section", textContent: "Background" }),
       preview,
       segmented("Background", "bgSource", [
         ["cover", "Album cover"],
@@ -1447,22 +1493,6 @@
       ]),
       targetRow,
       picker,
-      el("div", { class: "void-section", textContent: "Layout" }),
-      // Two short switches side by side
-      el(
-        "div",
-        { class: "void-pair" },
-        el("div", {}, ...switchRow("Hide now-playing sidebar", "hideNowPlaying", "Hides the sidebar strip Spotify leaves when it's closed.")),
-        el(
-          "div",
-          {},
-          ...switchRow(
-            "Transparent window controls",
-            "windowControls",
-            IS_WINDOWS ? "Brightens the strip behind the minimise, maximise and close buttons." : "Windows only.",
-          ),
-        ),
-      ),
       buttonRow,
     );
 
@@ -2539,6 +2569,18 @@
       const presets = [...win.querySelectorAll(".void-presets .void-preset")];
       const chosen = presets.filter((b) => b.getAttribute("aria-checked") === "true");
       check("preset grid shows every preset, one selected", presets.length === Object.keys(PRESETS).length && chosen.length === 1, `${presets.length} presets, ${chosen.length} selected: ${chosen.map((b) => b.textContent).join(", ")}`);
+      // #118: the header shows the selected preset; the grid is hidden exactly while collapsed
+      const presetToggle = win.querySelector(".void-preset-toggle");
+      const presetGrid = win.querySelector(".void-presets");
+      const current = presetToggle?.querySelector(".void-preset-current")?.textContent;
+      check("preset header shows the selected preset", !!current && current === chosen[0]?.textContent, `${current} · ${chosen[0]?.textContent}`, presetToggle);
+      const expanded = presetToggle?.getAttribute("aria-expanded");
+      check(
+        "preset grid hidden exactly while collapsed",
+        !!presetGrid && (expanded === "true") === !presetGrid.hidden && (presetGrid.hidden || presetGrid.getClientRects().length > 0),
+        `aria-expanded ${expanded}, grid ${presetGrid?.hidden ? "hidden" : "shown"}`,
+        presetToggle,
+      );
       if (picker) {
         // The selected box's swatch shows what the picker edits (#105: the picker has no swatch of its own)
         const swatch = win.querySelector('.void-target[aria-checked="true"] .void-target-swatch');

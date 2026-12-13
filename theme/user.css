@@ -1108,6 +1108,66 @@ main .xCEkyVpabf3oVGmFQVej::after,
   gap: 8px;
 }
 
+/* The grid collapses behind a header button (#118): "Preset", the selected preset's swatch
+   and name, a chevron that points down while open. Soft style: clear at rest, 15 % on hover. */
+.void-preset-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  margin: 0 -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--void-control-radius);
+  font: inherit;
+  color: var(--spice-text);
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.15s ease;
+}
+
+.void-preset-toggle:hover {
+  background: var(--void-soft-hover);
+}
+
+.void-preset-toggle:active {
+  background: var(--void-soft-active);
+}
+
+.void-preset-toggle > .void-label {
+  flex: 0 0 auto;
+}
+
+.void-preset-toggle > .void-preset-swatch {
+  width: 36px;
+  height: 20px;
+}
+
+.void-preset-current {
+  flex: 1 1 auto;
+  font-weight: 700;
+}
+
+.void-chevron {
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.void-preset-toggle[aria-expanded="true"] > .void-chevron {
+  transform: rotate(45deg);
+}
+
+.void-presets[hidden] {
+  display: none;
+}
+
 .void-presets {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
