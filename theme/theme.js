@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.8.7";
+  const VERSION = "1.8.8";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -116,6 +116,12 @@
   }
 
   // Text typed into a number field → a whole number inside [min, max], or null if it isn't a number.
+  // #82: a key press that closes the settings window: Escape, not held down, not ending an IME
+  // composition, not already handled by something else (e.g. a menu inside the window).
+  function closesOnEscape(e) {
+    return !!e && e.key === "Escape" && !e.repeat && !e.isComposing && !e.defaultPrevented;
+  }
+
   function clampInt(text, min, max) {
     if (typeof text === "string" && text.trim() === "") return null;
     const n = Number(text);
@@ -488,6 +494,7 @@
     CHOICES,
     validateSettings,
     clampInt,
+    closesOnEscape,
     isSettingsRule,
     parseCssColour,
     classifyPaint,
@@ -931,7 +938,7 @@
 
   // ---------- Settings modal ----------
   // Controls edit a draft; the preview shows the draft. Apply saves it, closing discards it.
-  const modal = { open: false, onRefresh() {}, previewAccent: () => null };
+  const modal = { open: false, closesOnEscape: false, onRefresh() {}, previewAccent: () => null };
 
   function el(tag, props = {}, ...children) {
     const e = document.createElement(tag);
@@ -1573,9 +1580,19 @@
     };
     syncAll();
     drawPreview();
+    // #82: Escape closes the window like × (unapplied changes are dropped)
+    const onEscape = (e) => {
+      if (!content.isConnected || !closesOnEscape(e)) return;
+      e.preventDefault();
+      Spicetify.PopupModal.hide();
+    };
+    document.addEventListener("keydown", onEscape);
+    modal.closesOnEscape = true;
     // PopupModal has no close callback: notice when our content leaves the page (the draft is dropped).
     const watcher = setInterval(() => {
       if (!content.isConnected) {
+        document.removeEventListener("keydown", onEscape);
+        modal.closesOnEscape = false;
         modal.open = false;
         // drop an unapplied accent and base colour preview
         setRootVars(baseVars(settings.baseColour));
@@ -2540,6 +2557,8 @@
     // or the app keeps the live one
     const win = document.querySelector(".void-settings");
     if (win) {
+      // #82: Escape closes the window (pressing it here would close the self-test's own window)
+      check("Escape closes the settings window", modal.closesOnEscape === true, `listener ${modal.closesOnEscape ? "registered" : "missing"}`, win);
       const want = modal.previewAccent() || state.accent?.hex;
       const shown = normaliseHex(rootStyle.getPropertyValue("--spice-button"));
       check("draft accent previews in the whole app", !!shown && shown === want, `${shown} (draft ${modal.previewAccent() || "cover/background: live " + want})`, win);
