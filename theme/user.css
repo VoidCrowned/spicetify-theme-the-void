@@ -2253,9 +2253,11 @@ body:not(.void-solid) :is(.marketplace-header, .main-home-filterChipsSection, .R
   --void-backdrop-at: calc(-1 * var(--void-right-x, 0px)) calc(-1 * var(--void-right-y, 0px));
 }
 
-/* Now Playing's cards ("About the artist", Credits, …): Spotify paints some in a colour taken
-   from the artwork (inline, e.g. dark red); they keep The Void's card colour (#44, #89). */
-.Root__right-sidebar .main-nowPlayingView-section {
+/* Now Playing's cards ("About the artist", Credits, Next in queue, …): Spotify paints some in
+   a colour taken from the artwork (inline, e.g. dark red); they keep The Void's card colour
+   (#44, #89). Newer Spotify versions drop .main-nowPlayingView-section: the cards are the
+   panel's hashed <section>s (#81). */
+.Root__right-sidebar :is(.main-nowPlayingView-section, .main-nowPlayingView-panel section) {
   background-color: var(--void-card) !important;
 }
 

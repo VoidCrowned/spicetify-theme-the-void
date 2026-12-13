@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.8.5";
+  const VERSION = "1.8.6";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -2438,10 +2438,18 @@
       const inner = [...document.querySelectorAll(`${SELECTORS.chips} [class*="chip__inner"]`)].find((e) => cs(e).backgroundColor !== "rgba(0, 0, 0, 0)");
       check("no chip inner layer paints over the chip", !inner, inner ? cs(inner).backgroundColor : undefined, inner);
     }
-    // #44: Now Playing cards take The Void's card colour, not the near-black elevated colour
-    const npvCard = document.querySelector(".Root__right-sidebar .main-nowPlayingView-section");
-    if (npvCard)
-      check("Now Playing cards in the card colour", cs(npvCard).backgroundColor === resolveColour("var(--void-card)"), cs(npvCard).backgroundColor, npvCard);
+    // #44, #81: every Now Playing card takes The Void's card colour, not the near-black
+    // elevated colour or one taken from the artwork. A shown panel without cards fails, so a
+    // renamed class is noticed instead of skipping the check.
+    const npvPanel = document.querySelector(".Root__right-sidebar .main-nowPlayingView-panel");
+    const npvCards = [...document.querySelectorAll(".Root__right-sidebar :is(.main-nowPlayingView-section, .main-nowPlayingView-panel section)")];
+    if (npvPanel && npvPanel.getBoundingClientRect().width > 0 && !npvCards.length)
+      check("Now Playing cards in the card colour", false, "no Now Playing cards found", npvPanel);
+    else if (npvCards.length) {
+      const card = resolveColour("var(--void-card)");
+      const wrong = npvCards.find((c) => cs(c).backgroundColor !== card);
+      check("Now Playing cards in the card colour", !wrong, wrong ? cs(wrong).backgroundColor : `${npvCards.length} cards`, wrong);
+    }
     // #44: the panel container behind the Queue and Connect paints no second layer
     const panelBox = document.getElementById("Desktop_PanelContainer_Id");
     if (panelBox) {
