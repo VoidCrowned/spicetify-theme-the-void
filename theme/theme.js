@@ -208,6 +208,23 @@
     if (m) return [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]];
     m = text.match(/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\s*\)$/);
     if (m) return [m[1] * 255, m[2] * 255, m[3] * 255, m[4] === undefined ? 1 : +m[4]];
+    // Chromium gives some computed colours (a color-mix with a see-through colour) in oklab or
+    // oklch (#110): converted to sRGB, so they compare like any other colour.
+    const num = "(-?[\\d.]+(?:e-?\\d+)?%?)";
+    m = text.match(new RegExp(`^(oklab|oklch)\\(\\s*${num}\\s+${num}\\s+${num}(?:\\s*\\/\\s*${num})?\\s*\\)$`));
+    if (m) {
+      const v = (x, pct = 1) => (x.endsWith("%") ? (parseFloat(x) / 100) * pct : +x);
+      const L = v(m[2]);
+      let A = v(m[3], 0.4);
+      let B = v(m[4], m[1] === "oklch" ? 360 : 0.4);
+      if (m[1] === "oklch") [A, B] = [A * Math.cos((B * Math.PI) / 180), A * Math.sin((B * Math.PI) / 180)];
+      const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
+      const mm = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
+      const sh = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+      const lin = [4.0767416621 * l - 3.3077115913 * mm + 0.2309699292 * sh, -1.2684380046 * l + 2.6097574011 * mm - 0.3413193965 * sh, -0.0041960863 * l - 0.7034186147 * mm + 1.707614701 * sh];
+      const srgb = lin.map((x) => Math.min(255, Math.max(0, 255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055))));
+      return [...srgb, m[5] === undefined ? 1 : v(m[5])];
+    }
     return null;
   }
 
@@ -2298,7 +2315,10 @@
     // #32: the search dropdown is near-black: focus the search bar, then read the first painted
     // box (at least 150 × 80 px) in #search-dropdown or inside it. Spotify mounts the dropdown
     // inside the main view, so its ancestors are page elements and don't count.
-    if (search) {
+    // Skipped while a small window shrinks the search bar to an icon (48 px): only a real click
+    // widens it, so focus alone opened a dropdown as narrow as the icon, which squeezed its
+    // "Clear recent searches" button to 466 px tall (#110).
+    if (search && search.getBoundingClientRect().width >= 150) {
       const before = document.activeElement;
       try {
         search.focus();
@@ -2389,7 +2409,8 @@
       const box = dialog?.getBoundingClientRect();
       check(
         "settings buttons below the scrolling part, in view",
-        !inScroller && !!box && bar.bottom <= Math.min(box.bottom, innerHeight) + 1 && bar.top >= box.top,
+        // the whole window on screen too, also in a small Spotify window (#109, #110)
+        !inScroller && !!box && bar.bottom <= Math.min(box.bottom, innerHeight) + 1 && bar.top >= box.top && box.top >= -1 && box.bottom <= innerHeight + 1,
         `${inScroller ? `inside ${describe(inScroller)}` : "outside the scroll area"}, bar ${Math.round(bar.top)}–${Math.round(bar.bottom)} px, window ${box ? `${Math.round(box.top)}–${Math.round(box.bottom)}` : "?"} px, screen ${innerHeight} px`,
         buttonRow,
       );
@@ -2924,8 +2945,9 @@
     check("right sidebar paints no solid base-colour pieces", solid.length === 0, solid.slice(0, 3).map((e) => `${describe(e)} ${Math.round(e.getBoundingClientRect().width)}×${Math.round(e.getBoundingClientRect().height)}`));
     // #89: the right sidebar's colour on its inner box: the sidebar's size when open, out to the
     // window's edge when collapsed (where the strip's content ends)
+    // Skipped while the sidebar isn't drawn at all (hidden Now Playing: no box to measure, #110)
     const peek = document.querySelector(".Root__right-sidebar > .Root__right-sidebar-peek");
-    if (peek) {
+    if (peek && peek.getBoundingClientRect().width > 0) {
       const collapsed = peek.matches(".Root__right-sidebar-collapsed");
       const box = peek.getBoundingClientRect();
       const side = peek.parentElement.getBoundingClientRect();
