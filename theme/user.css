@@ -1136,8 +1136,10 @@ main .xCEkyVpabf3oVGmFQVej::after,
   background: var(--void-soft-active);
 }
 
-.void-preset-toggle > .void-label {
+/* "Preset" is a section heading like "Layout"; the preset's name stays the smaller bold text */
+.void-preset-toggle > .void-section {
   flex: 0 0 auto;
+  margin-top: 0;
 }
 
 .void-preset-toggle > .void-preset-swatch {

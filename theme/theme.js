@@ -1284,7 +1284,7 @@
     const presetToggle = el(
       "button",
       { type: "button", class: "void-preset-toggle", "aria-controls": "void-presets" },
-      el("span", { class: "void-label", textContent: "Preset" }),
+      el("span", { class: "void-section", textContent: "Preset" }), // a heading like "Layout"
       presetSwatch,
       presetName,
       el("span", { class: "void-chevron", "aria-hidden": "true" }),
@@ -2574,6 +2574,10 @@
       const presetGrid = win.querySelector(".void-presets");
       const current = presetToggle?.querySelector(".void-preset-current")?.textContent;
       check("preset header shows the selected preset", !!current && current === chosen[0]?.textContent, `${current} · ${chosen[0]?.textContent}`, presetToggle);
+      const presetTitle = presetToggle?.querySelector(".void-section");
+      const layoutTitle = [...win.querySelectorAll(".void-settings > .void-section")].find((s) => s.textContent === "Layout");
+      const font = (e) => e && `${cs(e).fontSize} ${cs(e).fontWeight}`;
+      check("Preset heading in the section heading font", !!presetTitle && !!layoutTitle && font(presetTitle) === font(layoutTitle), `${font(presetTitle)} · Layout ${font(layoutTitle)}`, presetTitle);
       const expanded = presetToggle?.getAttribute("aria-expanded");
       check(
         "preset grid hidden exactly while collapsed",
