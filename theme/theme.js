@@ -1412,7 +1412,10 @@
         localStorage.setItem(KEY, JSON.stringify(settings));
       }
       renderPresets();
-      setDraft(select === undefined ? {} : { preset: select });
+      // A saved theme to select brings all its values (Import, Save, Update); Base after a
+      // Delete only takes over the name, the values stay
+      if (select === undefined) setDraft({});
+      else setDraft(select.startsWith(USER_PREFIX) ? presetDefaults(select) : { preset: select });
     };
     const themeButton = (label, onclick) => el("button", { type: "button", class: "void-button", textContent: label, onclick });
     let formMode = null; // "save" | "rename" | "import"
