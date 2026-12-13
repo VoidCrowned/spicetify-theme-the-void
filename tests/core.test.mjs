@@ -353,6 +353,17 @@ test("isSettingsRule: keeps the settings window's rules, not the theme's body cl
   assert.equal(core.isSettingsRule(undefined), false);
 });
 
+test("parseCssColour: oklab and oklch from Chromium's color-mix (#110)", () => {
+  const near = (c, want) => c.slice(0, 3).every((v, i) => Math.abs(v - want[i]) <= 2) && Math.abs(c[3] - want[3]) < 0.001;
+  assert.ok(near(core.parseCssColour("oklab(0.604633 0.0472282 -0.175937 / 0.15)"), [122, 107, 232, 0.15]));
+  assert.ok(near(core.parseCssColour("oklab(1 0 0)"), [255, 255, 255, 1]));
+  assert.ok(near(core.parseCssColour("oklab(0 0 0 / 0.3)"), [0, 0, 0, 0.3]));
+  assert.ok(near(core.parseCssColour("oklch(0.627955 0.257683 29.2339)"), [255, 0, 0, 1]));
+  assert.ok(near(core.parseCssColour("oklab(60.4633% 11.8% -43.98% / 0.3)"), [122, 107, 232, 0.3]));
+  assert.equal(core.isAccentAt("oklab(0.604633 0.0472282 -0.175937 / 0.15)", "#7a6be8", 0.15), true);
+  assert.equal(core.isAccentAt("oklab(0.604633 0.0472281 -0.175937 / 0.3)", "#7a6be8", 0.3), true);
+});
+
 test("isAccentAt: colour and opacity match within tolerance", () => {
   assert.equal(core.isAccentAt("color(srgb 0.5137 0.4471 0.9922 / 0.1)", "#8372fd", 0.1), true);
   assert.equal(core.isAccentAt("rgba(131, 114, 253, 0.5)", "#8372fd", 0.5), true);
