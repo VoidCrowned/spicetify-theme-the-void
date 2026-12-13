@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.9.0";
+  const VERSION = "1.9.1";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -3502,6 +3502,14 @@
 
     // Extras
     const sidebar = document.querySelector(SELECTORS.rightSidebar);
+    // #127: a playlist/album header's cover starts below the clipped top bar (page at the top)
+    const headerCover = document.querySelector(".Root__main-view .main-entityHeader-withoutBackgroundImage .main-entityHeader-imageContainer");
+    const mainViewport = document.querySelector(".main-view-container__scroll-node > [data-overlayscrollbars-viewport]");
+    if (headerCover && mainViewport && mainViewport.scrollTop === 0) {
+      const topbar = parseFloat(cs(mainViewport).getPropertyValue("--void-topbar-h")) || 0;
+      const gap = Math.round(headerCover.getBoundingClientRect().top - (mainViewport.getBoundingClientRect().top + topbar));
+      check("header cover starts below the top bar", gap >= 0, `${gap} px below the ${topbar} px top bar`, headerCover);
+    }
     const extras = {
       hideNowPlaying: settings.hideNowPlaying,
       sidebarCollapsed: Boolean(sidebar?.querySelector('div[aria-hidden="true"]')),
