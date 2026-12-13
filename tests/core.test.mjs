@@ -428,3 +428,55 @@ test("closesOnEscape: Escape closes the settings window, other keys and handled 
   assert.equal(core.closesOnEscape({ key: "Escape", defaultPrevented: true }), false);
   assert.equal(core.closesOnEscape(null), false);
 });
+
+test("saved themes: stored list is cleaned; presetDefaults, names and Reset know them (#121)", () => {
+  const list = core.setUserThemes([
+    { id: "abc", name: "  My   look ", settings: { accentColour: "#FF0000", blur: 999, preset: "red" } },
+    { id: "abc", name: "Duplicate id", settings: {} },
+    { id: "Bad id!", name: "Bad", settings: {} },
+    { id: "noname", name: "   ", settings: {} },
+    null,
+  ]);
+  assert.deepEqual(list.map((t) => [t.id, t.name]), [["abc", "My look"]]);
+  assert.equal(list[0].settings.preset, undefined);
+  assert.equal(list[0].settings.blur, core.LIMITS.blur[1]);
+  assert.equal(core.themeName("user:abc"), "My look");
+  assert.equal(core.themeName("red"), "Red");
+  assert.equal(core.themeName("user:gone"), null);
+  const d = core.presetDefaults("user:abc");
+  assert.equal(d.preset, "user:abc");
+  assert.equal(d.accentColour, "#ff0000");
+  assert.equal(core.validateSettings({ preset: "user:abc" }).accentColour, "#ff0000");
+  // A deleted theme: the values stay, the preset becomes Base
+  assert.equal(core.validateSettings({ ...d, preset: "user:gone" }).preset, "base");
+  assert.equal(core.validateSettings({ ...d, preset: "user:gone" }).accentColour, "#ff0000");
+  assert.equal(core.setUserThemes("nonsense").length, 0);
+  const many = Array.from({ length: 30 }, (_, i) => ({ id: `t${i}`, name: `T${i}`, settings: {} }));
+  assert.equal(core.setUserThemes(many).length, core.THEMES_MAX);
+  core.setUserThemes([]);
+});
+
+test("uniqueName: free names stay, taken ones get (2), (3)…, always within the limit (#121)", () => {
+  assert.equal(core.uniqueName("Night", ["Day"]), "Night");
+  assert.equal(core.uniqueName("night", ["Night", "Night (2)"]), "night (3)");
+  assert.equal(core.uniqueName("   ", []), "Theme");
+  const long = "x".repeat(40);
+  const u = core.uniqueName(long, ["x".repeat(30)]);
+  assert.ok(u.length <= core.THEME_NAME_MAX && u.endsWith(" (2)"), u);
+});
+
+test("themeToText / themeFromText: round trip; anything else is not a theme (#121)", () => {
+  const values = core.presetDefaults("purple");
+  const back = core.themeFromText(core.themeToText("Purple night", values));
+  assert.equal(back.name, "Purple night");
+  assert.ok(core.sameValues(back.settings, values));
+  assert.equal(JSON.parse(core.themeToText("x", values)).settings.preset, undefined);
+  for (const bad of ["", "nope", "[]", "{}", '{"voidTheme":2,"settings":{}}', '{"voidTheme":1,"settings":[]}', null])
+    assert.equal(core.themeFromText(bad), null, String(bad));
+  const clamped = core.themeFromText('{"voidTheme":1,"settings":{"blur":-5,"accentColour":"red","bgUrl":"javascript:x"}}');
+  assert.equal(clamped.name, "Imported theme");
+  assert.equal(clamped.settings.blur, 0);
+  assert.equal(clamped.settings.accentColour, core.PRESETS.base.accentColour);
+  assert.equal(clamped.settings.bgUrl, core.PRESETS.base.bgUrl);
+  assert.ok(!core.sameValues(values, core.presetDefaults("red")));
+});

@@ -1166,8 +1166,46 @@ main .xCEkyVpabf3oVGmFQVej::after,
   transform: rotate(45deg);
 }
 
-.void-presets[hidden] {
+.void-presets[hidden],
+.void-theme-actions[hidden],
+.void-theme-form[hidden],
+.void-theme-buttons > .void-button[hidden] {
   display: none;
+}
+
+/* Saved themes (#121): Save as theme, Update theme, Rename, Delete, Export, Import below the
+   grid (the window's compact buttons, soft style), then one text field with its buttons. */
+.void-theme-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.void-theme-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.void-theme-buttons > .void-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.void-theme-form {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.void-theme-form > .void-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.void-theme-form > .void-button {
+  flex: none;
 }
 
 .void-presets {
