@@ -1,11 +1,12 @@
-// The Void: a lightweight Spicetify theme (theme.js, needs inject_theme_js = 1).
+// The Void: a lightweight Spicetify theme (theme.js: needs inject_theme_js = 1 when installed
+// by hand; Spicetify Marketplace loads it through jsDelivr, see manifest.json).
 // Nothing in here runs while you scroll: the background is drawn once into a canvas,
 // and :root is written only when the song or a setting changes (setRootVars).
 // The pure helpers at the top are exported for the unit tests (tests/*.test.mjs).
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.9.0";
+  const VERSION = "1.10.0";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -204,6 +205,22 @@
   // Same look: every value but the preset id is equal
   function sameValues(a, b) {
     return JSON.stringify(themeValues(a)) === JSON.stringify(themeValues(b));
+  }
+
+  // #124: how The Void is installed, from Spicetify.Config.current_theme: by hand (the Themes
+  // folder "the-void") or by Spicetify Marketplace (the manifest's name); null otherwise.
+  const THEME_FOLDER = "the-void";
+  const MARKETPLACE_NAME = "The Void";
+  function installedBy(currentTheme) {
+    if (currentTheme === THEME_FOLDER) return "hand";
+    if (currentTheme === MARKETPLACE_NAME) return "marketplace";
+    return null;
+  }
+
+  // user.css's --void-version as written in CSS ('"1.10.0"', maybe with spaces) → "1.10.0", or null
+  function cssVersion(value) {
+    const m = /^\s*["']?([0-9]+\.[0-9]+\.[0-9]+)["']?\s*$/.exec(String(value ?? ""));
+    return m ? m[1] : null;
   }
 
   // #82: a key press that closes the settings window: Escape, not held down, not ending an IME
@@ -599,6 +616,9 @@
     validateSettings,
     clampInt,
     closesOnEscape,
+    installedBy,
+    cssVersion,
+    MARKETPLACE_NAME,
     isSettingsRule,
     parseCssColour,
     classifyPaint,
@@ -638,7 +658,6 @@
   const KEY = "void:settings"; // internal names keep the short "void" prefix
   const PRESETS_OPEN_KEY = "void:presets-open"; // the settings window's preset grid open (#118)
   const THEMES_KEY = "void:themes"; // saved themes (#121)
-  const THEME_FOLDER = "the-void"; // Spicetify Themes folder and current_theme
   const MAIN_SCROLL = [
     ".Root__main-view [data-overlayscrollbars-viewport]",
     ".Root__main-view .main-view-container__scroll-node",
@@ -2160,7 +2179,8 @@
       page: window.Spicetify?.Platform?.History?.location?.pathname || location.pathname,
     };
     if (!node) return { ...out, error: "main view scroll container not found" };
-    const css = [...document.querySelectorAll('link[rel="stylesheet"]')].filter((l) => /user\.css/.test(l.href));
+    // user.css: Spicetify's link, or Marketplace's <style> (#124); both can be switched off
+    const css = [...document.querySelectorAll('link[rel="stylesheet"], style.marketplaceUserCSS')].filter((l) => l.matches("style") || /user\.css/.test(l.href));
     const gpu = el("style", { textContent: `${MAIN_SCROLL.join(", ")} { will-change: transform; }` });
     const solidBefore = document.body.classList.contains("void-solid");
     // The settings window keeps its look while user.css is off (#25)
@@ -3493,7 +3513,12 @@
       check("top-bar buttons are dark see-through", offColour.length === 0, offColour.slice(0, 5).map((b) => `${describe(b)} ${cs(b).backgroundColor}`));
 
     // Leftovers from Hazy (or another theme) would skew everything, the benchmark included
-    check("current theme is the-void", Spicetify.Config?.current_theme === THEME_FOLDER, Spicetify.Config?.current_theme);
+    // #124: installed by hand (Themes folder "the-void") or by Spicetify Marketplace ("The Void")
+    const by = installedBy(Spicetify.Config?.current_theme);
+    check("current theme is The Void", !!by, `${Spicetify.Config?.current_theme}${by ? ` (installed ${by === "hand" ? "by hand" : "from Marketplace"})` : ""}`);
+    // A user.css from another version (a stale jsDelivr copy under Marketplace) shows here
+    const cssV = cssVersion(getComputedStyle(document.documentElement).getPropertyValue("--void-version"));
+    check("user.css and theme.js are the same version", cssV === VERSION, `user.css ${cssV ?? "without a version"} · theme.js ${VERSION}`);
     const hazyFiles = [...document.querySelectorAll('script[src*="hazy" i], link[href*="hazy" i]')].map((e) => e.src || e.href);
     check("no Hazy scripts or styles loaded", hazyFiles.length === 0, hazyFiles.length ? hazyFiles : undefined);
     const hazyButton = [...document.querySelectorAll("button[aria-label]")].some((b) => /hazy/i.test(b.getAttribute("aria-label")));

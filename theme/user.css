@@ -7,6 +7,9 @@
    theme.js sets on :root: --void-panel-alpha (0–1), --void-on-accent,
    and the accent (--spice-button, --spice-button-active, --spice-accent + rgb). */
 :root {
+  /* The version, the same as theme.js's (a unit test keeps them equal): the self-test notices a
+     user.css from another version, e.g. a stale jsDelivr copy under Marketplace (#124). */
+  --void-version: "1.10.0";
   /* The base colour (#87): every black surface is made from it. theme.js sets it from the
      preset (and the rgb greys --spice-main, -card, -highlight … mixed from it); this is the
      fallback before theme.js runs. */

@@ -7,7 +7,11 @@ Why it's light:
 - no `backdrop-filter`, no masks, no scroll handlers
 - `scripts/lint.mjs` checks these rules on every push
 
-## Install (Windows, pwsh 7)
+## Install from Marketplace
+
+In [Spicetify Marketplace](https://github.com/spicetify/marketplace), open **Themes**, find **The Void** and click **Install**.
+
+## Install by hand (Windows, pwsh 7)
 
 1. Download or clone this repo.
 2. Link (or copy) its `theme` folder to `%APPDATA%\spicetify\Themes\the-void`:

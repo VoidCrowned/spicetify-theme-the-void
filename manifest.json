@@ -1,0 +1,10 @@
+{
+  "name": "The Void",
+  "description": "A lightweight theme: see-through panels over the album cover or your own image, an accent and base colour of your choice, presets and saved themes. Settings in the top bar.",
+  "preview": "docs/preview.png",
+  "readme": "README.md",
+  "usercss": "theme/user.css",
+  "schemes": "theme/color.ini",
+  "include": ["https://cdn.jsdelivr.net/gh/VoidCrowned/spicetify-theme-the-void@main/theme/theme.js"],
+  "tags": ["dark", "minimal"]
+}

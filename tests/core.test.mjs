@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { readFileSync, existsSync } from "node:fs";
 
 const require = createRequire(import.meta.url);
 const core = require("../theme/theme.js");
@@ -495,4 +496,36 @@ test("saved themes remember the preset they came from; Reset goes there; new nam
   assert.equal(core.nextThemeName([]), "Preset 1");
   assert.equal(core.nextThemeName(["Preset 1", "preset 2", "Preset 4"]), "Preset 3");
   core.setUserThemes([]);
+});
+
+test("installedBy: by hand (Themes folder) or from Marketplace (manifest name) (#124)", () => {
+  assert.equal(core.installedBy("the-void"), "hand");
+  assert.equal(core.installedBy("The Void"), "marketplace");
+  assert.equal(core.installedBy("marketplace"), null);
+  assert.equal(core.installedBy(undefined), null);
+});
+
+test("cssVersion: --void-version as computed → the version, or null (#124)", () => {
+  assert.equal(core.cssVersion('"1.10.0"'), "1.10.0");
+  assert.equal(core.cssVersion(' "1.10.0" '), "1.10.0");
+  assert.equal(core.cssVersion("'2.0.1'"), "2.0.1");
+  assert.equal(core.cssVersion(""), null);
+  assert.equal(core.cssVersion("1.10"), null);
+});
+
+test("user.css and theme.js carry the same version (#124)", () => {
+  const css = readFileSync(new URL("../theme/user.css", import.meta.url), "utf8");
+  const m = /--void-version:\s*([^;]+);/.exec(css);
+  assert.ok(m, "user.css has --void-version");
+  assert.equal(core.cssVersion(m[1]), core.VERSION);
+});
+
+test("manifest.json: Marketplace's fields point at the theme's files (#124)", () => {
+  const root = new URL("../", import.meta.url);
+  const manifest = JSON.parse(readFileSync(new URL("manifest.json", root), "utf8"));
+  assert.equal(manifest.name, core.MARKETPLACE_NAME);
+  assert.ok(manifest.description.length > 20);
+  for (const key of ["readme", "usercss", "schemes"]) assert.ok(existsSync(new URL(manifest[key], root)), `${key}: ${manifest[key]}`);
+  assert.match(manifest.preview, /^docs\/[\w-]+\.png$/);
+  assert.deepEqual(manifest.include, ["https://cdn.jsdelivr.net/gh/VoidCrowned/spicetify-theme-the-void@main/theme/theme.js"]);
 });
