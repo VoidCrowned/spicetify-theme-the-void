@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.8.4";
+  const VERSION = "1.8.5";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -346,6 +346,11 @@
     }
     return null;
   }
+
+  // The settings icon (#111): a black hole, an empty core with an accretion disc passing in
+  // front. One filled path, so it can show in the top bar and the profile menu at once.
+  const SETTINGS_ICON_PATH = "M3.75,8c0,-2.347 1.903,-4.25 4.25,-4.25c2.347,0 4.25,1.903 4.25,4.25c0,0.099 -0.003,0.197 -0.01,0.295c-0.41,0.053 -0.928,0.099 -1.523,0.133c0.022,-0.139 0.033,-0.282 0.033,-0.428c0,-1.519 -1.231,-2.75 -2.75,-2.75c-1.519,0 -2.75,1.231 -2.75,2.75c0,0.146 0.011,0.288 0.033,0.428c-0.595,-0.034 -1.113,-0.08 -1.523,-0.133c-0.007,-0.097 -0.01,-0.196 -0.01,-0.295zM8,12.25c-1.16,0 -2.212,-0.465 -2.978,-1.218c0.924,0.141 1.928,0.218 2.978,0.218c1.05,0 2.055,-0.077 2.978,-0.218c-0.767,0.753 -1.818,1.218 -2.978,1.218zM0.5,8c0,-0.804 1.138,-1.519 2.906,-1.976c-0.172,0.399 -0.293,0.825 -0.356,1.27c-0.662,0.201 -1.05,0.444 -1.05,0.706c0,0.69 2.686,1.25 6,1.25c3.314,0 6,-0.56 6,-1.25c0,-0.262 -0.387,-0.506 -1.05,-0.706c-0.063,-0.445 -0.184,-0.871 -0.356,-1.27c1.768,0.457 2.906,1.172 2.906,1.976c0,1.381 -3.358,2.5 -7.5,2.5c-4.142,0 -7.5,-1.119 -7.5,-2.5z";
+  const SETTINGS_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="${SETTINGS_ICON_PATH}"/></svg>`;
 
   // ---------- Drawing helpers ----------
   // Where to draw an image so it covers a cw×ch canvas, with `pad` extra on every side
@@ -3029,6 +3034,9 @@
       return `${Math.round(r.width)}x${Math.round(r.height)}/${svg ? Math.round(svg.width) : "-"}`;
     });
     if (sizes.length) check("top-bar buttons 32 px with 18 px icons", sizes.every((x) => x === "32x32/18"), sizes);
+    // #111: the settings button shows The Void's black hole icon, not Spotify's sun
+    const topIcons = [...document.querySelectorAll(SELECTORS.topBarButtons)].map((b) => b.querySelector("svg path")?.getAttribute("d") || "");
+    if (topIcons.length) check("settings button shows the black hole icon", topIcons.includes(SETTINGS_ICON_PATH), `${topIcons.length} top-bar icons`);
     // #114: the search bar's magnifier and Browse icons 18 px too (the clear × only while shown)
     const searchIcons = [...document.querySelectorAll(".main-globalNav-searchInputContainer button svg")].filter((s) => s.getClientRects().length);
     if (searchIcons.length)
@@ -3145,8 +3153,8 @@
       if (e) panelsResized.observe(e);
     }
     setInterval(() => document.hidden || placeBackdrops(), 1000);
-    new S.Topbar.Button("The Void settings", "brightness", openSettings);
-    if (S.Menu?.Item) new S.Menu.Item("The Void settings", false, openSettings, "brightness").register();
+    new S.Topbar.Button("The Void settings", SETTINGS_ICON, openSettings);
+    if (S.Menu?.Item) new S.Menu.Item("The Void settings", false, openSettings, SETTINGS_ICON).register();
     window.__void = {
       version: VERSION,
       settings: () => ({ ...settings }),
