@@ -2315,7 +2315,10 @@
     // #32: the search dropdown is near-black: focus the search bar, then read the first painted
     // box (at least 150 × 80 px) in #search-dropdown or inside it. Spotify mounts the dropdown
     // inside the main view, so its ancestors are page elements and don't count.
-    if (search) {
+    // Skipped while a small window shrinks the search bar to an icon (48 px): only a real click
+    // widens it, so focus alone opened a dropdown as narrow as the icon, which squeezed its
+    // "Clear recent searches" button to 466 px tall (#110).
+    if (search && search.getBoundingClientRect().width >= 150) {
       const before = document.activeElement;
       try {
         search.focus();
