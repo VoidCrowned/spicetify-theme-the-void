@@ -529,3 +529,9 @@ test("manifest.json: Marketplace's fields point at the theme's files (#124)", ()
   assert.match(manifest.preview, /^docs\/[\w-]+\.png$/);
   assert.deepEqual(manifest.include, ["https://cdn.jsdelivr.net/gh/VoidCrowned/spicetify-theme-the-void@main/theme/theme.js"]);
 });
+
+test("manifest.json: the preview image exists (#124)", () => {
+  const root = new URL("../", import.meta.url);
+  const manifest = JSON.parse(readFileSync(new URL("manifest.json", root), "utf8"));
+  assert.ok(existsSync(new URL(manifest.preview, root)), manifest.preview);
+});
