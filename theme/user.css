@@ -2317,7 +2317,9 @@ body:not(.void-solid) .main-nowPlayingView-headerContainerV2 {
   padding: 0 !important;
 }
 
-.Root__globalNav .main-globalNav-navLink svg {
+.Root__globalNav .main-globalNav-navLink svg,
+/* The search bar's own icons (magnifier, Browse, clear): Spotify draws them at 24 px (#114) */
+.main-globalNav-searchInputContainer button svg {
   width: 18px !important;
   height: 18px !important;
 }
