@@ -2354,12 +2354,26 @@ generic-modal .GenericModal {
 /* has: only pages with a top bar (a direct child of the main view) */
 body:not(.void-solid) .Root__main-view:has(> .main-topBar-container) {
   --void-topbar-h: 64px;
+  /* Room a header needs above and below its cover: the top bar, a 16 px gap, 24 px padding (#127) */
+  --void-header-room: calc(var(--void-topbar-h) + 40px);
 }
 
 /* Only the main scroll area: the playlist's action bar has a scroll area of its own, and the
    clip would hide its top 64 px (#89). */
 .main-view-container__scroll-node > [data-overlayscrollbars-viewport] {
   clip-path: inset(var(--void-topbar-h, 0px) 0 0 0);
+}
+
+/* Playlist, album and audiobook headers (#127): Spotify makes them min(30vh, …) tall, so in a
+   short window the bottom-aligned cover moved up into the clipped top 64 px and lost its top.
+   While the clip is on they stay tall enough for the top bar, a gap and the cover (Spotify's
+   own cover size); at full size that is 336 px, Spotify's maximum, so tall windows don't change.
+   Without a top bar (solid panels, Home) the room is unset and Spotify's height stays. */
+.main-entityHeader-container.main-entityHeader-withoutBackgroundImage {
+  height: max(
+    min(30vh, var(--fluid-height)),
+    calc(var(--void-header-room, -1000px) + clamp(128px, 128px + (var(--main-view-grid-width) - 600px) / 424 * 104, 232px))
+  ) !important;
 }
 
 /* The scrollbar starts below the top bar too, instead of running up behind it; on the search
