@@ -480,3 +480,19 @@ test("themeToText / themeFromText: round trip; anything else is not a theme (#12
   assert.equal(clamped.settings.bgUrl, core.PRESETS.base.bgUrl);
   assert.ok(!core.sameValues(values, core.presetDefaults("red")));
 });
+
+test("saved themes remember the preset they came from; Reset goes there; new names are Preset N (#121)", () => {
+  core.setUserThemes([
+    { id: "a", name: "A", from: "red", settings: {} },
+    { id: "b", name: "B", from: "nonsense", settings: {} },
+    { id: "c", name: "C", settings: {} },
+  ]);
+  assert.deepEqual(core.getUserThemes().map((t) => t.from), ["red", "base", "base"]);
+  assert.equal(core.resetPreset("user:a"), "red");
+  assert.equal(core.resetPreset("user:b"), "base");
+  assert.equal(core.resetPreset("blue"), "blue");
+  assert.equal(core.resetPreset("user:gone"), "base");
+  assert.equal(core.nextThemeName([]), "Preset 1");
+  assert.equal(core.nextThemeName(["Preset 1", "preset 2", "Preset 4"]), "Preset 3");
+  core.setUserThemes([]);
+});

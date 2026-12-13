@@ -118,7 +118,8 @@
   }
 
   // ---------- Saved themes (#121) ----------
-  // Saved as a list of { id, name, settings }; a saved theme's preset id is "user:<id>".
+  // Saved as a list of { id, name, from, settings }; a saved theme's preset id is "user:<id>",
+  // `from` is the built-in preset it was saved from (Reset returns there).
   const USER_PREFIX = "user:";
   const THEME_NAME_MAX = 30;
   const THEMES_MAX = 20;
@@ -139,7 +140,7 @@
       if (out.length >= THEMES_MAX) break;
       const name = cleanName(t?.name);
       if (!t || typeof t.id !== "string" || !/^[a-z0-9]{1,16}$/.test(t.id) || !name || out.some((o) => o.id === t.id)) continue;
-      out.push({ id: t.id, name, settings: themeValues(t.settings) });
+      out.push({ id: t.id, name, from: Object.hasOwn(PRESETS, t.from) ? t.from : "base", settings: themeValues(t.settings) });
     }
     return out;
   }
@@ -156,6 +157,20 @@
   function themeName(id) {
     if (Object.hasOwn(PRESET_NAMES, id)) return PRESET_NAMES[id];
     return userThemes.find((t) => USER_PREFIX + t.id === id)?.name ?? null;
+  }
+
+  // Where Reset goes: a built-in preset itself, a saved theme the preset it was saved from.
+  function resetPreset(id) {
+    if (Object.hasOwn(PRESETS, id)) return id;
+    return userThemes.find((t) => USER_PREFIX + t.id === id)?.from ?? "base";
+  }
+
+  // A new saved theme's name: "Preset N", the lowest N not taken (case ignored).
+  function nextThemeName(taken) {
+    const used = new Set(taken.map((n) => n.toLowerCase()));
+    let n = 1;
+    while (used.has(`preset ${n}`)) n++;
+    return `Preset ${n}`;
   }
 
   // "Name", or "Name (2)", "Name (3)", … when taken (case ignored); always within THEME_NAME_MAX.
@@ -570,6 +585,8 @@
     setUserThemes,
     getUserThemes,
     themeName,
+    resetPreset,
+    nextThemeName,
     uniqueName,
     themeToText,
     themeFromText,
@@ -1052,6 +1069,11 @@
   // Icons from Gradient Bars' hex field (two overlapping squares; a check after copying).
   const COPY_ICON =
     '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M5 1.75A1.75 1.75 0 0 1 6.75 0h6.5A1.75 1.75 0 0 1 15 1.75v6.5A1.75 1.75 0 0 1 13.25 10H11V8.5h2.25a.25.25 0 0 0 .25-.25v-6.5a.25.25 0 0 0-.25-.25h-6.5a.25.25 0 0 0-.25.25V4H5z"/><path d="M1 6.75C1 5.784 1.784 5 2.75 5h6.5c.966 0 1.75.784 1.75 1.75v6.5A1.75 1.75 0 0 1 9.25 15h-6.5A1.75 1.75 0 0 1 1 13.25zm1.75-.25a.25.25 0 0 0-.25.25v6.5c0 .138.112.25.25.25h6.5a.25.25 0 0 0 .25-.25v-6.5a.25.25 0 0 0-.25-.25z"/></svg>';
+  // Export and Import (#121): an arrow out of and into a tray
+  const EXPORT_ICON =
+    '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 1.5 4.5 5h2.75v5.5h1.5V5h2.75z"/><path d="M2 10v3.5h12V10h-1.5v2h-9v-2z"/></svg>';
+  const IMPORT_ICON =
+    '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 10.5 4.5 7h2.75V1.5h1.5V7h2.75z"/><path d="M2 10v3.5h12V10h-1.5v2h-9v-2z"/></svg>';
   const CHECK_ICON =
     '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M13.53 3.47a.75.75 0 0 1 0 1.06l-7 7a.75.75 0 0 1-1.06 0l-3-3a.75.75 0 1 1 1.06-1.06L6 9.94l6.47-6.47a.75.75 0 0 1 1.06 0z"/></svg>';
   const EYEDROPPER_ICON =
@@ -1388,175 +1410,228 @@
           ),
         );
       }
-      presetGrid.replaceChildren(...presetButtons);
+      presetGrid.replaceChildren(...presetButtons, addTile);
     }
+    // "+ Save" (#121): the last tile, the window's look as a new saved theme
+    const addTile = el(
+      "button",
+      { type: "button", class: "void-preset void-preset-add", title: "Save the window's look as a new theme", onclick: () => saveTheme() },
+      el("span", { class: "void-preset-swatch void-preset-plus", "aria-hidden": "true", textContent: "+" }),
+      el("span", { class: "void-preset-name", textContent: "Save" }),
+    );
     renderPresets();
     arrowKeys(presetGrid, presetButtons);
 
-    // Saved themes (#121): Save as theme (a new one), Update theme (the selected one), Rename,
-    // Delete (asks once), Export (copies the window's values as text), Import (pastes such text).
-    // Save, Rename and Import share one text field with a confirm button.
-    const isUserTheme = () => draft.preset.startsWith(USER_PREFIX);
-    const selectedTheme = () => getUserThemes().find((t) => USER_PREFIX + t.id === draft.preset);
-    const newThemeId = () => {
-      let id;
-      do id = Math.random().toString(36).slice(2, 10);
-      while (getUserThemes().some((t) => t.id === id));
-      return id;
-    };
-    const themesChanged = (list, select) => {
-      saveUserThemes(list);
-      // Applied settings that use a deleted theme keep their values under Base
-      if (settings.preset.startsWith(USER_PREFIX) && !themeName(settings.preset)) {
-        settings = validateSettings({ ...settings, preset: "base" });
-        localStorage.setItem(KEY, JSON.stringify(settings));
-      }
-      renderPresets();
-      // A saved theme to select brings all its values (Import, Save, Update); Base after a
-      // Delete only takes over the name, the values stay
-      if (select === undefined) setDraft({});
-      else setDraft(select.startsWith(USER_PREFIX) ? presetDefaults(select) : { preset: select });
-    };
-    const themeButton = (label, onclick) => el("button", { type: "button", class: "void-button", textContent: label, onclick });
-    let formMode = null; // "save" | "rename" | "import"
-    const themeInput = el("input", { class: "void-input", type: "text", spellcheck: false, "aria-label": "Theme name" });
-    const themeConfirm = themeButton("Save", () => confirmForm());
-    const themeCancel = themeButton("Cancel", () => closeForm());
+    // Saved themes (#121): "+ Save" after the themes saves the window's look as "Preset N".
+    // A saved theme's own right-click menu updates, renames or deletes it; a double click
+    // renames it in place. Export copies the window's look as text, Import fills the window
+    // from such text (like a slider: Apply makes it stick).
     const themeHint = el("div", { class: "void-hint void-theme-hint", role: "status" });
-    const themeForm = el("div", { class: "void-theme-form", hidden: true }, themeInput, themeConfirm, themeCancel);
     let hintTimer = 0;
     const say = (msg) => {
       clearTimeout(hintTimer);
       themeHint.textContent = msg;
       hintTimer = setTimeout(() => (themeHint.textContent = ""), 4000);
     };
-    const FORMS = {
-      save: { label: "Save", placeholder: "Name of the new theme", max: THEME_NAME_MAX },
-      rename: { label: "Rename", placeholder: "New name", max: THEME_NAME_MAX },
-      import: { label: "Import", placeholder: "Paste a theme's text from Export", max: 10000 },
+    const themeById = (id) => getUserThemes().find((t) => USER_PREFIX + t.id === id);
+    const newThemeId = () => {
+      let id;
+      do id = Math.random().toString(36).slice(2, 10);
+      while (getUserThemes().some((t) => t.id === id));
+      return id;
     };
-    function openForm(mode) {
-      formMode = mode;
-      const f = FORMS[mode];
-      themeConfirm.textContent = f.label;
-      themeInput.placeholder = f.placeholder;
-      themeInput.maxLength = f.max;
-      themeInput.setAttribute("aria-label", f.placeholder);
-      themeInput.value = mode === "rename" ? selectedTheme()?.name || "" : "";
-      themeInput.setAttribute("aria-invalid", "false");
-      clearTimeout(hintTimer);
-      themeHint.textContent = "";
-      themeForm.hidden = false;
-      themeInput.focus();
-      themeInput.select();
+    // Saves the list and redraws the grid; `patch` then goes to the window's values
+    function themesChanged(list, patch = {}) {
+      saveUserThemes(list);
+      renderPresets();
+      setDraft(patch);
     }
-    function closeForm() {
-      formMode = null;
-      themeForm.hidden = true;
-      themeHint.textContent = "";
-    }
-    function confirmForm() {
+    function saveTheme() {
       const list = getUserThemes();
-      const text = themeInput.value;
-      const invalid = (msg) => {
-        themeInput.setAttribute("aria-invalid", "true");
-        themeHint.textContent = msg;
-      };
-      if (formMode === "import") {
-        const theme = themeFromText(text);
-        if (!theme) return invalid("Not a theme: paste the text that Export copies.");
-        if (list.length >= THEMES_MAX) return invalid(`${THEMES_MAX} themes saved: delete one first.`);
-        const id = newThemeId();
-        const name = uniqueName(theme.name, [...list.map((t) => t.name), ...Object.values(PRESET_NAMES)]);
-        closeForm();
-        themesChanged([...list, { id, name, settings: theme.settings }], USER_PREFIX + id);
-        say(`Imported as "${name}". Apply uses it.`);
-        return;
-      }
-      const name = text.replace(/\s+/g, " ").trim();
-      if (!name) return invalid("Give it a name.");
-      const others = list.filter((t) => formMode === "save" || USER_PREFIX + t.id !== draft.preset).map((t) => t.name);
-      const unique = uniqueName(name, [...others, ...Object.values(PRESET_NAMES)]);
-      if (formMode === "rename") {
-        closeForm();
-        themesChanged(list.map((t) => (USER_PREFIX + t.id === draft.preset ? { ...t, name: unique } : t)));
-        return;
-      }
-      if (list.length >= THEMES_MAX) return invalid(`${THEMES_MAX} themes saved: delete one first.`);
+      if (list.length >= THEMES_MAX) return say(`${THEMES_MAX} themes saved: delete one first.`);
       const id = newThemeId();
-      closeForm();
-      themesChanged([...list, { id, name: unique, settings: draft }], USER_PREFIX + id);
-      say("Saved. Apply uses it.");
+      const name = nextThemeName(list.map((t) => t.name));
+      themesChanged([...list, { id, name, from: resetPreset(draft.preset), settings: draft }], { preset: USER_PREFIX + id });
     }
-    themeInput.addEventListener("input", () => {
-      themeInput.setAttribute("aria-invalid", "false");
-      themeHint.textContent = "";
-    });
-    themeInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        confirmForm();
-      } else if (e.key === "Escape") {
-        e.preventDefault(); // closes the field, not the window (#82)
-        closeForm();
+    function updateTheme(id) {
+      themesChanged(
+        getUserThemes().map((t) => (USER_PREFIX + t.id === id ? { ...t, settings: draft } : t)),
+        { preset: id },
+      );
+      say("Theme updated. Apply uses it.");
+    }
+    function deleteTheme(id) {
+      const gone = themeById(id);
+      if (!gone) return;
+      saveUserThemes(getUserThemes().filter((t) => t !== gone));
+      // The applied look used it: its values stay, under the preset it was saved from
+      if (settings.preset === id) {
+        settings = validateSettings({ ...settings, preset: gone.from });
+        localStorage.setItem(KEY, JSON.stringify(settings));
       }
+      renderPresets();
+      // The window showed it: back to the applied look
+      setDraft(draft.preset === id ? { ...settings } : {});
+    }
+    // Rename in place: the tile becomes a copy with a text field; Enter or leaving it keeps the
+    // name, Escape (not closing the window, #82) keeps the old one.
+    function renameTheme(id) {
+      const button = presetButtons.find((b) => b.dataset.preset === id);
+      const theme = themeById(id);
+      if (!button || !theme) return;
+      const input = el("input", {
+        class: "void-input void-preset-rename",
+        type: "text",
+        value: theme.name,
+        maxLength: THEME_NAME_MAX,
+        spellcheck: false,
+        "aria-label": "Theme name",
+      });
+      const tile = el("div", { class: "void-preset void-preset-editing" }, button.querySelector(".void-preset-swatch").cloneNode(true), input);
+      button.replaceWith(tile);
+      let done = false;
+      const finish = (keep) => {
+        if (done) return;
+        done = true;
+        const others = getUserThemes()
+          .filter((t) => t !== theme)
+          .map((t) => t.name);
+        const name = input.value.replace(/\s+/g, " ").trim();
+        if (keep && name && name !== theme.name) {
+          themesChanged(getUserThemes().map((t) => (t === theme ? { ...t, name: uniqueName(name, [...others, ...Object.values(PRESET_NAMES)]) } : t)));
+        } else {
+          renderPresets();
+          syncAll();
+        }
+      };
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === "Escape") {
+          e.preventDefault();
+          finish(e.key === "Enter");
+        }
+      });
+      input.addEventListener("blur", () => finish(true));
+      input.focus();
+      input.select();
+    }
+
+    // The Void's own menu for a saved theme (in place of Spicetify's), at the pointer
+    let menu = null;
+    const onMenuOutside = (e) => menu && !menu.contains(e.target) && closeMenu();
+    const onMenuKey = (e) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault(); // closes the menu, not the window (#82)
+      closeMenu();
+    };
+    function closeMenu() {
+      if (!menu) return;
+      clearTimeout(menu.deleteArmed);
+      menu.remove();
+      menu = null;
+      document.removeEventListener("pointerdown", onMenuOutside, true);
+      document.removeEventListener("keydown", onMenuKey, true);
+    }
+    function openMenu(id, x, y) {
+      closeMenu();
+      const item = (label, onclick) => el("button", { type: "button", role: "menuitem", class: "void-menu-item", textContent: label, onclick });
+      const del = item(DELETE_LABELS[0], () => {
+        if (!menu.deleteArmed) {
+          del.textContent = DELETE_LABELS[1];
+          del.classList.add("void-menu-item--danger");
+          menu.deleteArmed = setTimeout(() => {
+            if (!menu) return;
+            menu.deleteArmed = 0;
+            del.textContent = DELETE_LABELS[0];
+            del.classList.remove("void-menu-item--danger");
+          }, 3000);
+          return;
+        }
+        closeMenu();
+        deleteTheme(id);
+      });
+      menu = el(
+        "div",
+        { class: "void-menu", role: "menu", "aria-label": themeName(id) },
+        item("Update with current look", () => {
+          closeMenu();
+          updateTheme(id);
+        }),
+        item("Rename", () => {
+          closeMenu();
+          renameTheme(id);
+        }),
+        del,
+      );
+      menu.deleteArmed = 0;
+      document.body.append(menu);
+      const r = menu.getBoundingClientRect();
+      menu.style.left = `${Math.max(4, Math.min(x, innerWidth - r.width - 4))}px`;
+      menu.style.top = `${Math.max(4, Math.min(y, innerHeight - r.height - 4))}px`;
+      document.addEventListener("pointerdown", onMenuOutside, true);
+      document.addEventListener("keydown", onMenuKey, true);
+      menu.querySelector("button").focus();
+    }
+    // On the window, before anything else sees it, so Spotify's own menu doesn't open as well;
+    // removed when the settings window closes
+    const onContextMenu = (e) => {
+      const button = presetGrid.contains(e.target) && e.target.closest(".void-preset[data-preset]");
+      if (!button?.dataset.preset.startsWith(USER_PREFIX)) return; // built-in presets: Spotify's menu
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      openMenu(button.dataset.preset, e.clientX, e.clientY);
+    };
+    window.addEventListener("contextmenu", onContextMenu, true);
+    presetGrid.addEventListener("dblclick", (e) => {
+      const button = e.target.closest?.(".void-preset[data-preset]");
+      if (button?.dataset.preset.startsWith(USER_PREFIX)) renameTheme(button.dataset.preset);
     });
 
-    const saveButton = themeButton("Save as theme", () => openForm("save"));
-    const updateButton = themeButton("Update theme", () => {
-      closeForm();
-      themesChanged(getUserThemes().map((t) => (USER_PREFIX + t.id === draft.preset ? { ...t, settings: draft } : t)), draft.preset);
-      say("Theme updated. Apply uses it.");
+    // Export and Import beside the Preset heading; a label with an icon in front
+    const iconLabel = (button, icon, text) => button.replaceChildren(el("span", { class: "void-icon", html: icon }), el("span", { textContent: text }));
+    const exportButton = el("button", { type: "button", class: "void-button void-button-icon" });
+    iconLabel(exportButton, EXPORT_ICON, "Export");
+    let exportTimer = 0;
+    exportButton.addEventListener("click", async () => {
+      const ok = await copyText(themeToText(themeName(draft.preset) || "Theme", draft));
+      iconLabel(exportButton, ok ? CHECK_ICON : EXPORT_ICON, ok ? "Copied" : "Copy failed");
+      clearTimeout(exportTimer);
+      exportTimer = setTimeout(() => iconLabel(exportButton, EXPORT_ICON, "Export"), 2000);
     });
-    const renameButton = themeButton("Rename", () => openForm("rename"));
-    let deleteArmed = 0;
-    const disarmDelete = () => {
-      clearTimeout(deleteArmed);
-      deleteArmed = 0;
-      deleteButton.textContent = "Delete";
-      deleteButton.classList.remove("void-button--danger");
+    const importInput = el("input", {
+      class: "void-input",
+      type: "text",
+      placeholder: "Paste a theme's text from Export",
+      spellcheck: false,
+      "aria-label": "Theme text to import",
+    });
+    const importField = el("div", { class: "void-import", hidden: true }, importInput);
+    const importButton = el("button", { type: "button", class: "void-button void-button-icon", "aria-expanded": "false" });
+    iconLabel(importButton, IMPORT_ICON, "Import");
+    const setImportOpen = (open) => {
+      importField.hidden = !open;
+      importButton.setAttribute("aria-expanded", String(open));
+      importInput.value = "";
+      importInput.setAttribute("aria-invalid", "false");
+      themeHint.textContent = "";
+      if (open) importInput.focus();
     };
-    const deleteButton = themeButton("Delete", () => {
-      if (!deleteArmed) {
-        deleteButton.textContent = DELETE_LABELS[1];
-        deleteButton.classList.add("void-button--danger");
-        deleteArmed = setTimeout(disarmDelete, 3000);
+    importButton.addEventListener("click", () => setImportOpen(importField.hidden));
+    importInput.addEventListener("input", () => {
+      const text = importInput.value.trim();
+      const theme = text && themeFromText(text);
+      if (theme) {
+        setImportOpen(false);
+        setDraft(theme.settings); // like a slider: Apply makes it stick
+        say(`"${theme.name}" imported. Apply keeps it, + Save saves it.`);
         return;
       }
-      disarmDelete();
-      closeForm();
-      const gone = draft.preset;
-      themesChanged(getUserThemes().filter((t) => USER_PREFIX + t.id !== gone), "base"); // its values stay, under Base
-      say("Theme deleted.");
+      importInput.setAttribute("aria-invalid", String(!!text));
+      themeHint.textContent = text ? "Not a theme: paste the text that Export copies." : "";
     });
-    let exportTimer = 0;
-    const exportButton = themeButton("Export", async () => {
-      const ok = await copyText(themeToText(themeName(draft.preset) || "Theme", draft));
-      exportButton.textContent = ok ? "\u2713 Copied" : "Copy failed";
-      clearTimeout(exportTimer);
-      exportTimer = setTimeout(() => (exportButton.textContent = "Export"), 2000);
-    });
-    const importButton = themeButton("Import", () => openForm("import"));
-    const themeActions = el(
-      "div",
-      { class: "void-theme-actions" },
-      el("div", { class: "void-theme-buttons" }, saveButton, updateButton, renameButton, deleteButton, exportButton, importButton),
-      themeForm,
-      themeHint,
-    );
-    controls.push({
-      sync: () => {
-        const own = isUserTheme();
-        updateButton.hidden = !own || sameValues(draft, presetDefaults(draft.preset));
-        renameButton.hidden = !own;
-        deleteButton.hidden = !own;
-        // Delete as wide as "Confirm delete", so arming it doesn't move the others (like Reset, #89)
-        if (own && !deleteButton.style.minWidth && deleteButton.getClientRects().length)
-          deleteButton.style.minWidth = `${Math.ceil(widestLabel(deleteButton, DELETE_LABELS))}px`;
-        if (!own && deleteArmed) disarmDelete();
-        saveButton.disabled = getUserThemes().length >= THEMES_MAX;
-        if (formMode === "rename" && !own) closeForm();
-      },
+    importInput.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault(); // closes the field, not the window (#82)
+      setImportOpen(false);
     });
 
     // #118: the grid collapses behind a header that shows the selected preset; collapsed by
@@ -1573,16 +1648,13 @@
     );
     const setPresetsOpen = (open) => {
       presetGrid.hidden = !open;
-      themeActions.hidden = !open;
       presetToggle.setAttribute("aria-expanded", String(open));
       localStorage.setItem(PRESETS_OPEN_KEY, open ? "1" : "0");
     };
-    presetToggle.addEventListener("click", () => {
-      setPresetsOpen(presetGrid.hidden);
-      syncAll(); // measures Delete once it can be seen
-    });
+    presetToggle.addEventListener("click", () => setPresetsOpen(presetGrid.hidden));
     setPresetsOpen(localStorage.getItem(PRESETS_OPEN_KEY) === "1");
-    const presetRow = el("div", { class: "void-preset-row" }, presetToggle, presetGrid, themeActions);
+    const presetHead = el("div", { class: "void-preset-head" }, presetToggle, el("div", { class: "void-preset-tools" }, exportButton, importButton));
+    const presetRow = el("div", { class: "void-preset-row" }, presetHead, importField, themeHint, presetGrid);
     controls.push({
       sync: () => {
         presetButtons.forEach((b) => b.setAttribute("aria-checked", String(draft.preset === b.dataset.preset)));
@@ -1709,7 +1781,9 @@
       clearTimeout(resetArmed);
       disarm();
       urlError("");
-      setDraft(presetDefaults(draft.preset)); // the selected preset's values, not Base (#87); still needs Apply
+      // the selected preset's values, not Base (#87); a saved theme's: the preset it was saved
+      // from (#121); still needs Apply
+      setDraft(presetDefaults(resetPreset(draft.preset)));
     });
 
     const applyButton = el("button", { class: "void-button", type: "button", textContent: "Apply" });
@@ -1882,7 +1956,8 @@
         document.querySelectorAll(".void-settings-frame, .void-settings-scroll").forEach((e) => e.classList.remove("void-settings-frame", "void-settings-scroll"));
         clearTimeout(exportTimer);
         clearTimeout(hintTimer);
-        disarmDelete();
+        closeMenu();
+        window.removeEventListener("contextmenu", onContextMenu, true);
         clearTimeout(copiedTimer);
         clearInterval(watcher);
       }
@@ -2865,7 +2940,7 @@
         picker ? `hidden ${picker.hidden}, editing ${target}, accent ${custom ? "Custom" : "not Custom"}` : "missing",
       );
       // #105: the preset grid: every preset once, the selected one is the draft's
-      const presets = [...win.querySelectorAll(".void-presets .void-preset")];
+      const presets = [...win.querySelectorAll(".void-presets .void-preset[data-preset]")];
       const chosen = presets.filter((b) => b.getAttribute("aria-checked") === "true");
       const wanted = Object.keys(PRESETS).length + getUserThemes().length;
       check("preset grid shows every preset and saved theme, one selected", presets.length === wanted && chosen.length === 1, `${presets.length}/${wanted} shown, ${chosen.length} selected: ${chosen.map((b) => b.textContent).join(", ")}`);
@@ -2873,6 +2948,11 @@
       const shownThemes = presets.slice(Object.keys(PRESETS).length).map((b) => b.textContent);
       const savedNames = getUserThemes().map((t) => t.name);
       check("saved themes in the grid by name", JSON.stringify(shownThemes) === JSON.stringify(savedNames), `${savedNames.length} saved: ${savedNames.join(", ") || "none"}`);
+      // #121: "+ Save" is the grid's last tile; Export and Import sit beside the Preset heading
+      const lastTile = win.querySelector(".void-presets")?.lastElementChild;
+      check("+ Save tile after the saved themes", !!lastTile?.matches(".void-preset-add"), lastTile ? lastTile.className : "missing", lastTile);
+      const tools = [...win.querySelectorAll(".void-preset-head > .void-preset-tools > .void-button")].map((b) => b.textContent);
+      check("Export and Import beside the Preset heading", tools.length === 2 && ["Export", "Copied", "Copy failed"].includes(tools[0]) && tools[1] === "Import", tools.join(", ") || "missing");
       const live = settings;
       const back = themeFromText(themeToText("Self-test", live));
       check("theme export → import keeps every value", !!back && back.name === "Self-test" && sameValues(back.settings, live), back ? "same values" : "not read back");
