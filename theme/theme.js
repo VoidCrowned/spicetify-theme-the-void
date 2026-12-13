@@ -5,7 +5,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.8.3";
+  const VERSION = "1.8.4";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -3029,6 +3029,14 @@
       return `${Math.round(r.width)}x${Math.round(r.height)}/${svg ? Math.round(svg.width) : "-"}`;
     });
     if (sizes.length) check("top-bar buttons 32 px with 18 px icons", sizes.every((x) => x === "32x32/18"), sizes);
+    // #114: the search bar's magnifier and Browse icons 18 px too (the clear × only while shown)
+    const searchIcons = [...document.querySelectorAll(".main-globalNav-searchInputContainer button svg")].filter((s) => s.getClientRects().length);
+    if (searchIcons.length)
+      check(
+        "search bar icons 18 px",
+        searchIcons.every((s) => Math.round(s.getBoundingClientRect().width) === 18),
+        searchIcons.map((s) => `${s.closest("button")?.getAttribute("aria-label") || "?"} ${Math.round(s.getBoundingClientRect().width)} px`),
+      );
     // #38: top-bar buttons are dark see-through like the search bar (not while hovered)
     const topButtons = [...document.querySelectorAll(`${SELECTORS.topBarButtons}, .Root__globalNav .main-globalNav-navLink, .main-userWidget-box`)].filter((b) => !b.matches(":hover"));
     const offColour = topButtons.filter((b) => cs(b).backgroundColor !== baseAt(0.35));
