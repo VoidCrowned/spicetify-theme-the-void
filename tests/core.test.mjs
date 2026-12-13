@@ -419,3 +419,12 @@ test("formatReport: audit lines with count, hint and the Now Playing placement",
     "  nowPlaying div.def rgba(255, 255, 255, 0.1) ×3",
   ]);
 });
+
+test("closesOnEscape: Escape closes the settings window, other keys and handled presses don't (#82)", () => {
+  assert.equal(core.closesOnEscape({ key: "Escape" }), true);
+  assert.equal(core.closesOnEscape({ key: "Enter" }), false);
+  assert.equal(core.closesOnEscape({ key: "Escape", repeat: true }), false);
+  assert.equal(core.closesOnEscape({ key: "Escape", isComposing: true }), false);
+  assert.equal(core.closesOnEscape({ key: "Escape", defaultPrevented: true }), false);
+  assert.equal(core.closesOnEscape(null), false);
+});
