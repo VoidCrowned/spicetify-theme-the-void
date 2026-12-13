@@ -1166,8 +1166,107 @@ main .xCEkyVpabf3oVGmFQVej::after,
   transform: rotate(45deg);
 }
 
-.void-presets[hidden] {
+.void-presets[hidden],
+.void-import[hidden] {
   display: none;
+}
+
+/* Saved themes (#121): the Preset heading with Export and Import on its right (compact soft
+   buttons with an icon), the Import field and messages below it, "+ Save" as the grid's last
+   tile, a saved theme's name edited in place, and its own right-click menu. */
+.void-preset-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.void-preset-head > .void-preset-toggle {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.void-preset-tools {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  font-size: 0.875rem;
+}
+
+.void-button.void-button-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.void-icon {
+  display: inline-flex;
+}
+
+.void-preset-plus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+.void-preset-editing {
+  cursor: default;
+  background: var(--void-soft-active);
+}
+
+.void-preset-rename.void-input {
+  padding: 2px 4px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.void-menu {
+  position: fixed;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  padding: 4px;
+  border-radius: var(--void-radius);
+  background: var(--void-elevated);
+  box-shadow: 0 16px 24px rgba(0, 0, 0, 0.3), 0 6px 8px rgba(0, 0, 0, 0.2);
+  font-size: 0.875rem;
+}
+
+.void-menu-item {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--void-control-radius);
+  background: transparent;
+  box-shadow: none;
+  color: var(--spice-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+/* Menus hover in the accent at 10 % like the theme's other list rows */
+.void-menu-item:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--spice-button) 10%, transparent);
+  outline: none;
+}
+
+.void-menu-item.void-menu-item--danger {
+  background: var(--void-danger-rest);
+  color: var(--void-danger);
+}
+
+.void-menu-item.void-menu-item--danger:is(:hover, :focus-visible) {
+  background: var(--void-danger-hover);
+  color: #f5f5f5;
 }
 
 .void-presets {
