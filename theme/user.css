@@ -9,7 +9,7 @@
 :root {
   /* The version, the same as theme.js's (a unit test keeps them equal): the self-test notices a
      user.css from another version, e.g. a stale jsDelivr copy under Marketplace (#124). */
-  --void-version: "1.10.2";
+  --void-version: "1.10.3";
   /* The base colour (#87): every black surface is made from it. theme.js sets it from the
      preset (and the rgb greys --spice-main, -card, -highlight … mixed from it); this is the
      fallback before theme.js runs. */
@@ -453,7 +453,9 @@ main .xCEkyVpabf3oVGmFQVej::after,
   background-color: color-mix(in srgb, var(--spice-button) 30%, transparent) !important;
 }
 
-/* Now Playing's title bar: the sticky colour (solid panels), or the panel look below (#89). */
+/* Now Playing's title bar lies over its scroll area (absolute, top 0), so the cover and cards
+   scroll under it (#136): the sticky colour (solid panels), or a copy of the picture like the
+   other headers over scrolling content. */
 .main-nowPlayingView-headerContainerV2 {
   background-color: var(--void-sticky) !important;
 }
@@ -2429,7 +2431,7 @@ body:not(.void-solid) .main-topBar-overlay {
    like), so it survives Spotify rebuilding the header.
    --void-backdrop-under: the base colour while the background is off, the sticky colour when
    the picture can't be copied. The self-test checks that each copy lines up. */
-body:not(.void-solid) :is(.marketplace-header, .main-home-filterChipsSection, .Root__right-sidebar .main-nowPlayingView-headerContainer, .WLAk85ZDVJOveF8S8x2S) {
+body:not(.void-solid) :is(.marketplace-header, .main-home-filterChipsSection, .Root__right-sidebar :is(.main-nowPlayingView-headerContainer, .main-nowPlayingView-headerContainerV2), .WLAk85ZDVJOveF8S8x2S) {
   background: linear-gradient(var(--void-panel), var(--void-panel)), var(--void-backdrop, none) var(--void-backdrop-at, 0 0) / 100vw 100vh no-repeat, var(--void-backdrop-under, var(--void-sticky)) !important;
 }
 
@@ -2446,7 +2448,8 @@ body:not(.void-solid) :is(.marketplace-header, .main-home-filterChipsSection, .R
   --void-backdrop-at: calc(-1 * var(--void-search-x, 0px)) calc(-1 * var(--void-search-y, 0px));
 }
 
-.Root__right-sidebar .main-nowPlayingView-headerContainer {
+/* Queue and Now Playing headers sit at the sidebar's top left corner. */
+.Root__right-sidebar :is(.main-nowPlayingView-headerContainer, .main-nowPlayingView-headerContainerV2) {
   --void-backdrop-at: calc(-1 * var(--void-right-x, 0px)) calc(-1 * var(--void-right-y, 0px));
 }
 
@@ -2478,12 +2481,6 @@ body:not(.void-solid) :is(.marketplace-header, .main-home-filterChipsSection, .R
    tags (Spotify: --background-base, the solid base colour in Now Playing's cards; #93). */
 time.x4f6dlZY4n_hLLJB5VWq {
   background: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
-}
-
-/* Now Playing's title bar sits above its scroll area, like Your Library's header: nothing
-   scrolls under it, so it is just the see-through panel (#89). */
-body:not(.void-solid) .main-nowPlayingView-headerContainerV2 {
-  background: transparent !important;
 }
 
 /* Their top corners follow the panel's rounded corners, and none casts Spotify's black shadow;
