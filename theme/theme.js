@@ -6,7 +6,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.10.2";
+  const VERSION = "1.10.3";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -905,7 +905,7 @@
   // Each header's copy is shifted by its place on screen, so it lines up with the canvas (#89).
   // The headers don't move while scrolling (stuck or fixed); they are placed again when the
   // layout changes: refresh (window size, settings), page change, panel size.
-  const BACKDROP_HEADERS = ".marketplace-header, .main-home-filterChipsSection, .Root__right-sidebar .main-nowPlayingView-headerContainer, .WLAk85ZDVJOveF8S8x2S";
+  const BACKDROP_HEADERS = ".marketplace-header, .main-home-filterChipsSection, .Root__right-sidebar .main-nowPlayingView-headerContainer, .Root__right-sidebar .main-nowPlayingView-headerContainerV2, .WLAk85ZDVJOveF8S8x2S";
   // Search results' filter row (Spotify 1.3.x hashed name, #101) and Home's chip row (its
   // background layer, #103): the main view's scrollbar starts below them
   const SEARCH_HEAD = ".Root__main-view .WLAk85ZDVJOveF8S8x2S";
@@ -3383,8 +3383,9 @@
     const bleed = [...document.querySelectorAll(".main-nowPlayingView-coverArtContainer")].flatMap((e) => ["::before", "::after"].filter((p) => getComputedStyle(e, p).display !== "none" && getComputedStyle(e, p).filter.includes("blur")));
     check("Now Playing cover has no blurred bleed", bleed.length === 0, bleed);
     const npvHead = document.querySelector(".Root__right-sidebar .main-nowPlayingView-headerContainerV2");
-    if (npvHead && settings.panels !== "solid")
-      check("Now Playing header is the see-through panel", cs(npvHead).backgroundColor === "rgba(0, 0, 0, 0)" && cs(npvHead).backgroundImage === "none", `${cs(npvHead).backgroundColor} ${cs(npvHead).backgroundImage.slice(0, 60)}`, npvHead);
+    // #136: the cover and cards scroll under it, so it hides them like the other headers
+    if (npvHead)
+      check("Now Playing header hides what scrolls under it", settings.panels === "solid" ? cs(npvHead).backgroundColor === resolveColour("var(--void-sticky)") : cs(npvHead).backgroundImage.startsWith("linear-gradient"), `${cs(npvHead).backgroundColor} ${cs(npvHead).backgroundImage.slice(0, 60)}`, npvHead);
     // Any outer shadow in Your Library and the right sidebar, except The Void's own soft card shadow
     const probe = document.createElement("div");
     probe.style.boxShadow = "var(--void-shadow)";
