@@ -62,7 +62,7 @@ Tracking: [#4](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/4)
 
 - [x] Settings: inline colour picker, text fields like the search bar ([#85](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/85))
 - [x] Spicetify Marketplace: manifest, preview images, jsDelivr loading ([#124](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/124))
-- [ ] Marketplace: presets in the colour-scheme menu ([#125](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/125))
+- [ ] ~~Marketplace: presets in the colour-scheme menu ([#125](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/125))~~ dropped
 - [x] Themes: save your own, import and export ([#121](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/121))
 - [x] Theme presets on one base colour: Base (default), The Void, Greyscale, Red, Green, Yellow, Blue, Purple, Cyan, White ([#57](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/57))
   - [x] Presets: Base and The Void on one base colour ([#87](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/87))
