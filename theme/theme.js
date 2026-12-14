@@ -6,7 +6,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.10.0";
+  const VERSION = "1.10.2";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -2403,6 +2403,8 @@
     own.base = resolveColour("var(--void-base)"); // under the header backdrops (#89)
     own["dark-35"] = baseAt(0.35);
     own["dark-50"] = baseAt(0.5);
+    own["danger-rest"] = resolveColour("var(--void-danger-rest)"); // soft red (Delete, Marketplace's "external JS")
+    own.text = resolveColour("var(--spice-text)"); // Marketplace's "light" tag (#131)
     const accent = state.accent.hex;
     const groups = new Map();
     const inline = new Map();
