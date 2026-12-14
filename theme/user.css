@@ -9,7 +9,7 @@
 :root {
   /* The version, the same as theme.js's (a unit test keeps them equal): the self-test notices a
      user.css from another version, e.g. a stale jsDelivr copy under Marketplace (#124). */
-  --void-version: "1.10.1";
+  --void-version: "1.10.2";
   /* The base colour (#87): every black surface is made from it. theme.js sets it from the
      preset (and the rgb greys --spice-main, -card, -highlight … mixed from it); this is the
      fallback before theme.js runs. */
@@ -2181,10 +2181,29 @@ generic-modal .GenericModal {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--spice-button) 50%, transparent);
 }
 
-/* Card tags ("dark", "Spicetify"): the accent at 10 % like Spotify's tags (Marketplace: grey). */
-.marketplace-grid li.marketplace-card__tag:not([data-tag="external JS"], [data-tag="archived"], [data-tag="dark"], [data-tag="light"]),
+/* Card tags ("Spicetify", "archived"): the accent at 10 % like Spotify's tags (Marketplace: grey). */
+.marketplace-grid li.marketplace-card__tag:not([data-tag="external JS"], [data-tag="dark"], [data-tag="light"]),
 .marketplace-grid .marketplace-card__tags-more-btn {
   background-color: color-mix(in srgb, var(--spice-button) 10%, transparent) !important;
+}
+
+/* "external JS" warns, so it's soft red like the Delete buttons (#131; Marketplace: red). */
+.marketplace-grid li.marketplace-card__tag[data-tag="external JS"] {
+  background-color: var(--void-danger-rest) !important;
+  color: var(--void-danger) !important;
+}
+
+/* "dark" and "light" show the theme's look: the base colour and white (#131; Marketplace:
+   black and white). A faint outline keeps "dark" visible on the dark card. */
+.marketplace-grid li.marketplace-card__tag[data-tag="dark"] {
+  background-color: var(--void-base) !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--spice-rgb-text), 0.2);
+  color: var(--spice-text) !important;
+}
+
+.marketplace-grid li.marketplace-card__tag[data-tag="light"] {
+  background-color: var(--spice-text) !important;
+  color: var(--void-base) !important;
 }
 
 /* Buttons (Install, settings: Reset, Open, Copy): the soft style (#68) (Marketplace: white

@@ -6,7 +6,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.10.1";
+  const VERSION = "1.10.2";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -2354,7 +2354,6 @@
   // Not The Void's to colour: content colours Spotify sets inline (category tiles, colour
   // placeholders), the grey behind artwork until it loads, range inputs, resize handles.
   const ARTWORK = '.x-entityImage-imageContainer, [data-testid="cover-art-button"]';
-  const MARKETPLACE_OWN_TAGS = ["external JS", "archived", "dark", "light"].map((t) => `li.marketplace-card__tag[data-tag="${t}"]`).join(", ");
   function auditSkip(e) {
     // Hidden by an ancestor (e.g. a card's play button until hover)
     if (e.checkVisibility && !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return true;
@@ -2363,8 +2362,6 @@
     if (/background|--/.test((e.getAttribute("style") || "") + (e.parentElement?.getAttribute("style") || ""))) return true;
     // Range inputs, resize handles, toggle knobs, and red buttons for destructive actions (Delete)
     if (e.matches('input[type="range"], [class*="LayoutResizer"], .x-toggle-indicator, .encore-negative-set')) return true;
-    // Marketplace's warning and dark/light card tags keep Marketplace's colours (user.css, #129)
-    if (e.matches(MARKETPLACE_OWN_TAGS)) return true;
     return Boolean(e.querySelector(`:scope > img, :scope > div > img, :scope > picture, :scope > :is(${ARTWORK})`)) || coveredByArt(e);
   }
   // Artwork placeholders: an image inside (or artwork) covers at least 90 % of the element
@@ -2406,6 +2403,8 @@
     own.base = resolveColour("var(--void-base)"); // under the header backdrops (#89)
     own["dark-35"] = baseAt(0.35);
     own["dark-50"] = baseAt(0.5);
+    own["danger-rest"] = resolveColour("var(--void-danger-rest)"); // soft red (Delete, Marketplace's "external JS")
+    own.text = resolveColour("var(--spice-text)"); // Marketplace's "light" tag (#131)
     const accent = state.accent.hex;
     const groups = new Map();
     const inline = new Map();
