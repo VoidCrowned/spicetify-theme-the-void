@@ -4,38 +4,26 @@ A lightweight Spicetify theme: see-through panels over a blurred background, wit
 
 ![The Void on an album page](docs/preview.png)
 
+## Features
+
+Find the settings under <img src="docs/settings-icon.svg" alt="The Void settings icon" height="16"> in the top left bar.
+
+<img src="docs/settings-1.png" alt="The Void settings: presets, layout and background" width="49%"> <img src="docs/settings-2.png" alt="The Void settings: panels and colours" width="49%">
+
 ## Install
 
 **Marketplace:** open **Themes** in [Spicetify Marketplace](https://github.com/spicetify/marketplace), find **The Void**, click **Install**.
 
-**By hand** (Windows, pwsh 7):
-1. Clone this repo.
-2. Link its `theme` folder into Spicetify:
-   ```pwsh
-   cmd /c mklink /D "$env:APPDATA\spicetify\Themes\the-void" "C:\path\to\spicetify-theme-the-void\theme"
-   ```
+**By hand:**
+1. Download this repo.
+2. Copy its `theme` folder into the Spicetify Themes folder and rename it to `the-void`:
+   - Windows: `%APPDATA%\spicetify\Themes`
+   - Linux: `~/.config/spicetify/Themes`
 3. Switch to it:
-   ```pwsh
-   spicetify config current_theme the-void color_scheme Base inject_css 1 replace_colors 1 inject_theme_js 1
+   ```
+   spicetify config current_theme the-void
    spicetify apply
    ```
-
-## Features
-
-Open the settings with **The Void settings** in the top bar. Changes preview straight away; **Apply** keeps them.
-
-<img src="docs/settings.png" alt="The Void settings window" width="360">
-
-- **Presets:** ten ready-made looks, each with its own accent and background colour.
-- **Custom presets:** save your own look, share it with **Export** and **Import**.
-- **Background image:** the album cover, your own image, or none.
-- **Panel opacity:** see-through panels from clear to solid.
-- **Background colour:** one colour for every dark surface.
-- **Accent:** Spotify's green, from the cover or the image, or your own.
-
-## Why it's light
-
-The background is drawn once, never blurred live. No `backdrop-filter`, no masks, no scroll handlers (`scripts/lint.mjs` checks this on every push).
 
 ## Troubleshooting
 
