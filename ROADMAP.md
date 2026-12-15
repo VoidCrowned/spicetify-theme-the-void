@@ -60,6 +60,7 @@ Tracking: [#4](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/4)
 
 ## Future
 
+- [x] Gradient Bars settings window in the theme style ([#141](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/141))
 - [x] Settings: inline colour picker, text fields like the search bar ([#85](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/85))
 - [x] Spicetify Marketplace: manifest, preview images, jsDelivr loading ([#124](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/124))
 - [ ] ~~Marketplace: presets in the colour-scheme menu ([#125](https://github.com/VoidCrowned/spicetify-theme-the-void/issues/125))~~ dropped
