@@ -115,8 +115,21 @@ body.void-bg-off .void-bg {
   --background-base: var(--spice-button) !important;
   --background-highlight: color-mix(in srgb, var(--spice-button) 85%, #ffffff) !important;
   --background-press: color-mix(in srgb, var(--spice-button) 85%, #000000) !important;
+}
+
+.encore-dark-theme .encore-bright-accent-set:not([data-testid="now-playing-bar"] > *),
+.encore-bright-accent-set:not([data-testid="now-playing-bar"] > *),
+:is(.Root__nav-bar, .Root__right-sidebar, .Root__main-view) [class*="encore-"][class*="-set"].encore-bright-accent-set {
   --text-base: var(--void-on-accent) !important;
   --essential-base: var(--void-on-accent) !important;
+}
+
+/* The Connect bar ("Playing on …", the bright-accent set right under the player bar): its text
+   and icon on the accent without !important, so Gradient Connect Bar's text colour (a rule on
+   the bar, 0,4,2) wins when it is installed (#143). */
+[data-testid="now-playing-bar"] > .encore-bright-accent-set {
+  --text-base: var(--void-on-accent);
+  --essential-base: var(--void-on-accent);
 }
 
 /* The playing indicator is a green GIF: swap in the accent-coloured SVG from theme.js. */

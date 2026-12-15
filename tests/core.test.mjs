@@ -545,3 +545,18 @@ test("user.css styles every Gradient Bars theme class (#141)", () => {
   assert.deepEqual(missing, []);
   assert.match(css, /\.gradient-bars-button\.gradient-bars-danger\s*\{/);
 });
+
+test("Connect bar text: no !important, so Gradient Connect Bar's text colour wins (#143)", () => {
+  const css = readFileSync(new URL("../theme/user.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, body]) => ({ sel: sel.trim(), body }));
+  const forced = rules.filter((r) => /--(text|essential)-base:[^;]*!important/.test(r.body) && r.sel.includes("encore-bright-accent-set"));
+  for (const r of forced) {
+    for (const part of r.sel.split(/,\s*(?![^()]*\))/)) {
+      assert.ok(/:not\(\[data-testid="now-playing-bar"\] > \*\)|Root__(nav-bar|right-sidebar|main-view)/.test(part), `reaches the Connect bar: ${part}`);
+    }
+  }
+  const bar = rules.find((r) => r.sel === '[data-testid="now-playing-bar"] > .encore-bright-accent-set');
+  assert.ok(bar, "no rule for the Connect bar");
+  assert.match(bar.body, /--text-base:\s*var\(--void-on-accent\);/);
+  assert.doesNotMatch(bar.body, /!important/);
+});
