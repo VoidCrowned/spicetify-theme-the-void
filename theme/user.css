@@ -9,7 +9,7 @@
 :root {
   /* The version, the same as theme.js's (a unit test keeps them equal): the self-test notices a
      user.css from another version, e.g. a stale jsDelivr copy under Marketplace (#124). */
-  --void-version: "1.10.3";
+  --void-version: "1.11.0";
   /* The base colour (#87): every black surface is made from it. theme.js sets it from the
      preset (and the rgb greys --spice-main, -card, -highlight … mixed from it); this is the
      fallback before theme.js runs. */
@@ -1403,6 +1403,165 @@ main .xCEkyVpabf3oVGmFQVej::after,
   outline-offset: 2px;
 }
 
+
+/* ---------- Gradient Bars (#141) ----------
+   The Gradient Bars extensions mark their settings window's controls with gradient-bars-*
+   classes and keep their own look at specificity 0,0,1, so these plain class rules win. The
+   same rules as the theme's own settings: rounded boxes, the soft style, fields like the
+   search bar, the menu in the elevated colour. The switch keeps the extension's own look. No
+   font shorthand: the extension's monospace hex and code fields keep their family. */
+.gradient-bars-button,
+.gradient-bars-chip,
+.gradient-bars-segment {
+  border: 0;
+  border-radius: var(--void-control-radius);
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  background: var(--void-soft-hover);
+  box-shadow: none;
+  color: var(--spice-text);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.gradient-bars-button {
+  padding: 6px 16px;
+}
+
+/* Choices: clear at rest, 15 % on hover, 30 % when on (the chip of the current settings, or
+   one waiting for its second click) */
+.gradient-bars-chip,
+.gradient-bars-segment {
+  padding: 5px 10px;
+  background: transparent;
+}
+
+.gradient-bars-segments {
+  gap: 4px;
+  padding: 0;
+  background: transparent;
+}
+
+.gradient-bars-chip:hover:not(:disabled),
+.gradient-bars-segment:hover:not(:disabled) {
+  background: var(--void-soft-hover);
+}
+
+.gradient-bars-segment[aria-checked="true"],
+.gradient-bars-chip[aria-pressed="true"],
+.gradient-bars-chip.gradient-bars-armed,
+.gradient-bars-button:hover:not(:disabled),
+.gradient-bars-button:active:not(:disabled),
+.gradient-bars-button[aria-expanded="true"] {
+  background: var(--void-soft-active);
+  color: var(--spice-text);
+}
+
+/* Reset waiting for its second click: the theme's danger style, like its own Reset */
+.gradient-bars-button.gradient-bars-danger {
+  background: var(--void-danger-rest);
+  color: var(--void-danger);
+}
+
+.gradient-bars-button.gradient-bars-danger:is(:hover, :active):not(:disabled) {
+  background: var(--void-danger-hover);
+  color: #f5f5f5;
+}
+
+.gradient-bars-button:disabled,
+.gradient-bars-chip:disabled,
+.gradient-bars-segment:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.gradient-bars-text-button {
+  border: 0;
+  border-radius: var(--void-control-radius);
+  background: transparent;
+  color: var(--spice-subtext);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.gradient-bars-text-button:hover:not(:disabled) {
+  background: var(--void-soft-hover);
+  color: var(--spice-text);
+}
+
+.gradient-bars-icon-button {
+  border: 0;
+  background: none;
+  color: var(--spice-subtext);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.gradient-bars-icon-button:hover {
+  color: var(--spice-button);
+  background-color: var(--void-soft-hover);
+}
+
+.gradient-bars-field {
+  border: 0;
+  border-radius: var(--void-control-radius);
+  background: rgba(var(--void-base-rgb), 0.35);
+  box-shadow: none;
+  color: var(--spice-text);
+  outline: none;
+  transition: background-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+}
+
+.gradient-bars-field:hover:not(:disabled, :focus) {
+  background: rgba(var(--void-base-rgb), 0.5);
+  box-shadow: inset 0 0 0 1px rgba(var(--spice-rgb-text), 0.1);
+}
+
+.gradient-bars-field:focus {
+  background: rgba(var(--void-base-rgb), 0.5);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--spice-button) 50%, transparent);
+}
+
+.gradient-bars-field[aria-invalid="true"],
+.gradient-bars-field[aria-invalid="true"]:is(:hover, :focus) {
+  box-shadow: inset 0 0 0 1px var(--spice-notification-error);
+}
+
+.gradient-bars-popover {
+  padding: 4px;
+  border-radius: var(--void-radius);
+  background: var(--void-elevated);
+  box-shadow: 0 16px 24px rgba(0, 0, 0, 0.3), 0 6px 8px rgba(0, 0, 0, 0.2);
+  font-size: 0.875rem;
+}
+
+.gradient-bars-menu-item {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--void-control-radius);
+  background: transparent;
+  box-shadow: none;
+  color: var(--spice-text);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.gradient-bars-menu-item:is(:hover, :focus-visible):not(:disabled) {
+  background: color-mix(in srgb, var(--spice-button) 10%, transparent);
+  outline: none;
+}
+
+.gradient-bars-button:focus-visible,
+.gradient-bars-chip:focus-visible,
+.gradient-bars-segment:focus-visible,
+.gradient-bars-text-button:focus-visible,
+.gradient-bars-icon-button:focus-visible {
+  outline: 2px solid var(--spice-button);
+  outline-offset: 2px;
+}
 
 /* ---------- Extras (#3) ---------- */
 

@@ -535,3 +535,13 @@ test("manifest.json: the preview image exists (#124)", () => {
   const manifest = JSON.parse(readFileSync(new URL("manifest.json", root), "utf8"));
   assert.ok(existsSync(new URL(manifest.preview, root)), manifest.preview);
 });
+
+test("user.css styles every Gradient Bars theme class (#141)", () => {
+  // The classes the Gradient Bars settings window offers themes (its README, "For theme authors")
+  const classes = ["button", "chip", "segments", "segment", "field", "text-button", "icon-button", "popover", "menu-item"]
+    .map((name) => `gradient-bars-${name}`);
+  const css = readFileSync(new URL("../theme/user.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const missing = classes.filter((c) => !new RegExp(`\\.${c}(?![\\w-])[^{]*\\{`).test(css));
+  assert.deepEqual(missing, []);
+  assert.match(css, /\.gradient-bars-button\.gradient-bars-danger\s*\{/);
+});
