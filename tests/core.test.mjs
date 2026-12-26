@@ -560,3 +560,15 @@ test("Connect bar text: no !important, so Gradient Connect Bar's text colour win
   assert.match(bar.body, /--text-base:\s*var\(--void-on-accent\);/);
   assert.doesNotMatch(bar.body, /!important/);
 });
+
+test("Your Library: the opened row's colour sits on the indented box, pressed rows don't grow (#146)", () => {
+  const css = readFileSync(new URL("../theme/user.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, body]) => ({ sel: sel.trim(), body }));
+  const item = rules.filter((r) => /^\.main-yourLibraryX-listItem\[aria-selected="true"\](:is\([^)]*\))?$/.test(r.sel) && /background-color/.test(r.body));
+  assert.ok(item.length, "no rule for the opened item");
+  for (const r of item) assert.match(r.body, /background-color:\s*transparent !important/);
+  const box = rules.find((r) => r.sel.startsWith('.main-yourLibraryX-listItem[aria-selected="true"] :is([class*="legacy-box"]'));
+  assert.match(box?.body ?? "", /background-color:\s*var\(--void-soft-active\) !important/);
+  const press = rules.find((r) => r.sel === '.main-yourLibraryX-listItem [class*="legacy-box"]');
+  assert.match(press?.body ?? "", /--bg-inset-change-press:\s*0px/);
+});
