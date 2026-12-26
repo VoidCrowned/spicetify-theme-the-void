@@ -9,7 +9,7 @@
 :root {
   /* The version, the same as theme.js's (a unit test keeps them equal): the self-test notices a
      user.css from another version, e.g. a stale jsDelivr copy under Marketplace (#124). */
-  --void-version: "1.11.0";
+  --void-version: "1.11.1";
   /* The base colour (#87): every black surface is made from it. theme.js sets it from the
      preset (and the rgb greys --spice-main, -card, -highlight … mixed from it); this is the
      fallback before theme.js runs. */
@@ -2789,17 +2789,26 @@ time.x4f6dlZY4n_hLLJB5VWq {
 }
 
 /* Your Library: the opened item is the accent at 30 % like selected rows, hovered or not
-   (Spotify: grey, brighter on hover). The row inside paints nothing of its own. */
+   (Spotify: grey, brighter on hover). The colour sits on the box inside the item, which
+   follows the folder indent like hovered rows; the item itself is always full width. */
 .main-yourLibraryX-listItem[aria-selected="true"] {
   --encore-list-row-bg: transparent !important;
   --list-row-hover-bg: transparent !important;
   --list-row-active-bg: transparent !important;
-  background-color: var(--void-soft-active) !important;
-  border-radius: var(--void-radius);
+  background-color: transparent !important;
 }
 
 .main-yourLibraryX-listItem[aria-selected="true"] [class*="list-row"] {
   background-color: transparent !important;
+}
+
+.main-yourLibraryX-listItem[aria-selected="true"] :is([class*="legacy-box"], [class*="list-row--interactive"]) {
+  background-color: var(--void-soft-active) !important;
+}
+
+/* Pressed rows keep their size (Spotify: 4 px larger on every side, over the rows next to them). */
+.main-yourLibraryX-listItem [class*="legacy-box"] {
+  --bg-inset-change-press: 0px !important;
 }
 
 /* "Open queue" at the bottom of Now Playing: a tertiary button with no inner padding of its
@@ -2867,10 +2876,6 @@ time.x4f6dlZY4n_hLLJB5VWq {
   --encore-list-row-active-bg: transparent !important;
   --list-row-hover-bg: transparent !important;
   --list-row-active-bg: transparent !important;
-}
-
-.main-yourLibraryX-listItem[aria-selected="true"]:is(:hover, :active, [data-hovered], [data-pressed]) {
-  background-color: var(--void-soft-active) !important;
 }
 
 /* Mix in the playlist header, mixing on: the accent at 30 % like a selected chip. */

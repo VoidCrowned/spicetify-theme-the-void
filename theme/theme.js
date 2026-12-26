@@ -6,7 +6,7 @@
 (function voidTheme() {
   "use strict";
 
-  const VERSION = "1.11.0";
+  const VERSION = "1.11.1";
 
   // ---------- Settings ----------
   // Presets (#57, #87): every preset shares these values and sets its own background,
@@ -3141,7 +3141,7 @@
         '<div class="mcHtqVaH2QNUgU8BnAaK"><div class="Jr8xZPU01ZCoIXHMcyBu Q1xHvTwFIO049L6xwUrF"><div class="JIqCOijixAeXgc0t6i4D"></div><div class="GJ0slYMHZTSDEsW1VHE1"></div></div>' +
         '<button data-encore-id="buttonSecondary" class="P-legacy-button P-legacy-button-secondary JLOqv2dPTfya55YRGzCu">Mix</button></div>' +
         '<div class="JLdZjdFwZcZ8FUp0TVBj"><div><button data-encore-id="buttonPrimary" aria-label="Mix" class="P-legacy-button-primary P-legacy-button"><span class="P-overflow-wrap-anywhere P-button-primary__inner encore-over-media-set P-legacy-button--small P-button--leading" id="void-fx-mix">Mix</span></button></div></div>' +
-        '<div class="main-yourLibraryX-listItem" aria-selected="true"><div class="P-list-row P-list-row--interactive P-variant--tinted">2L2</div></div>'
+        '<div class="main-yourLibraryX-listItem" aria-selected="true"><div class="P-legacy-box P-legacy-list-row P-legacy-box--tinted P-legacy-box--interactive">2L2</div></div>'
       ).replaceAll("P-", `${pre}-`);
       document.body.append(fx);
       try {
@@ -3149,7 +3149,7 @@
         const h = (sel) => Math.round(q(sel).getBoundingClientRect().height);
         const radius = (sel) => parseFloat(cs(q(sel)).borderTopLeftRadius) || 0;
         const del = '[class*="-button-primary__inner"]';
-        const row = '[class*="-variant--tinted"]';
+        const row = '[class*="-legacy-box--tinted"]';
         const flat = ["--encore-container-hover-bg", "--encore-container-active-bg", "--list-row-hover-bg", "--list-row-active-bg", "--background-tinted-highlight"].filter((v) => cs(q(row)).getPropertyValue(v).trim() !== "transparent");
         const sp = {
           "Delete is a rounded box": radius(del) <= 8,
@@ -3161,8 +3161,10 @@
           "Mix is the accent at 15 %": isAccentAt(cs(q("#void-fx-mix")).backgroundColor, a.hex, 0.15),
           "older Mix: no round glow behind it": cs(q(".Jr8xZPU01ZCoIXHMcyBu")).display === "none",
           "older Mix on is the accent at 30 %": isAccentAt(cs(q(".JLOqv2dPTfya55YRGzCu")).backgroundColor, a.hex, 0.3),
-          "opened library item is the accent at 30 %": isAccentAt(cs(q(".main-yourLibraryX-listItem")).backgroundColor, a.hex, 0.3),
-          [`opened library item has no hover colour (${flat.join(", ")})`]: flat.length === 0 && cs(q(row)).backgroundColor === "rgba(0, 0, 0, 0)",
+          "opened library item is the accent at 30 %": isAccentAt(cs(q(row)).backgroundColor, a.hex, 0.3),
+          "opened library item keeps to its folder indent": cs(q(".main-yourLibraryX-listItem")).backgroundColor === "rgba(0, 0, 0, 0)",
+          "pressed library rows don't grow": parseFloat(cs(q(row)).getPropertyValue("--bg-inset-change-press")) === 0,
+          [`opened library item has no hover colour (${flat.join(", ")})`]: flat.length === 0,
         };
         const wrong = Object.keys(sp).filter((k) => !sp[k]);
         check("Delete dialog, Mix and opened library item in the theme style", wrong.length === 0, wrong.length ? wrong : undefined);
@@ -3342,7 +3344,13 @@
     if (tall.length) check("home, profile and search bar 32 px tall", tall.every(([, h]) => h === 32), tall.map(([d, h]) => `${d} ${h}px`));
     // #68: the opened item in Your Library is the accent at 30 %
     const libOpen = document.querySelector('.main-yourLibraryX-listItem[aria-selected="true"]');
-    if (libOpen && a.hex) check("opened Your Library item is the accent at 30 %", isAccentAt(cs(libOpen).backgroundColor, a.hex, 0.3), cs(libOpen).backgroundColor, libOpen);
+    // (on the box inside it, which follows the folder indent; the item itself stays clear)
+    const libOpenBox = libOpen?.querySelector(':is([class*="legacy-box"], [class*="list-row--interactive"])');
+    if (libOpen && a.hex) {
+      const box = libOpenBox ? cs(libOpenBox).backgroundColor : "no box found";
+      check("opened Your Library item is the accent at 30 %", !!libOpenBox && isAccentAt(box, a.hex, 0.3), box, libOpenBox || libOpen);
+      check("opened Your Library item keeps to its folder indent", cs(libOpen).backgroundColor === "rgba(0, 0, 0, 0)", cs(libOpen).backgroundColor, libOpen);
+    }
     // ... and its row has no hover or press colour of its own (Spotify: white at 10 %)
     const libOpenRow = libOpen?.querySelector('[class*="list-row"]');
     if (libOpenRow) {
